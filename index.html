@@ -44,16 +44,16 @@
         <button type="button" id="backup" data-serial>读取校准</button>
       </section>
       <section class="card">
-        <h2>刷写主固件</h2>
-        <p>关机，按住 PTT 开机进入 DFU，再选择设备。主固件写完后切回正常开机。</p>
+        <h2>BL 恢复 · v0.2.5-dev</h2>
+        <p>v0.2.6-dev 收到刷完黑屏反馈，已暂停提供。若已进入 BL，保持 USB 连接，点击下方按钮写回 v0.2.5-dev。完成后松开 PTT，关机再正常开机。恢复开机只需写主固件。</p>
         <div class="buttons">
-          <button type="button" id="flash-button" class="primary" data-serial data-build>选择设备并刷写</button>
+          <button type="button" id="flash-button" class="primary" data-serial data-build>选择 BL 设备，刷回 v0.2.5-dev</button>
           <a class="button" href="./Olafi-K10-Pro-test.zip" download>下载测试整包</a>
         </div>
       </section>
       <section class="card">
         <h2>安装中文字库和功能</h2>
-        <p>刷完固件后正常开机，安装本版拼音资源和「Olafi 短信」。输入 2–9 即可预览候选字，按 MENU 后用左右键切换同码拼音。短信、MDC1200、多普勒和短波收音机默认勾选。</p>
+        <p>正常开机后安装中文字库、拼音和所选 App。短信、MDC1200、多普勒和短波收音机默认勾选。</p>
         <button type="button" class="primary" id="install" data-serial data-build>安装资源与所选 App</button>
       </section>
       <section class="card">
