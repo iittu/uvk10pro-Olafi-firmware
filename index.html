@@ -24,7 +24,7 @@
       <div>
         <p class="model">QUANSHENG UV-K10 PRO</p>
         <h1 id="main-title">Olafi 固件</h1>
-        <p>主界面按 K10 面板标注操作。设置、频谱和收音界面移植自 losehu，支持待机收短信与机上卫星跟踪。适用于 GPS＋短波版及 8.01.10 引导程序。</p>
+        <p>主界面按 K10 面板标注操作。MENU 按 F4 分类。支持跨信道后台 APRS 信标、待机收短信与机上卫星跟踪。适用于 GPS＋短波版及 8.01.10 引导程序。</p>
         <p class="build" id="build-info">正在读取构建信息</p>
       </div>
       <div class="lcd" aria-label="Olafi 真机分辨率界面预览">
@@ -57,7 +57,7 @@
       </section>
       <section class="card">
         <h2>管理已装 App</h2>
-        <p>机身长按 6（WX），或在 MENU 选择「应用列表」。这里可以读取已装 App，也可安装自己的 K10 Pro FAP1 文件。</p>
+        <p>机身长按 6（WX），或进入「MENU → 应用 → 应用列表」。这里可以读取已装 App，也可安装自己的 K10 Pro FAP1 文件。</p>
         <div class="buttons">
           <button type="button" id="list-installed" data-serial>读取设备</button>
           <label class="button file-button">添加本地 App<input type="file" id="local-apps" accept=".app" multiple></label>
@@ -73,8 +73,10 @@
       <div id="app-list" class="apps" aria-label="可安装应用"></div>
     </section>
     <details class="card screen-guide">
-      <summary>试机时如何打开频谱、收音机和卫星方位图</summary>
+      <summary>试机操作与屏幕预览</summary>
       <div class="screen-grid">
+        <figure><img src="./olafi-categories.png" alt="设置分类中选中了应用" width="384" height="192"><figcaption>主页右键选下一信道，左键选上一信道。MENU 打开分类，「全部」保留原编号。</figcaption></figure>
+        <figure><img src="./olafi-aprs-timer.png" alt="APRS 信标间隔及发送频率" width="384" height="192"><figcaption>在所需 FM 频率按 2 进入 APRS，设置呼号和位置。按 5 输入 15–3600 秒，MENU 保存，0 关闭。退出或换信道后继续定时。</figcaption></figure>
         <figure><img src="./olafi-spectrum.png" alt="单频监听中的四列增益设置" width="384" height="192"><figcaption>主屏按 8，PTT 进入单频监听，MENU 选择增益。</figcaption></figure>
         <figure><img src="./olafi-fm.png" alt="Si4732 广播频率、信号、台名和时间" width="384" height="192"><figcaption>主屏按 0 进 FM，再按 0 切换 AM 和单边带。</figcaption></figure>
         <figure><img src="./olafi-satellite.png" alt="卫星方位图、仰角、方位角和斜距" width="384" height="192"><figcaption>导入 TLE 后打开「卫星跟踪」，左右换星，MENU 切换列表。</figcaption></figure>
