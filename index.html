@@ -24,7 +24,7 @@
       <div>
         <p class="model">QUANSHENG UV-K10 PRO</p>
         <h1 id="main-title">Olafi 固件</h1>
-        <p>使用 losehu 字形、拼音词表和快捷键的 UV-K10 Pro 测试版。适用于 GPS＋短波版及 8.01.10 引导程序。</p>
+        <p>主界面按 K10 面板标注操作。设置、频谱和收音界面移植自 losehu，支持待机收短信与机上卫星跟踪。适用于 GPS＋短波版及 8.01.10 引导程序。</p>
         <p class="build" id="build-info">正在读取构建信息</p>
       </div>
       <div class="lcd" aria-label="Olafi 真机分辨率界面预览">
@@ -57,7 +57,7 @@
       </section>
       <section class="card">
         <h2>管理已装 App</h2>
-        <p>查看设备上已有的 App，或安装你自己的 K10 Pro FAP1 文件。</p>
+        <p>机身长按 6（WX），或在 MENU 选择「应用列表」。这里可以读取已装 App，也可安装自己的 K10 Pro FAP1 文件。</p>
         <div class="buttons">
           <button type="button" id="list-installed" data-serial>读取设备</button>
           <label class="button file-button">添加本地 App<input type="file" id="local-apps" accept=".app" multiple></label>
@@ -72,6 +72,15 @@
       </div>
       <div id="app-list" class="apps" aria-label="可安装应用"></div>
     </section>
+    <details class="card screen-guide">
+      <summary>试机时如何打开频谱、收音机和卫星方位图</summary>
+      <div class="screen-grid">
+        <figure><img src="./olafi-spectrum.png" alt="单频监听中的四列增益设置" width="384" height="192"><figcaption>主屏按 8，PTT 进入单频监听，MENU 选择增益。</figcaption></figure>
+        <figure><img src="./olafi-fm.png" alt="Si4732 广播频率、信号、台名和时间" width="384" height="192"><figcaption>主屏按 0 进 FM，再按 0 切换 AM 和单边带。</figcaption></figure>
+        <figure><img src="./olafi-satellite.png" alt="卫星方位图、仰角、方位角和斜距" width="384" height="192"><figcaption>导入 TLE 后打开「卫星跟踪」，左右换星，MENU 切换列表。</figcaption></figure>
+      </div>
+      <p>图像取自本版 ARM 固件回放，频率与位置为测试输入。</p>
+    </details>
     <section id="custom" class="grid">
       <section class="card">
         <h2>开机画面</h2>
@@ -87,11 +96,15 @@
       <section class="card">
         <h2>多普勒与 MDC1200</h2>
         <div class="fields">
-          <label>卫星过境数据<input id="pass" type="file" accept=".bin,.json"></label>
-          <p class="note">支持 losehu 扩容版 EEPROM 镜像和 Olafi 过境 JSON。写入后在主屏按 F＋下。</p>
+          <label>卫星数据<input id="pass" type="file" accept=".tle,.txt,.bin,.json"></label>
+          <label>各星频率（可选）<textarea id="sat-frequencies" rows="2" placeholder="卫星编号,下行 MHz,上行 MHz,发射亚音 Hz"></textarea></label>
+          <label>备用观测站纬度<input id="site-lat" type="number" min="-90" max="90" step="any" placeholder="优先使用手台定位"></label>
+          <label>备用观测站经度<input id="site-lon" type="number" min="-180" max="180" step="any"></label>
+          <label>备用观测站海拔（米）<input id="site-height" type="number" min="-500" max="10000" value="0"></label>
+          <p class="note">可导入包含 1–45 颗近地卫星的 TLE 文本。可同时导入 losehu 多普勒 EEPROM 中的轨道和频率。单独导入 TLE 时，未配频率的卫星使用当前 VFO，上行填 0 则只收。机上打开「卫星跟踪」，左右换星，MENU 切换列表与方位图，# 查看上下行频率。旧逐点过境表仍可用 SatPass 打开。</p>
           <label>本机 MDC ID<input id="mdc-own" placeholder="0000 关闭 PTT 首尾码" maxlength="4"></label>
           <label>MDC 联系人<textarea id="contacts" rows="3" placeholder="1234,联系人甲"></textarea></label>
-          <p class="note">每行一个联系人，格式为四位十六进制 ID、英文逗号、姓名。在主屏按 F＋BAND 打开 MDC1200。</p>
+          <p class="note">每行一个联系人，格式为四位十六进制 ID、英文逗号、姓名。在机身菜单选「信令」打开 MDC1200。</p>
           <button type="button" id="write-app-data" data-serial data-build>更新所填数据的 App</button>
         </div>
       </section>

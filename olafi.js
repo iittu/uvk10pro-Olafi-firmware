@@ -16,15 +16,28 @@ export function crc32(data) {
 
 export async function writeLCD(radio, pack, report) {
   const fields = view(pack);
-  if (pack.length < 16 || pack.length > 32 * sector || textDecoder.decode(pack.slice(0, 4)) !== 'OLF1' ||
+  if (pack.length < 16 || pack.length > 33 * sector || textDecoder.decode(pack.slice(0, 4)) !== 'OLF1' ||
       fields.getUint32(12, true) !== 0x31594452 || fields.getUint32(8, true) !== pack.length - 16 ||
       fields.getUint32(4, true) !== crc32(pack.subarray(16))) throw Error('Olafi LCD 资源包无效');
 
   const header = await radio.readPhysical(resourceBase, 16);
   const existingPack = textDecoder.decode(header.subarray(0, 4)) === 'OLF1';
+  // When upgrading from the original 128 KiB allocation, verify every newly
+  // claimed sector before the first erase. An interrupted new install carries
+  // the intended payload length in its pending header.
+  if (existingPack) {
+    const previous = view(header).getUint32(8, true) + 16;
+    if (previous < 16 || previous > 33 * sector) throw Error('原资源头长度无效');
+    const start = Math.ceil(previous / sector) * sector;
+    const end = Math.ceil(pack.length / sector) * sector;
+    for (let offset = start; offset < end; offset += 128) {
+      if ((await radio.readPhysical(resourceBase + offset, 128)).some(b => b !== 255))
+        throw Error('扩展资源区有其他固件的数据');
+    }
+  }
   let same = bytesEqual(header, pack.subarray(0, 16));
   if (same || !existingPack) {
-    const size = existingPack ? pack.length : 32 * sector;
+    const size = existingPack ? pack.length : 33 * sector;
     for (let offset = 0; offset < size; offset += 128) {
       if (offset % sector === 0) report('检查片外资源区', offset / size);
       const length = Math.min(128, size - offset);

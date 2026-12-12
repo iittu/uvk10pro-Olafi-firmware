@@ -1,21 +1,21 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v0.1.0-dev",
-  "commit": "b56183f54ffadadad68cbd11a20d3993ad93675c",
+  "version": "v0.2.0-dev",
+  "commit": "2ed87b869fc73ad9bfc06d18bc0227f7893ac1c2",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122228,
-    "sha256": "e12e9e9d229cc6d30785e30f65f865b7a9e7f2caba8a6f996ee26b1b4d182ea2"
+    "bytes": 122792,
+    "sha256": "460dce4991158fc5aa1b178a0adab09b3aacd3158a924167817c1275bdd69ce3"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
-    "bytes": 127648,
-    "sha256": "838cf46570b0f61de0dc487a43f8c9eb55f6afe4bdcba018acb498969810dd0f"
+    "bytes": 132180,
+    "sha256": "8d45a83984c002d54a73d9e65acfcb8fb34fcc6190ed30b14f1c4569b48eed24"
   },
   "defaultApps": [
     "olafi_sms",
     "olafi_mdc",
-    "olafi_passes",
+    "olafi_sat",
     "siradio"
   ],
   "beam": true,
@@ -418,15 +418,15 @@
     },
     {
       "name": "BroadcastFM",
-      "code": 2484,
+      "code": 2240,
       "assets": 233,
       "api_min": 3,
-      "sha256": "eeeb4de429faab860fdb04e8d15c105405e73b91c1b1b03494a9e906b9c7ef36",
+      "sha256": "63f1442b785a6f2a385d5c279f3bd8a7697609c4daffe2ff5834c112f819b643",
       "needsBeam": false,
       "id": "fm",
       "label": "BroadcastFM",
       "file": "apps/fm.app",
-      "bytes": 2781
+      "bytes": 2537
     },
     {
       "name": "FoxHunt",
@@ -577,7 +577,7 @@
       "code": 2764,
       "assets": 0,
       "api_min": 4,
-      "sha256": "cf439691310fcd7c0712db5ac6ba0938d9263f3ddbd742e007b3a3f9051ffbf6",
+      "sha256": "00467e5a87f0b82b4eaa8a7ff85548e998d1d2b56a67ff2eed2aa7d48e5b5c5f",
       "needsBeam": false,
       "id": "olafi_mdc",
       "label": "MDC1200 信令",
@@ -589,24 +589,36 @@
       "code": 1396,
       "assets": 0,
       "api_min": 4,
-      "sha256": "8acf07c3e58a7fae90d88642aacf0b767e77771b07805e41e8b6c0dd1ec65d24",
+      "sha256": "6cb49422b5fdaa3bdc898e2d5cffdb49893788ab4179757ede42728dd4b2817c",
       "needsBeam": false,
       "id": "olafi_passes",
-      "label": "自动多普勒",
+      "label": "过境表跟踪",
       "file": "apps/olafi_passes.app",
       "bytes": 1460
     },
     {
-      "name": "SMS",
-      "code": 2728,
+      "name": "Sat TLE",
+      "code": 3836,
       "assets": 0,
       "api_min": 4,
-      "sha256": "f3f1355164e3c46b3be553d511e42e82c75483bf0fc2830a266d52316b778311",
+      "sha256": "86ad7e30c9e56322618bd71c5c2e2989bea2818fb29f6cfcdc7c8d676f9c127c",
+      "needsBeam": false,
+      "id": "olafi_sat",
+      "label": "多星 TLE 与方位图",
+      "file": "apps/olafi_sat.app",
+      "bytes": 3900
+    },
+    {
+      "name": "SMS",
+      "code": 2760,
+      "assets": 0,
+      "api_min": 4,
+      "sha256": "3e2320bb7f2d2a70941d9b050b0295752d01491c9e342dffee957275dc9d8fb3",
       "needsBeam": false,
       "id": "olafi_sms",
       "label": "losehu 短信",
       "file": "apps/olafi_sms.app",
-      "bytes": 2792
+      "bytes": 2824
     },
     {
       "name": "PICKRAY",
@@ -730,15 +742,15 @@
     },
     {
       "name": "SW Radio",
-      "code": 3996,
-      "assets": 0,
+      "code": 3956,
+      "assets": 2336,
       "api_min": 3,
-      "sha256": "5f598f0a24383d88881cbe8d8fe9ffcbf73685691474620db5a20f3361ea48ae",
+      "sha256": "c503ffe8746d38567161d65ffbb47fa519e517cea1df20ae9eafba3a9e023c29",
       "needsBeam": false,
       "id": "siradio",
       "label": "Si4732 短波与广播",
       "file": "apps/siradio.app",
-      "bytes": 4060
+      "bytes": 6356
     },
     {
       "name": "Snake",

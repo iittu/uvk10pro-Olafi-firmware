@@ -1,3 +1,4 @@
+import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, flash, install, installedApps, removeApp, withOlafi} from './radio.js';
 import {readBackup, sha} from './backup.js';
 import {attachAssets, bootPicture, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
@@ -172,13 +173,21 @@ $('write-app-data').onclick = () => task(async () => {
   const payloads = [];
   if (passFile) {
     let assets;
-    if (/\.json$/i.test(passFile.name)) {
+    let appId = 'olafi_passes';
+    const site = {lat: $('site-lat').value, lon: $('site-lon').value, height: $('site-height').value};
+    if (/\.(tle|txt)$/i.test(passFile.name)) {
+      appId = 'olafi_sat';
+      assets = makeCatalogue(await passFile.text(),site,$('sat-frequencies').value);
+    } else if (/\.json$/i.test(passFile.name)) {
       const {name, utc, step, points} = JSON.parse(await passFile.text());
       assets = makePass(name, Math.floor(Date.parse(utc) / 1000), step, points);
     } else {
-      assets = readLosehuPass(new Uint8Array(await passFile.arrayBuffer()));
+      const bytes = new Uint8Array(await passFile.arrayBuffer());
+      assets = readLosehuCatalogue(bytes,site);
+      if (assets) appId = "olafi_sat";
+      else assets = readLosehuPass(bytes);
     }
-    payloads.push({data: attachAssets(await loadApp('olafi_passes'), assets)});
+    payloads.push({data: attachAssets(await loadApp(appId), assets)});
   }
   if (contacts.trim())
     payloads.push({data: attachAssets(await loadApp('olafi_mdc'), makeContacts(contacts))});

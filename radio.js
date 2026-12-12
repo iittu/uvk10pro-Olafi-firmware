@@ -173,7 +173,7 @@ async function installApps(port,components,progress){
         if(!blank){
           if(!equal(old.slice(0,4),blob.slice(0,4))||!equal(old.slice(20,36),blob.slice(20,36)))continue;
           await ack(0x0736,slot,[]);
-          if (item.preserveAssets && !res && (name === 'SatPass' || name === 'MDC1200')) {
+          if (item.preserveAssets && !res && (name === 'SatPass' || name === 'Sat TLE' || name === 'MDC1200')) {
             const len = u16(old, 60);
             const saved = old.subarray(256, 256 + len);
             check(len <= 3840 && (crc32(saved) & 65535) === u16(old, 62), '已有 App 数据 CRC 不匹配');

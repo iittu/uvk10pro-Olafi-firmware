@@ -49,3 +49,10 @@ input[type=checkbox]{accent-color:var(--green);height:16px;width:16px}
 footer{color:#455a52;font-size:.84rem;padding:12px 0 28px}
 [hidden]{display:none!important}
 @media(max-width:690px){.top,main{padding-inline:15px}.hero{grid-template-columns:1fr;gap:14px;padding:34px 0 19px}.lcd{width:min(100%,360px);padding:10px}.grid{grid-template-columns:1fr}.apps{grid-template-columns:1fr 1fr}.top{min-height:60px}nav{gap:8px}.card{padding:16px}.library-title{display:block}.library-title label{display:block;margin:0 0 10px}}
+
+.screen-guide{margin-bottom:16px}
+.screen-guide summary{cursor:pointer;font-weight:650}
+.screen-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;margin-block:16px}
+.screen-grid figure{margin:0}
+.screen-grid img{width:100%;height:auto;image-rendering:pixelated}
+.screen-grid figcaption{font-size:.88rem;line-height:1.5;margin-top:6px}
