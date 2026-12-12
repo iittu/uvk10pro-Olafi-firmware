@@ -89,17 +89,23 @@
     <section id="custom" class="grid">
       <section class="card">
         <h2>开机画面</h2>
-        <p>在机身「开机显示」选择「文字」或「图标」。每行文字最多 16 字节。</p>
+        <p>写入成功后，下次开机会显示所选的文字或图片。每行文字最多 16 字节。</p>
         <div class="fields">
           <label>第一行<input id="line-one" value="Olafi" maxlength="16"></label>
           <label>第二行<input id="line-two" value="泉盛手台" maxlength="16"></label>
+          <button type="button" id="write-startup-text" data-serial>写入并启用文字</button>
           <label>选择开机图片<input id="logo" type="file" accept="image/*"></label>
-          <label class="height-field" for="logo-height">图片高度 <output id="logo-percent" for="logo-height">90%</output>
-            <input id="logo-height" type="range" min="70" max="110" step="1" value="90">
+          <label class="height-field" for="logo-height">图片高度 <output id="logo-percent" for="logo-height">100%</output>
+            <input id="logo-height" type="range" min="50" max="150" step="1" value="100">
           </label>
-          <p class="note">整张图片居中适配 128 × 64 点阵。若机身上偏高，向左调。100% 保留原始比例。</p>
+          <label><input id="center-ink" type="checkbox">按可见图案居中（忽略不对称留白）</label>
+          <details><summary>用方框校准手台显示比例</summary>
+            <p>载入校准图，在 100% 高度写入并重启。量出中间方框的宽和高。用 100 × 宽 ÷ 高得到图片高度百分比，再选择自己的原图并设置该数值。</p>
+            <button type="button" id="logo-grid">载入校准图</button>
+          </details>
+          <p class="note">100% 按原图比例居中，保留全部边缘。</p>
           <canvas id="logo-preview" width="128" height="64" aria-label="黑白开机图预览" hidden></canvas>
-          <button type="button" id="write-startup" data-serial>写入开机设置</button>
+          <button type="button" id="write-startup" data-serial>写入并启用图片</button>
         </div>
       </section>
       <section class="card">

@@ -1,7 +1,7 @@
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, flash, install, installedApps, removeApp, withOlafi} from './radio.js';
 import {readBackup, sha} from './backup.js';
-import {attachAssets, bootPicture, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
+import {attachAssets, bootPicture, centerInk, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
 
 const $ = id => document.getElementById(id);
 const supported = Boolean(navigator.serial);
@@ -21,7 +21,7 @@ function report(message, fraction) {
 
 function updateButtons() {
   for (const button of document.querySelectorAll('button')) {
-    button.disabled = busy || (button.id === 'write-startup' && (logoLoading || ($('logo').files.length && !picture))) || (button.hasAttribute('data-serial') && !supported) ||
+    button.disabled = busy || (button.id === 'write-startup' && (logoLoading || !picture)) || (button.hasAttribute('data-serial') && !supported) ||
       (button.hasAttribute('data-build') && !manifest);
   }
 }
@@ -151,9 +151,11 @@ function renderLogo() {
   const context = canvas.getContext('2d', {willReadFrequently: true});
   context.fillStyle = '#fff';
   context.fillRect(0, 0, 128, 64);
+  context.imageSmoothingQuality = 'high';
   context.drawImage(logoBitmap, ...logoRect(logoBitmap.width, logoBitmap.height, percent));
   const pixels = context.getImageData(0, 0, 128, 64);
   picture = bootPicture(pixels);
+  if ($('center-ink').checked) picture = centerInk(picture);
   for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
     const dark = picture[(y >>> 3) * 128 + x] & (1 << (y & 7));
     pixels.data.set(dark ? [19,45,34,255] : [209,226,175,255], (128 * y + x) * 4);
@@ -161,9 +163,34 @@ function renderLogo() {
   context.putImageData(pixels, 0, 0);
 }
 $('logo-height').oninput = renderLogo;
+$('center-ink').onchange = renderLogo;
+$('logo-grid').onclick = () => {
+  $('logo').value = '';
+  logoLoading = false;
+  logoBitmap?.close?.();
+  logoBitmap = document.createElement('canvas');
+  logoBitmap.width = 128;
+  logoBitmap.height = 64;
+  const ctx = logoBitmap.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, 128, 64);
+  ctx.fillStyle = 'black';
+  ctx.fillRect(40, 8, 48, 48);
+  ctx.fillStyle = 'white';
+  ctx.fillRect(42, 10, 44, 44);
+  ctx.fillStyle = 'black';
+  for (const x of [0, 122]) for (const y of [0, 58]) {
+    ctx.fillRect(x, y === 0 ? 0 : 63, 6, 1);
+    ctx.fillRect(x === 0 ? 0 : 127, y, 1, 6);
+  }
+  $('logo-height').value = 100;
+  $('center-ink').checked = false;
+  renderLogo();
+  updateButtons();
+};
 $('logo').onchange = async () => {
   const file = $('logo').files[0];
-  logoBitmap?.close();
+  logoBitmap?.close?.();
   logoBitmap = undefined;
   renderLogo();
   logoLoading = Boolean(file);
@@ -181,9 +208,16 @@ $('logo').onchange = async () => {
   }
 };
 $('write-startup').onclick = () => task(async () => {
+  const bitmap = picture;
   const port = await choose(65535);
-  await withOlafi(port, radio => writeStartup(radio, [$('line-one').value, $('line-two').value], picture));
-  report('开机设置写入并读回一致。', 1);
+  await withOlafi(port, radio => writeStartup(radio, null, bitmap));
+  report('机内 8 页点阵与预览一致，已启用图片。重新开机查看。', 1);
+});
+$('write-startup-text').onclick = () => task(async () => {
+  const lines = [$('line-one').value, $('line-two').value];
+  const port = await choose(65535);
+  await withOlafi(port, radio => writeStartup(radio, lines, null));
+  report('两行文字已读回校验并启用。重新开机查看。', 1);
 });
 $('write-app-data').onclick = () => task(async () => {
   const passFile = $('pass').files[0], contacts = $('contacts').value;

@@ -98,10 +98,10 @@ export function encodeText(text, max) {
 // Centre the complete source on the native 128 × 64 bitmap. A positive
 // correction above 100% still fits both edges of the LCD.
 export function logoRect(width, height, percent) {
-  if (!(width > 0 && height > 0 && percent >= 70 && percent <= 110))
+  if (!(width > 0 && height > 0 && percent >= 50 && percent <= 150))
     throw Error('图片尺寸或高度补偿无效');
   const vertical = percent / 100;
-  const scale = Math.min(128 / width, 64 / height, 64 / (height * vertical));
+  const scale = Math.min(128 / width, 64 / (height * vertical));
   const w = Math.max(1, Math.round(width * scale));
   const h = Math.max(1, Math.round(height * scale * vertical));
   return [Math.floor((128 - w) / 2), Math.floor((64 - h) / 2), w, h];
@@ -117,7 +117,28 @@ export function bootPicture(image) {
   return result;
 }
 
+// Move the rendered ink as a unit. This preserves every set pixel and keeps
+// uneven white or transparent margins in an imported file from shifting a logo.
+export function centerInk(bitmap) {
+  let left = 128, right = -1, top = 64, bottom = -1;
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
+    if (!(bitmap[(y >>> 3) * 128 + x] & (1 << (y & 7)))) continue;
+    left = Math.min(x, left); right = Math.max(x, right);
+    top = Math.min(y, top); bottom = Math.max(y, bottom);
+  }
+  if (right < 0) return bitmap;
+  const dx = Math.floor((127 - left - right) / 2);
+  const dy = Math.floor((63 - top - bottom) / 2);
+  const result = new Uint8Array(1024);
+  for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++)
+    if (bitmap[(y >>> 3) * 128 + x] & (1 << (y & 7)))
+      result[((y + dy) >>> 3) * 128 + x + dx] |= 1 << ((y + dy) & 7);
+  return result;
+}
+
 export async function writeStartup(radio, lines, image) {
+  if (Boolean(lines) === Boolean(image)) throw Error('请选择文字或图片');
+  if (image && image.length !== 1024) throw Error('图片必须为 128 × 64 点阵');
   if (lines) {
     const text = new Uint8Array(32);
     text.set(encodeText(lines[0], 16), 0);
@@ -138,7 +159,17 @@ export async function writeStartup(radio, lines, image) {
     fitted.set(new TextEncoder().encode('OFT2'));
     await radio.logicalWrite(address + 8 + image.length, fitted);
     await radio.logicalWrite(address, header);
+    // A later write can erase and reprogram the sector. Check all pages once
+    // the header is committed, through the physical address used during boot.
+    const base = 0xd1000;
+    if (!bytesEqual(await radio.readPhysical(base, 8), header)) throw Error('机内图片头校验失败');
+    for (let i = 0; i < image.length; i += 128)
+      if (!bytesEqual(await radio.readPhysical(base + 8 + i, 128), image.subarray(i, i + 128)))
+        throw Error('机内图片第 ' + (1 + i / 128) + ' 页与预览不同，请重新写入');
   }
+  const record = await radio.logicalRead(0xa0a8, 8);
+  record[7] = image ? 5 : 2;
+  await radio.logicalWrite(0xa0a8, record);
 }
 
 export function attachAssets(app, assets) {
