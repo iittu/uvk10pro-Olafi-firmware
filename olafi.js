@@ -97,21 +97,28 @@ export function encodeText(text, max) {
 
 // Centre the complete source on the native 128 × 64 bitmap. A positive
 // correction above 100% still fits both edges of the LCD.
+// The 48-dot reference measured ~451 × 658 in the K10 Pro panel photograph.
+export const logoPixelWidthOverHeight = 0.685;
+
 export function logoRect(width, height, percent) {
   if (!(width > 0 && height > 0 && percent >= 50 && percent <= 150))
     throw Error('图片尺寸或高度补偿无效');
-  const vertical = percent / 100;
+  const vertical = logoPixelWidthOverHeight * percent / 100;
   const scale = Math.min(128 / width, 64 / (height * vertical));
   const w = Math.max(1, Math.round(width * scale));
   const h = Math.max(1, Math.round(height * scale * vertical));
   return [Math.floor((128 - w) / 2), Math.floor((64 - h) / 2), w, h];
 }
 
-export function bootPicture(image) {
+const bayer4 = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+
+export function bootPicture(image, photo = false) {
   const result = new Uint8Array(1024);
   for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
     const i = (y * 128 + x) * 4;
-    if (image.data[i + 3] > 127 && (image.data[i] + image.data[i + 1] + image.data[i + 2]) < 384)
+    const light = (image.data[i] * 54 + image.data[i+1] * 183 + image.data[i+2] * 19) / 256;
+    const threshold = photo ? 8 + 16 * bayer4[(y & 3) * 4 + (x & 3)] : 128;
+    if (image.data[i + 3] > 127 && light < threshold)
       result[(y >>> 3) * 128 + x] |= 1 << (y & 7);
   }
   return result;

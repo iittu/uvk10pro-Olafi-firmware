@@ -98,12 +98,13 @@
           <label class="height-field" for="logo-height">图片高度 <output id="logo-percent" for="logo-height">100%</output>
             <input id="logo-height" type="range" min="50" max="150" step="1" value="100">
           </label>
+          <label><input id="logo-photo" type="checkbox" checked>照片灰阶（黑白网点）</label>
           <label><input id="center-ink" type="checkbox">按可见图案居中（忽略不对称留白）</label>
           <details><summary>用方框校准手台显示比例</summary>
             <p>载入校准图，在 100% 高度写入并重启。量出中间方框的宽和高。用 100 × 宽 ÷ 高得到图片高度百分比，再选择自己的原图并设置该数值。</p>
             <button type="button" id="logo-grid">载入校准图</button>
           </details>
-          <p class="note">100% 按原图比例居中，保留全部边缘。</p>
+          <p class="note">100% 使用 K10 Pro 实机像素比例，整图居中。预览按屏幕的实际形状显示。</p>
           <canvas id="logo-preview" width="128" height="64" aria-label="黑白开机图预览" hidden></canvas>
           <button type="button" id="write-startup" data-serial>写入并启用图片</button>
         </div>

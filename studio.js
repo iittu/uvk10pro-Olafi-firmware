@@ -1,7 +1,7 @@
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, flash, install, installedApps, removeApp, withOlafi} from './radio.js';
 import {readBackup, sha} from './backup.js';
-import {attachAssets, bootPicture, centerInk, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
+import {attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
 
 const $ = id => document.getElementById(id);
 const supported = Boolean(navigator.serial);
@@ -12,6 +12,7 @@ let manifest;
 let picture;
 let logoBitmap;
 let logoLoading = false;
+let calibrationGrid = false;
 
 function report(message, fraction) {
   $('status').textContent = message;
@@ -152,9 +153,21 @@ function renderLogo() {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, 128, 64);
   context.imageSmoothingQuality = 'high';
-  context.drawImage(logoBitmap, ...logoRect(logoBitmap.width, logoBitmap.height, percent));
+  canvas.style.aspectRatio = String(2 * logoPixelWidthOverHeight);
+  if (calibrationGrid) {
+    // Keep the corner marks at the LCD limits. Only the test square is fitted.
+    context.drawImage(logoBitmap, 0, 0);
+    const height = Math.round(48 * logoPixelWidthOverHeight * percent / 100);
+    const y = Math.floor((64 - height) / 2);
+    context.fillStyle = '#000';
+    context.fillRect(40, y, 48, height);
+    context.fillStyle = '#fff';
+    context.fillRect(42, y + 2, 44, height - 4);
+  } else {
+    context.drawImage(logoBitmap, ...logoRect(logoBitmap.width, logoBitmap.height, percent));
+  }
   const pixels = context.getImageData(0, 0, 128, 64);
-  picture = bootPicture(pixels);
+  picture = bootPicture(pixels, !calibrationGrid && $('logo-photo').checked);
   if ($('center-ink').checked) picture = centerInk(picture);
   for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
     const dark = picture[(y >>> 3) * 128 + x] & (1 << (y & 7));
@@ -164,8 +177,10 @@ function renderLogo() {
 }
 $('logo-height').oninput = renderLogo;
 $('center-ink').onchange = renderLogo;
+$('logo-photo').onchange = renderLogo;
 $('logo-grid').onclick = () => {
   $('logo').value = '';
+  calibrationGrid = true;
   logoLoading = false;
   logoBitmap?.close?.();
   logoBitmap = document.createElement('canvas');
@@ -174,10 +189,6 @@ $('logo-grid').onclick = () => {
   const ctx = logoBitmap.getContext('2d');
   ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, 128, 64);
-  ctx.fillStyle = 'black';
-  ctx.fillRect(40, 8, 48, 48);
-  ctx.fillStyle = 'white';
-  ctx.fillRect(42, 10, 44, 44);
   ctx.fillStyle = 'black';
   for (const x of [0, 122]) for (const y of [0, 58]) {
     ctx.fillRect(x, y === 0 ? 0 : 63, 6, 1);
@@ -190,6 +201,7 @@ $('logo-grid').onclick = () => {
 };
 $('logo').onchange = async () => {
   const file = $('logo').files[0];
+  calibrationGrid = false;
   logoBitmap?.close?.();
   logoBitmap = undefined;
   renderLogo();
