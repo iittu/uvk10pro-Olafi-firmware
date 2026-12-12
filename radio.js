@@ -8,6 +8,8 @@ const u16=(a,i)=>a[i]|a[i+1]<<8;
 const u32=(a,i)=>(u16(a,i)|u16(a,i+2)<<16)>>>0;
 const id=()=>crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 const text=a=>new TextDecoder().decode(a).split('\0')[0].trim();
+// Releases through v0.2.2 used the legacy handshake. Keep existing radios upgradable.
+export const supportsRuntime = name => /^Olafi v[0-9]+\.[0-9]+\.[0-9]+$/.test(name) || name === 'F4HWN v7.0.0';
 const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 function check(ok,msg){if(!ok)throw Error(msg);}
 export function packet(cmd,data,dialect){
@@ -104,9 +106,9 @@ async function appSession(port, work) {
   const ts = id();
   return withPort(port, 65535, async link => {
     const hello = await link.ask(0x02bc, bytes(uint(ts),uint(Math.floor(Date.now()/1000)),uint(0)), 'plain');
-    check(hello.length === 36 && text(hello.slice(0,16)) === 'F4HWN v7.0.0', '未检测到 K10 双协议固件');
+    check(hello.length === 36 && supportsRuntime(text(hello.slice(0,16))), '未检测到 K10 双协议固件');
     const version = await link.ask(0x0514, uint(ts));
-    check(text(version.slice(0,16)) === 'F4HWN v7.0.0', 'App 协议版本不匹配');
+    check(version.length === 36 && text(version.slice(0,16)) === text(hello.slice(0,16)), 'App 协议版本不匹配');
     async function read(slot, off) {
       const b = await link.ask(0x0760, bytes([slot,0],uint(off),word(128),uint(ts)));
       check(b.length === 136 && b[0] === slot && b[1] === 0 && u16(b,2) === 128 && u32(b,4) === off, '读取槽位失败');
@@ -214,7 +216,7 @@ export async function withOlafi(port, work) {
   const ts = id();
   return withPort(port, 65535, async link => {
     const hello = await link.ask(0x02bc, bytes(uint(ts), uint(Math.floor(Date.now() / 1000)), uint(0)), 'plain');
-    check(hello.length === 36 && text(hello.slice(0, 16)) === 'F4HWN v7.0.0', '请先刷写 Olafi 主固件');
+    check(hello.length === 36 && supportsRuntime(text(hello.slice(0, 16))), '请先刷写 Olafi 主固件');
     const probe = await link.ask(0x02e2, bytes(uint(0x102000), word(0), word(0x100), uint(ts)), 'plain');
     check(probe.length === 4 && u32(probe, 0) === 0x102000, 'Olafi USB 资源协议未通过握手');
 

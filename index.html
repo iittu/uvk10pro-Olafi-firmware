@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#122221">
+  <meta name="theme-color" content="#201334">
   <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
   <title>Olafi Studio · UV-K10 Pro</title>
   <link rel="stylesheet" href="./style.css">
@@ -12,7 +12,7 @@
 <body>
   <header>
     <div class="top">
-      <a href="./" class="brand">Olafi <span>Studio</span></a>
+      <a href="./" class="brand"><i class="brand-bars" aria-hidden="true"></i> Olafi <span>Studio</span></a>
       <nav aria-label="工具">
         <a href="#flash">刷写</a><a href="#apps">应用</a><a href="#custom">定制</a>
         <a href="https://github.com/iittu/uvk10pro-Olafi-firmware">源码</a>
@@ -20,23 +20,24 @@
     </div>
   </header>
   <main>
-    <section class="hero" id="flash" aria-labelledby="main-title">
-      <div>
-        <p class="model">QUANSHENG UV-K10 PRO</p>
-        <h1 id="main-title">Olafi 固件</h1>
-        <p>主界面按 K10 面板标注操作。MENU 按 F4 分类。支持跨信道后台 APRS 信标、GPS 位置保存、待机收短信与机上卫星跟踪。适用于 GPS＋短波版及 8.01.10 引导程序。</p>
+    <section class="hero" aria-labelledby="main-title">
+      <div class="hero-copy">
+        <p class="model">UV-K10 PRO <span>/</span> GPS + SW</p>
+        <h1 id="main-title"><b>Olafi</b><span>固件工作台</span></h1>
+        <p>为 UV-K10 Pro 刷写固件、安装应用，制作自己的开机画面。适用于 GPS＋短波版，支持 8.01.10 引导程序。</p>
         <p class="build" id="build-info">正在读取构建信息</p>
+        <div class="hero-actions"><a href="#flash">刷写固件 <span aria-hidden="true">↘</span></a><a href="#custom">定制开机图 <span aria-hidden="true">↗</span></a></div>
       </div>
-      <div class="lcd" aria-label="Olafi 真机分辨率界面预览">
+      <div class="display-art"><div class="lcd" aria-label="Olafi 真机分辨率界面预览">
         <img src="./olafi-screen.png" alt="Olafi 双 VFO 界面" width="384" height="192">
-      </div>
+      </div></div>
     </section>
     <noscript><p>打开 JavaScript 后可以用浏览器连接设备。也可以直接下载测试整包。</p></noscript>
     <aside class="status" aria-label="设备进度">
       <p id="status" role="status">使用桌面 Chrome 或 Edge 连接 USB。</p>
       <progress id="progress" max="1" hidden></progress>
     </aside>
-    <div class="grid">
+    <div class="grid workflow" id="flash">
       <section class="card">
         <h2>备份校准</h2>
         <p>对讲机正常开机，连接 USB-C。网页读取两遍出厂校准并比对，备份保存在本机。</p>
@@ -52,7 +53,7 @@
       </section>
       <section class="card">
         <h2>安装中文字库和功能</h2>
-        <p>正常开机后安装 losehu 字库、拼音和所选 App。短信、MDC1200、多普勒和短波收音机默认勾选。</p>
+        <p>正常开机后安装中文字库、拼音和所选 App。短信、MDC1200、多普勒和短波收音机默认勾选。</p>
         <button type="button" class="primary" id="install" data-serial data-build>安装资源与所选 App</button>
       </section>
       <section class="card">
@@ -92,7 +93,11 @@
         <div class="fields">
           <label>第一行<input id="line-one" value="Olafi" maxlength="16"></label>
           <label>第二行<input id="line-two" value="泉盛手台" maxlength="16"></label>
-          <label>128 × 64 开机图片<input id="logo" type="file" accept="image/*"></label>
+          <label>选择开机图片<input id="logo" type="file" accept="image/*"></label>
+          <label class="height-field" for="logo-height">图片高度 <output id="logo-percent" for="logo-height">90%</output>
+            <input id="logo-height" type="range" min="70" max="110" step="1" value="90">
+          </label>
+          <p class="note">整张图片居中适配 128 × 64 点阵。若机身上偏高，向左调。100% 保留原始比例。</p>
           <canvas id="logo-preview" width="128" height="64" aria-label="黑白开机图预览" hidden></canvas>
           <button type="button" id="write-startup" data-serial>写入开机设置</button>
         </div>
@@ -105,7 +110,7 @@
           <label>备用观测站纬度<input id="site-lat" type="number" min="-90" max="90" step="any" placeholder="优先使用手台定位"></label>
           <label>备用观测站经度<input id="site-lon" type="number" min="-180" max="180" step="any"></label>
           <label>备用观测站海拔（米）<input id="site-height" type="number" min="-500" max="10000" value="0"></label>
-          <p class="note">可导入包含 1–45 颗近地卫星的 TLE 文本。可同时导入 losehu 多普勒 EEPROM 中的轨道和频率。单独导入 TLE 时，未配频率的卫星使用当前 VFO，上行填 0 则只收。机上打开「卫星跟踪」，左右换星，MENU 切换列表与方位图，# 查看上下行频率。旧逐点过境表仍可用 SatPass 打开。</p>
+          <p class="note">可导入包含 1–45 颗近地卫星的 TLE 文本。可同时导入兼容的多普勒 EEPROM 中的轨道和频率。单独导入 TLE 时，未配频率的卫星使用当前 VFO，上行填 0 则只收。机上打开「卫星跟踪」，左右换星，MENU 切换列表与方位图，# 查看上下行频率。旧逐点过境表仍可用 SatPass 打开。</p>
           <label>本机 MDC ID<input id="mdc-own" placeholder="0000 关闭 PTT 首尾码" maxlength="4"></label>
           <label>MDC 联系人<textarea id="contacts" rows="3" placeholder="1234,联系人甲"></textarea></label>
           <p class="note">每行一个联系人，格式为四位十六进制 ID、英文逗号、姓名。在机身菜单选「信令」打开 MDC1200。</p>
@@ -115,7 +120,7 @@
     </section>
     <footer>
       <p>软件测试版。射频收发、USB 写入和按键手感由实机验收。刷写与备份在浏览器和设备之间进行。</p>
-      <a href="https://github.com/losehu/uv-k5-firmware-custom">losehu 上游</a>
+      <a href="https://github.com/iittu/uvk10pro-Olafi-firmware/blob/main/NOTICE">开源许可与署名 ↗</a>
     </footer>
   </main>
 </body>

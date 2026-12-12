@@ -61,7 +61,7 @@ export async function writeLCD(radio, pack, report) {
     await radio.writeResource(addr, part);
     if (!bytesEqual(await radio.readPhysical(addr, length), part)) throw Error('字库块读回不一致');
     offset += length;
-    report('写入并核验 losehu 字库和拼音', offset / pack.length);
+    report('写入并核验 中文字库和拼音', offset / pack.length);
   }
   await radio.writeResource(resourceBase + 12, pack.slice(12, 16));
   if (!bytesEqual(await radio.readPhysical(resourceBase, 16), pack.subarray(0, 16))) throw Error('字库提交未通过读回');
@@ -95,6 +95,18 @@ export function encodeText(text, max) {
   return result;
 }
 
+// Centre the complete source on the native 128 × 64 bitmap. A positive
+// correction above 100% still fits both edges of the LCD.
+export function logoRect(width, height, percent) {
+  if (!(width > 0 && height > 0 && percent >= 70 && percent <= 110))
+    throw Error('图片尺寸或高度补偿无效');
+  const vertical = percent / 100;
+  const scale = Math.min(128 / width, 64 / height, 64 / (height * vertical));
+  const w = Math.max(1, Math.round(width * scale));
+  const h = Math.max(1, Math.round(height * scale * vertical));
+  return [Math.floor((128 - w) / 2), Math.floor((64 - h) / 2), w, h];
+}
+
 export function bootPicture(image) {
   const result = new Uint8Array(1024);
   for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
@@ -120,6 +132,11 @@ export async function writeStartup(radio, lines, image) {
     await radio.logicalWrite(address, new Uint8Array(8));
     for (let i = 0; i < image.length; i += 128)
       await radio.logicalWrite(address + 8 + i, image.slice(i, i + 128));
+    // Old firmware can display the bitmap as-is. New firmware recognises the
+    // CRC-bound trailer and skips its fallback for older, uncorrected logos.
+    const fitted = header.slice();
+    fitted.set(new TextEncoder().encode('OFT2'));
+    await radio.logicalWrite(address + 8 + image.length, fitted);
     await radio.logicalWrite(address, header);
   }
 }
@@ -163,13 +180,13 @@ export function makePass(name, start, step, points) {
 
 export function readLosehuPass(raw) {
   const fields = view(raw);
-  if (raw.length < 0x1e208) throw Error('需要完整的 losehu 扩容版 EEPROM 数据');
+  if (raw.length < 0x1e208) throw Error('需要完整的 扩容版 EEPROM 数据');
   const name = textDecoder.decode(raw.subarray(0x2ba0, 0x2baa)).split('\0')[0].trim();
   const duration = fields.getUint16(0x2bb6, true);
   const start = 946684800 + fields.getUint32(0x2bbc, true);
   const count = Math.ceil(duration / 2);
   if (count < 1 || count > 477 || 0x1e200 + 8 * count > raw.length)
-    throw Error('losehu 过境长度超出当前 App 的采样容量');
+    throw Error('过境长度超出当前 App 的采样容量');
   const points = Array.from({length: count}, (_, i) => [
     fields.getUint32(0x1e200 + 8 * i, true),
     fields.getUint32(0x1e204 + 8 * i, true)

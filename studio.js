@@ -1,7 +1,7 @@
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, flash, install, installedApps, removeApp, withOlafi} from './radio.js';
 import {readBackup, sha} from './backup.js';
-import {attachAssets, bootPicture, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
+import {attachAssets, bootPicture, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
 
 const $ = id => document.getElementById(id);
 const supported = Boolean(navigator.serial);
@@ -10,6 +10,8 @@ const requested = [];
 let busy = false;
 let manifest;
 let picture;
+let logoBitmap;
+let logoLoading = false;
 
 function report(message, fraction) {
   $('status').textContent = message;
@@ -19,7 +21,7 @@ function report(message, fraction) {
 
 function updateButtons() {
   for (const button of document.querySelectorAll('button')) {
-    button.disabled = busy || (button.hasAttribute('data-serial') && !supported) ||
+    button.disabled = busy || (button.id === 'write-startup' && (logoLoading || ($('logo').files.length && !picture))) || (button.hasAttribute('data-serial') && !supported) ||
       (button.hasAttribute('data-build') && !manifest);
   }
 }
@@ -47,7 +49,9 @@ function save(name, data) {
 }
 
 async function file(item) {
-  const response = await fetch(item.file);
+  const url = new URL(item.file, document.baseURI);
+  url.searchParams.set('sha', item.sha256);
+  const response = await fetch(url);
   if (!response.ok) throw Error('下载失败 ' + item.file);
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length !== item.bytes || await sha(bytes) !== item.sha256)
@@ -137,27 +141,44 @@ $('list-installed').onclick = () => task(async () => {
   }));
   report('设备有 ' + apps.length + ' 个通用 App。');
 });
-$('logo').onchange = async event => {
+function renderLogo() {
+  const canvas = $('logo-preview');
+  const percent = Number($('logo-height').value);
+  $('logo-percent').value = percent + '%';
   picture = undefined;
-  const file = event.target.files[0], canvas = $('logo-preview');
-  canvas.hidden = true;
+  canvas.hidden = !logoBitmap;
+  if (!logoBitmap) return;
+  const context = canvas.getContext('2d', {willReadFrequently: true});
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, 128, 64);
+  context.drawImage(logoBitmap, ...logoRect(logoBitmap.width, logoBitmap.height, percent));
+  const pixels = context.getImageData(0, 0, 128, 64);
+  picture = bootPicture(pixels);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
+    const dark = picture[(y >>> 3) * 128 + x] & (1 << (y & 7));
+    pixels.data.set(dark ? [19,45,34,255] : [209,226,175,255], (128 * y + x) * 4);
+  }
+  context.putImageData(pixels, 0, 0);
+}
+$('logo-height').oninput = renderLogo;
+$('logo').onchange = async () => {
+  const file = $('logo').files[0];
+  logoBitmap?.close();
+  logoBitmap = undefined;
+  renderLogo();
+  logoLoading = Boolean(file);
+  updateButtons();
   if (!file) return;
   try {
-    const image = await createImageBitmap(file);
-    const context = canvas.getContext('2d', {willReadFrequently: true});
-    const scale = Math.min(128 / image.width, 64 / image.height);
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, 128, 64);
-    context.drawImage(image, (128 - image.width * scale) / 2, (64 - image.height * scale) / 2,
-      image.width * scale, image.height * scale);
-    image.close();
-    picture = bootPicture(context.getImageData(0, 0, 128, 64));
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
-      context.fillStyle = picture[(y >>> 3) * 128 + x] & (1 << (y & 7)) ? '#132d22' : '#d1e2af';
-      context.fillRect(x, y, 1, 1);
-    }
-    canvas.hidden = false;
-  } catch (error) { report(error.message); }
+    const bitmap = await createImageBitmap(file, {imageOrientation: 'from-image'});
+    if (file !== $('logo').files[0]) { bitmap.close(); return; }
+    logoBitmap = bitmap;
+    renderLogo();
+  } catch (error) {
+    if (file === $('logo').files[0]) report('开机图片读取失败：' + error.message);
+  } finally {
+    if (file === $('logo').files[0]) { logoLoading = false; updateButtons(); }
+  }
 };
 $('write-startup').onclick = () => task(async () => {
   const port = await choose(65535);

@@ -1,16 +1,16 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v0.2.2-dev",
-  "commit": "28b1f94227ee8420eb7344f719df987d5900a13c",
+  "version": "v0.2.3-dev",
+  "commit": "ba74b8c625229f7e83c766738bb18e3c05a2de8f",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122404,
-    "sha256": "ba553dd4c0bf8cfb5c3a26fd53e3e487247f5562917b9039045566a0362198bb"
+    "bytes": 122544,
+    "sha256": "5b9763a7b92873bfda5f473c41c7fc3ec874654f601837c361523ac496bf1229"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
-    "bytes": 132198,
-    "sha256": "6f66e845c09e5defc3e324f25f38d7b1e82b85610c7f7cde1ca001c7e822e0d5"
+    "bytes": 132211,
+    "sha256": "7f91b717b9b6040b2f980f3a3594958c883d35b8c9d8e976f3671bd3329b32f6"
   },
   "defaultApps": [
     "olafi_sms",
@@ -85,7 +85,7 @@
       "code": 3336,
       "assets": 3702,
       "api_min": 3,
-      "sha256": "a6effbafaf29c949b2766acb80434413ebe95fd81d13590aa3c01bc5c4a1439b",
+      "sha256": "b384adec32675e119ab5f59a4918030ab22d4a89496fe0ff120ef1dad73af350",
       "needsBeam": false,
       "id": "aprsedit",
       "label": "APRS Edit",
@@ -109,7 +109,7 @@
       "code": 3396,
       "assets": 3702,
       "api_min": 3,
-      "sha256": "1e11f2367cba151e6ea6e78a934bfc11c4f89ff09571a42fc48be26088f26cc8",
+      "sha256": "b89742a87a279fd5f115333832d69931170832b405e1ea49ed8e0ff921462d61",
       "needsBeam": false,
       "id": "aprslinked",
       "label": "APRS Link Ed",
@@ -121,7 +121,7 @@
       "code": 3144,
       "assets": 3225,
       "api_min": 3,
-      "sha256": "f22da8ca0bb3a866d86bc0fe048b05f7802148050674849c84101898a4c58938",
+      "sha256": "6497c3c32b82e302e2cfbb627968960f12d9ffd029f27943b03b62bf6b6fde04",
       "needsBeam": false,
       "id": "aprslinktx",
       "label": "APRS Link TX",
@@ -145,7 +145,7 @@
       "code": 4028,
       "assets": 3229,
       "api_min": 3,
-      "sha256": "f7e5d4eec379eea3462dcd49a752c0f6b38b1e8eacb621fe8bc5f43d3bae812f",
+      "sha256": "68cda6c1df09381ddf6785715d463e4775cf66094c127cfe517b4e8ea486c978",
       "needsBeam": false,
       "id": "aprstx",
       "label": "APRS TX",
@@ -397,7 +397,7 @@
       "code": 940,
       "assets": 931,
       "api_min": 3,
-      "sha256": "18de0c9fcc2d8ec0b1ed7eac5da3222fd8a3df4e2f1fa2b35207ac11b34baa51",
+      "sha256": "2fd41eb647be1d21ba387026f2fa0a0a806dad06aec7a76d2681c50f07a6f064",
       "needsBeam": false,
       "id": "flashmap",
       "label": "FlashMap",
@@ -517,7 +517,7 @@
       "code": 3404,
       "assets": 339,
       "api_min": 3,
-      "sha256": "2ab97671632ca7309249bc946c045e911ac85ca11525e0de7cd8d8fa1c47b5d7",
+      "sha256": "140edf46a16f483cfa41d484cb9e1bc53b110d5d1c2d09530f5c50c8069b801d",
       "needsBeam": false,
       "id": "kisstnc",
       "label": "KISS TNC",
@@ -616,7 +616,7 @@
       "sha256": "3e2320bb7f2d2a70941d9b050b0295752d01491c9e342dffee957275dc9d8fb3",
       "needsBeam": false,
       "id": "olafi_sms",
-      "label": "losehu 短信",
+      "label": "Olafi 短信",
       "file": "apps/olafi_sms.app",
       "bytes": 2824
     },

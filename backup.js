@@ -1,5 +1,5 @@
 // Normal-mode K10 stock CPS protocol. Only hello and physical read requests.
-import {withPort} from './radio.js';
+import {supportsRuntime, withPort} from './radio.js';
 
 export const SECTOR=4096, COUNT=511, LIMIT=COUNT*SECTOR, CAL=0x020000;
 const BLOCK=128;
@@ -35,7 +35,7 @@ export async function readBackup(port,mode,progress,signal){
     view(hello).setUint32(4,Math.floor(Date.now()/1000),true);
     const reply=await link.ask(0x02bc,hello,'plain');
     const version=new TextDecoder().decode(reply.slice(0,16)).split('\0')[0].trim();
-    if(!(reply.length===52&&/^8\.\d{2}\.\d{2}$/.test(version)&&pid===1)&&!(reply.length===36&&version==='F4HWN v7.0.0'&&pid===65535))
+    if(!(reply.length===52&&/^8\.\d{2}\.\d{2}$/.test(version)&&pid===1)&&!(reply.length===36&&supportsRuntime(version)&&pid===65535))
       throw Error('正常模式握手不匹配。请检查机型并退出 DFU。');
     const total=mode==='full'?COUNT*2+1:2;
     let done=0;
