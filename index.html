@@ -7,7 +7,7 @@
   <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
   <title>Olafi Studio · UV-K10 Pro</title>
   <link rel="stylesheet" href="./style.css?studio=2">
-  <script type="module" src="./studio.js?studio=3"></script>
+  <script type="module" src="./studio.js?studio=4"></script>
 </head>
 <body>
   <header>
@@ -29,10 +29,10 @@
         <div class="hero-actions"><a href="#flash">刷写固件 <span aria-hidden="true">↘</span></a><a href="#custom">定制开机图 <span aria-hidden="true">↗</span></a></div>
       </div>
       <div class="display-art"><div class="lcd" aria-label="Olafi 真机分辨率界面预览">
-        <img src="./olafi-screen.png" alt="Olafi 双 VFO 界面" width="384" height="192">
+        <img src="./olafi-receive.png" alt="B 通道接收时整行反白，中央显示 dBm 和 S 表" width="384" height="192">
       </div></div>
     </section>
-    <noscript><p>打开 JavaScript 后可以用浏览器连接设备。也可以直接下载测试整包。</p></noscript>
+    <noscript><p>打开 JavaScript 后可以用浏览器连接设备。也可以直接下载固件整包。</p></noscript>
     <aside class="status" aria-label="设备进度">
       <p id="status" role="status">使用桌面 Chrome 或 Edge 连接 USB。</p>
       <progress id="progress" max="1" hidden></progress>
@@ -55,7 +55,7 @@
         <div class="buttons">
           <button type="button" id="flash-button" class="primary" data-serial data-build>选择设备并刷写</button>
           <button type="button" id="boot-check" data-serial>读取开机版本</button>
-          <a class="button" id="download-bundle" href="./Olafi-K10-Pro-test.zip" download>下载测试整包</a>
+          <a class="button" id="download-bundle" href="./Olafi-K10-Pro.zip" download>下载固件整包</a>
         </div>
       </section>
       <section class="card" id="resources">
@@ -138,7 +138,7 @@
       </section>
     </section>
     <footer>
-      <p>软件测试版。射频收发、USB 写入和按键手感由实机验收。刷写与备份在浏览器和设备之间进行。</p>
+      <p>Olafi 正式版。刷写与备份在浏览器和设备之间进行。</p>
       <a href="https://github.com/iittu/uvk10pro-Olafi-firmware/blob/main/NOTICE">开源许可与署名 ↗</a>
     </footer>
   </main>

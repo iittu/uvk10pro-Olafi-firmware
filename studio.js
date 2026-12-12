@@ -1,6 +1,6 @@
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=3';
-import {loadRelease, releaseFile, releaseForRadio} from './releases.js';
+import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
 import {readBackup, sha} from './backup.js';
 import {attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=2';
 
@@ -335,7 +335,7 @@ try {
   const recovery = new URL(location.href).searchParams.get('recovery') === '025';
   manifest = recovery ? await loadRelease(releases['v0.2.5-dev'], 'v0.2.5-dev')
                       : await loadRelease(await sha(raw), version);
-  $('download-bundle').href = new URL('Olafi-K10-Pro-test.zip', manifest.base);
+  $('download-bundle').href = new URL(manifest.bundle || 'Olafi-K10-Pro-test.zip', manifest.base);
   $('flash-button').textContent = '选择 BL 设备，刷写 ' + manifest.version;
   for (const id of manifest.defaultApps) selected.add(id);
   $('build-info').textContent = manifest.version + ' · ' + manifest.firmware.bytes.toLocaleString() + ' B · ' + manifest.commit.slice(0, 7);
