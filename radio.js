@@ -80,6 +80,14 @@ export async function withPort(port,pid,work,signals=true){
   try{await port.setSignals({dataTerminalReady:signals,requestToSend:signals});link=new Link(port);return await work(link);}
   finally{if(link)await link.close().catch(()=>{});else await port.close().catch(()=>{});}
 }
+export function readBootVersion(port) {
+  return withPort(port, 65535, async link => {
+    const hello = await link.ask(0x02bc, bytes(uint(id()), uint(0), uint(0)), 'plain');
+    const version = text(hello.subarray(0, 16));
+    check(hello.length === 36 && supportsRuntime(version), '未收到正常模式固件的版本应答');
+    return version;
+  });
+}
 export async function flash(port,image,progress){
   const sp=u32(image,0),reset=u32(image,4);
   check(image.length>=256&&image.length<=122880&&sp>0x20000000&&sp<=0x20004000&&sp%8===0&&reset%2===1&&reset-1>=0x08002000&&reset-1<0x08002000+image.length,'K10 镜像向量表或尺寸无效');

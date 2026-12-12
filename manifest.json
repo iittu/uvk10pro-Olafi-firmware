@@ -1,16 +1,16 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v0.2.5-dev",
-  "commit": "f8912edf31258804c33eccd82a6239800cb0269a",
+  "version": "v0.2.7-dev",
+  "commit": "42a8d80a58f5acfde62c46d048d97d5c78a6c710",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122868,
-    "sha256": "2821a00f71787725b9ef58f39035f7fd7b6231439491587cdbf518ca4cbaabc7"
+    "bytes": 122808,
+    "sha256": "4e9d95ec775393555c87e4c634b46daba80d23350f5d2959d3d0cf1b027f0e08"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
-    "bytes": 133731,
-    "sha256": "8e7f36a0156a96dd2edacd2e97896364ce0bcc96c2bd792dd205a0cca6968dea"
+    "bytes": 134961,
+    "sha256": "22e3009c0db261a18d110d3c912dd45126c075ef04f05ccd6e52af30fc865c2f"
   },
   "defaultApps": [
     "olafi_sms",
@@ -610,15 +610,15 @@
     },
     {
       "name": "SMS",
-      "code": 3172,
+      "code": 3144,
       "assets": 0,
       "api_min": 4,
-      "sha256": "26d928386239438aa711577cf2fd8ff35927191dc82acfa5a04d3936bd19f1d2",
+      "sha256": "36198aaba221f5feaaf9d9a0e8f09182be6b95e83d86d057b463d47eac99cf7d",
       "needsBeam": false,
       "id": "olafi_sms",
       "label": "Olafi 短信",
       "file": "apps/olafi_sms.app",
-      "bytes": 3236
+      "bytes": 3208
     },
     {
       "name": "PICKRAY",

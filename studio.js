@@ -1,5 +1,5 @@
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
-import {choose, flash, install, installedApps, removeApp, withOlafi} from './radio.js?studio=2';
+import {choose, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=3';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js';
 import {readBackup, sha} from './backup.js';
 import {attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=2';
@@ -122,8 +122,13 @@ $('flash-button').onclick = () => task(async () => {
   const image = await releaseFile(manifest, manifest.firmware);
   report('等待引导程序握手');
   await flash(port, image, report);
-  report(manifest.version + ' 主固件各页写入已确认。松开 PTT，正常开机。已有字库会保留。', 1);
+  report(manifest.version + ' 主固件各页写入已确认。松开 PTT，回到主页后可点「读取开机版本」核对。', 1);
 }, '刷写主固件');
+
+$('boot-check').onclick = () => task(async () => {
+  const version = await readBootVersion(await choose(65535));
+  report('正常模式已应答，手台运行 ' + version + '。', 1);
+}, '读取开机版本');
 
 function installResources(mode) {
   const withFont = mode !== 'apps';
