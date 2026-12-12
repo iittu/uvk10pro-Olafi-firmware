@@ -1,0 +1,32 @@
+import {sha} from './backup.js';
+
+async function download(url) {
+  const response = await fetch(url, {cache: 'no-store'});
+  if (!response.ok) throw Error('下载失败 ' + url.pathname.split('/').pop() + '（HTTP ' + response.status + '）');
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export async function loadRelease(digest, version) {
+  if (!/^[a-f0-9]{64}$/.test(digest)) throw Error('版本清单地址无效');
+  const base = new URL('./releases/' + digest + '/', document.baseURI);
+  const raw = await download(new URL('manifest.json', base));
+  if (await sha(raw) !== digest) throw Error('版本清单校验失败，请刷新网页后重试');
+  const release = JSON.parse(new TextDecoder().decode(raw));
+  if (release.version !== version) throw Error('版本清单与所选固件不一致');
+  return {...release, base};
+}
+
+export async function releaseForRadio(runtime, index) {
+  const version = runtime.replace(/^Olafi /, '') + '-dev';
+  if (!Object.hasOwn(index, version))
+    throw Error('设备报告 ' + runtime + '，无法唯一匹配资源。请先确认主固件版本。');
+  return loadRelease(index[version], version);
+}
+
+export async function releaseFile(release, item) {
+  const url = new URL(item.file, release.base);
+  const data = await download(url);
+  if (data.length !== item.bytes || await sha(data) !== item.sha256)
+    throw Error(release.version + ' 的 ' + item.file + ' 下载校验失败，请刷新后重试。');
+  return data;
+}

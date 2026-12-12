@@ -114,16 +114,19 @@ async function appSession(port, work) {
       check(b.length === 136 && b[0] === slot && b[1] === 0 && u16(b,2) === 128 && u32(b,4) === off, '读取槽位失败');
       return b.slice(8);
     }
-    async function whole(slot) {
+    async function whole(slot, onRead) {
       const data = new Uint8Array(8192);
-      for (let off=0; off<data.length; off+=128) data.set(await read(slot,off),off);
+      for (let off=0; off<data.length; off+=128) {
+        data.set(await read(slot,off),off);
+        if (onRead) onRead((off + 128) / data.length);
+      }
       return data;
     }
     async function ack(cmd, slot, args, flag=0) {
       const b = await link.ask(cmd, bytes([slot,flag],args));
       check(equal(b,[slot,0]), '槽位 '+slot+' 拒绝操作');
     }
-    return work({ts,read,whole,ack});
+    return work({ts,read,whole,ack,version:text(hello.slice(0,16))});
   });
 }
 
@@ -152,14 +155,11 @@ export function removeApp(port, app) {
   });
 }
 
-export function install(port, components, progress) {
-  return installApps(port, components, progress);
-}
-
-async function installApps(port,components,progress){
-  await appSession(port,async ({ts,read,whole,ack})=>{
+export async function install(port, components, progress, expectedVersion) {
+  await appSession(port,async ({ts,read,whole,ack,version})=>{
+    check(!expectedVersion || version === expectedVersion, '设备运行版本已变更，请重新选择设备');
     const slots=[],used=new Set(),plan=[];
-    for(let i=0;i<46;i++){slots.push(await read(i,0));progress('检查槽位 '+i+' / 45',0);}
+    for(let i=0;i<46;i++){slots.push(await read(i,0));progress('检查槽位 '+(i+1)+' / 46',0.1*(i+1)/46);}
     for(const item of components){
       let blob=item.data;
       const size=u32(blob,8), name=text(blob.slice(20,36));
@@ -171,7 +171,9 @@ async function installApps(port,components,progress){
       let assigned=false;
       for(const slot of candidates){
         if(used.has(slot))continue;
-        const old=await whole(slot),blank=old.every(b=>b===255);
+        const old = await whole(slot, fraction => progress('比对已装 App · ' + name,
+          0.1 + 0.2 * (plan.length + fraction) / components.length));
+        const blank = old.every(b=>b===255);
         if(!blank){
           if(!equal(old.slice(0,4),blob.slice(0,4))||!equal(old.slice(20,36),blob.slice(20,36)))continue;
           await ack(0x0736,slot,[]);
@@ -197,16 +199,24 @@ async function installApps(port,components,progress){
     }
     let done=0;
     for(const p of plan){
-      progress('安装并读回 '+p.name,done/plan.length);
+      const advance = (stage, fraction) => progress(stage + ' · ' + p.name,
+        0.3 + 0.7 * (done + fraction) / plan.length);
+      advance(p.skip ? '内容一致，校验槽位' : '准备写入', 0);
       if(!p.skip){
         await ack(0x0732,p.slot,uint(ts));
+        let written = 0;
+        const total = p.parts.reduce((sum, [, part]) => sum + part.length, 0);
         for(const [addr,b] of p.parts)for(let i=0;i<b.length;i+=128){
           const chunk=b.subarray(i,i+128);
           await ack(0x0734,p.slot,bytes(uint(addr+i),word(chunk.length),uint(ts),chunk));
+          written += chunk.length;
+          advance('写入 App', 0.5 * written / total);
         }
       }
       await ack(0x0736,p.slot,[]);
-      check(equal(await whole(p.slot),p.target),'槽位 '+p.slot+' 读回不一致');done++;
+      const verified = await whole(p.slot, fraction =>
+        advance('读回校验', p.skip ? fraction : 0.5 + 0.5 * fraction));
+      check(equal(verified,p.target),'槽位 '+p.slot+' 读回不一致');done++;
     }
     progress(plan.length+' 个 App 已读回一致',1);
   });
@@ -241,6 +251,6 @@ export async function withOlafi(port, work) {
       check(u16(reply, 0) === addr && equal(await logicalRead(addr, data.length), data), '配置写入读回不一致');
     }
 
-    return work({readPhysical, writeResource, logicalRead, logicalWrite});
+    return work({version: text(hello.slice(0, 16)), readPhysical, writeResource, logicalRead, logicalWrite});
   });
 }

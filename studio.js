@@ -1,7 +1,8 @@
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
-import {choose, flash, install, installedApps, removeApp, withOlafi} from './radio.js';
+import {choose, flash, install, installedApps, removeApp, withOlafi} from './radio.js?studio=2';
+import {loadRelease, releaseFile, releaseForRadio} from './releases.js';
 import {readBackup, sha} from './backup.js';
-import {attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
+import {attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=2';
 
 const $ = id => document.getElementById(id);
 const supported = Boolean(navigator.serial);
@@ -9,6 +10,8 @@ const selected = new Set();
 const requested = [];
 let busy = false;
 let manifest;
+let releases;
+const dialog = $('transfer');
 let picture;
 let logoBitmap;
 let logoLoading = false;
@@ -16,9 +19,18 @@ let calibrationGrid = false;
 
 function report(message, fraction) {
   $('status').textContent = message;
-  $('progress').hidden = fraction === undefined;
-  if (fraction !== undefined) $('progress').value = fraction;
+  const bar = dialog.open ? $('transfer-bar') : $('progress');
+  if (dialog.open) {
+    $('transfer-stage').textContent = message;
+    $('transfer-percent').textContent = Number.isFinite(fraction) ? Math.round(fraction * 100) + '%' : '';
+    $('progress').hidden = true;
+  } else bar.hidden = fraction === undefined;
+  if (Number.isFinite(fraction)) bar.value = fraction;
+  else bar.removeAttribute('value');
 }
+
+dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+$('transfer-close').onclick = () => dialog.close();
 
 function updateButtons() {
   for (const button of document.querySelectorAll('button')) {
@@ -27,17 +39,27 @@ function updateButtons() {
   }
 }
 
-async function task(work) {
+async function task(work, title) {
   if (busy) return;
   busy = true;
   updateButtons();
   try {
+    if (title) {
+      $('transfer-title').textContent = title;
+      dialog.dataset.state = 'working';
+      dialog.showModal();
+      report('请选择 USB 设备');
+    }
     await work();
+    if (title) dialog.dataset.state = 'done';
   } catch (error) {
-    report(error.name === 'NotFoundError' ? '已取消设备选择。' : error.message);
+    const cancelled = error.name === 'NotFoundError';
+    if (title) dialog.dataset.state = cancelled ? 'cancelled' : 'failed';
+    report(cancelled ? '已取消设备选择。' : error.message);
   } finally {
     busy = false;
     updateButtons();
+    if (title && dialog.open) $('transfer-close').focus();
   }
 }
 
@@ -49,21 +71,16 @@ function save(name, data) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-async function file(item) {
-  const url = new URL(item.file, document.baseURI);
-  url.searchParams.set('sha', item.sha256);
-  const response = await fetch(url);
-  if (!response.ok) throw Error('下载失败 ' + item.file);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.length !== item.bytes || await sha(bytes) !== item.sha256)
-    throw Error('下载文件校验失败 ' + item.file);
-  return bytes;
+function loadApp(build, id) {
+  const app = build.apps.find(item => item.id === id);
+  if (!app) throw Error(build.version + ' 没有 ' + id);
+  return releaseFile(build, app);
 }
 
-function loadApp(id) {
-  const app = manifest.apps.find(item => item.id === id);
-  if (!app) throw Error('当前版本没有 ' + id);
-  return file(app);
+async function matchDevice(port) {
+  const version = await withOlafi(port, radio => radio.version);
+  report('已识别 ' + version + '，正在读取对应版本');
+  return {version, build: await releaseForRadio(version, releases)};
 }
 
 function renderApps() {
@@ -101,20 +118,51 @@ $('backup').onclick = () => task(async () => {
 });
 $('flash-button').onclick = () => task(async () => {
   const port = await choose(1);
-  const image = await file(manifest.firmware);
+  report('下载并校验主固件 ' + manifest.version);
+  const image = await releaseFile(manifest, manifest.firmware);
+  report('等待引导程序握手');
   await flash(port, image, report);
-  report('主固件写入完成。正常开机后继续安装字库与 App。', 1);
-});
-$('install').onclick = () => task(async () => {
-  if (selected.size + requested.length > 45) throw Error('应用数量超过 45 个通用槽');
-  const port = await choose(65535);
-  const lcd = await file(manifest.lcd);
-  const built = await Promise.all([...selected].map(loadApp));
-  const payloads = [...built.map(data => ({data, preserveAssets: true})), ...requested.map(data => ({data}))];
-  await withOlafi(port, radio => writeLCD(radio, lcd, report));
-  if (payloads.length) await install(port, payloads, report);
-  report('字库及 ' + payloads.length + ' 个 App 已读回一致。', 1);
-});
+  report(manifest.version + ' 主固件各页写入已确认。松开 PTT，正常开机。已有字库会保留。', 1);
+}, '刷写主固件');
+
+function installResources(mode) {
+  const withFont = mode !== 'apps';
+  const title = {font: '检查并更新字库', apps: '安装所选 App', both: '安装字库与 App'}[mode];
+  return task(async () => {
+    const ids = mode === 'font' ? [] : [...selected];
+    const local = mode === 'font' ? [] : [...requested];
+    const count = ids.length + local.length;
+    if (count > 45) throw Error('应用数量超过 45 个通用槽');
+    if (!withFont && !count) throw Error('请先勾选 App 或添加本地 App 文件');
+    const port = await choose(65535);
+    if (!withFont && !ids.length) {
+      await install(port, local.map(data => ({data})), report);
+      return;
+    }
+    const {build, version} = await matchDevice(port);
+    report('正在下载并校验 ' + build.version + ' 的安装文件');
+    const lcd = withFont ? await releaseFile(build, build.lcd) : null;
+    const apps = await Promise.all(ids.map(id => loadApp(build, id)));
+    const payloads = [...apps.map(data => ({data, preserveAssets: true})), ...local.map(data => ({data}))];
+    const fontShare = withFont ? (count ? 0.65 : 1) : 0;
+    const results = [];
+    if (lcd) {
+      const changed = await withOlafi(port, radio => {
+        if (radio.version !== version) throw Error('设备运行版本已变更，请重新选择设备');
+        return writeLCD(radio, lcd, (msg, n) => report(msg, n * fontShare));
+      });
+      results.push(changed ? '字库已更新并校验' : '字库一致，已跳过写入');
+    }
+    if (count) {
+      await install(port, payloads, (msg, n) => report(msg, fontShare + n * (1 - fontShare)), version);
+      results.push(count + ' 个 App 已读回一致');
+    }
+    report(build.version + ' · ' + results.join('，') + '。', 1);
+  }, title);
+}
+$('font-only').onclick = () => installResources('font');
+$('apps-only').onclick = () => installResources('apps');
+$('install').onclick = () => installResources('both');
 $('local-apps').onchange = async event => {
   requested.length = 0;
   try {
@@ -237,6 +285,7 @@ $('write-app-data').onclick = () => task(async () => {
   if (own && !/^[0-9a-f]{4}$/i.test(own)) throw Error('本机 MDC ID 需要四位十六进制数字');
   if (!passFile && !contacts.trim() && !own) throw Error('请提供过境数据、联系人或本机 ID');
   const port = await choose(65535);
+  const device = (passFile || contacts.trim()) ? await matchDevice(port) : null;
   const payloads = [];
   if (passFile) {
     let assets;
@@ -254,27 +303,35 @@ $('write-app-data').onclick = () => task(async () => {
       if (assets) appId = "olafi_sat";
       else assets = readLosehuPass(bytes);
     }
-    payloads.push({data: attachAssets(await loadApp(appId), assets)});
+    payloads.push({data: attachAssets(await loadApp(device.build, appId), assets)});
   }
   if (contacts.trim())
-    payloads.push({data: attachAssets(await loadApp('olafi_mdc'), makeContacts(contacts))});
+    payloads.push({data: attachAssets(await loadApp(device.build, 'olafi_mdc'), makeContacts(contacts))});
   if (own) {
     await withOlafi(port, async radio => {
       const record = await radio.logicalRead(0xa178, 8);
       new DataView(record.buffer).setUint16(0, Number.parseInt(own, 16), true);
       await radio.logicalWrite(0xa178, record);
     });
-    report('本机 MDC ID 已写入并读回。', 1);
+    report('本机 MDC ID 已写入并读回。', payloads.length ? 0 : 1);
   }
-  if (payloads.length) await install(port, payloads, report);
-});
+  if (payloads.length) await install(port, payloads, report, device.version);
+}, '更新 App 数据');
 
 updateButtons();
 if (!supported) report('此浏览器不支持 Web Serial。可直接下载固件，或用桌面 Chrome / Edge 打开。');
 try {
-  const response = await fetch('./manifest.json', {cache: 'no-cache'});
-  if (!response.ok) throw Error('版本清单无法读取');
-  manifest = await response.json();
+  const [current, index] = await Promise.all(['manifest.json', 'releases.json'].map(
+    path => fetch('./' + path, {cache: 'no-store'})));
+  if (!current.ok || !index.ok) throw Error('版本清单无法读取，请刷新网页重试');
+  releases = await index.json();
+  const raw = await current.arrayBuffer();
+  const version = JSON.parse(new TextDecoder().decode(raw)).version;
+  const recovery = new URL(location.href).searchParams.get('recovery') === '025';
+  manifest = recovery ? await loadRelease(releases['v0.2.5-dev'], 'v0.2.5-dev')
+                      : await loadRelease(await sha(raw), version);
+  $('download-bundle').href = new URL('Olafi-K10-Pro-test.zip', manifest.base);
+  $('flash-button').textContent = '选择 BL 设备，刷写 ' + manifest.version;
   for (const id of manifest.defaultApps) selected.add(id);
   $('build-info').textContent = manifest.version + ' · ' + manifest.firmware.bytes.toLocaleString() + ' B · ' + manifest.commit.slice(0, 7);
   renderApps();

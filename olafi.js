@@ -21,51 +21,67 @@ export async function writeLCD(radio, pack, report) {
       fields.getUint32(4, true) !== crc32(pack.subarray(16))) throw Error('Olafi LCD 资源包无效');
 
   const header = await radio.readPhysical(resourceBase, 16);
-  const existingPack = textDecoder.decode(header.subarray(0, 4)) === 'OLF1';
-  // When upgrading from the original 128 KiB allocation, verify every newly
-  // claimed sector before the first erase. An interrupted new install carries
-  // the intended payload length in its pending header.
-  if (existingPack) {
-    const previous = view(header).getUint32(8, true) + 16;
-    if (previous < 16 || previous > 33 * sector) throw Error('原资源头长度无效');
-    const start = Math.ceil(previous / sector) * sector;
-    const end = Math.ceil(pack.length / sector) * sector;
-    for (let offset = start; offset < end; offset += 128) {
-      if ((await radio.readPhysical(resourceBase + offset, 128)).some(b => b !== 255))
-        throw Error('扩展资源区有其他固件的数据');
-    }
+  const recognised = textDecoder.decode(header.subarray(0, 4)) === 'OLF1';
+  const limit = 33 * sector;
+  const oldLength = recognised ? view(header).getUint32(8, true) + 16 : 0;
+  if (oldLength > limit) throw Error('原资源头长度无效');
+  const allocated = Math.ceil(oldLength / sector) * sector;
+  const span = recognised ? Math.ceil(pack.length / sector) * sector : limit;
+  const current = new Uint8Array(span);
+  for (let off = 0; off < span; off += 128) {
+    if (off % sector === 0) report('读取并比对机内字库', 0.5 * off / span);
+    current.set(await radio.readPhysical(resourceBase + off, 128), off);
   }
-  let same = bytesEqual(header, pack.subarray(0, 16));
-  if (same || !existingPack) {
-    const size = existingPack ? pack.length : 33 * sector;
-    for (let offset = 0; offset < size; offset += 128) {
-      if (offset % sector === 0) report('检查片外资源区', offset / size);
-      const length = Math.min(128, size - offset);
-      const current = await radio.readPhysical(resourceBase + offset, length);
-      if (!existingPack && current.some(b => b !== 255))
-        throw Error('资源区有其他固件的数据，请先保留现有片外数据再安装');
-      if (existingPack && !bytesEqual(current, pack.subarray(offset, offset + length))) same = false;
-    }
+  if (bytesEqual(current.subarray(0, pack.length), pack)) {
+    report('字库逐字节一致，已跳过写入', 1);
+    return false;
   }
-  if (same) { report('字库和拼音资源已读回一致', 1); return; }
 
-  const pendingHeader = pack.slice(0, 16);
-  pendingHeader.fill(255, 12);
-  await radio.writeResource(resourceBase);
-  await radio.writeResource(resourceBase, pendingHeader);
-  for (let offset = 16; offset < pack.length;) {
-    const addr = resourceBase + offset;
-    if (offset % sector === 0) await radio.writeResource(addr);
-    const length = Math.min(128, pack.length - offset, sector - offset % sector);
-    const part = pack.subarray(offset, offset + length);
-    await radio.writeResource(addr, part);
-    if (!bytesEqual(await radio.readPhysical(addr, length), part)) throw Error('字库块读回不一致');
-    offset += length;
-    report('写入并核验 中文字库和拼音', offset / pack.length);
+  // If USB was lost between erasing sector zero and restoring its header,
+  // the other sectors have already been verified against this exact pack.
+  const erased = data => data.every(byte => byte === 255);
+  const finishedTail = erased(current.subarray(0, sector)) &&
+    bytesEqual(current.subarray(sector, pack.length), pack.subarray(sector)) &&
+    erased(current.subarray(pack.length));
+  if (!recognised && !erased(current) && !finishedTail)
+    throw Error('资源区有其他固件的数据，请先保留现有片外数据再安装');
+  if (recognised && !erased(current.subarray(allocated)))
+    throw Error('扩展资源区有其他固件的数据');
+
+  const dirty = [];
+  for (let off = 0; off < pack.length; off += sector) {
+    const start = off === 0 ? 16 : off;
+    const end = Math.min(off + sector, pack.length);
+    if (!bytesEqual(current.subarray(start, end), pack.subarray(start, end))) dirty.push(off);
+  }
+  // Copy the first sector last. The firmware's header write preserves the
+  // surrounding payload and records the new allocation before any expansion.
+  if (dirty[0] === 0) dirty.push(dirty.shift());
+  const pending = pack.slice(0, 16);
+  pending.fill(255, 12);
+  async function writePending() {
+    await radio.writeResource(resourceBase, pending);
+    if (!bytesEqual(await radio.readPhysical(resourceBase, 16), pending))
+      throw Error('字库更新标记读回不一致');
+  }
+  await writePending();
+  for (const [index, off] of dirty.entries()) {
+    await radio.writeResource(resourceBase + off);
+    if (off === 0) await writePending();
+    const end = Math.min(pack.length, off + sector);
+    for (let pos = off === 0 ? 16 : off; pos < end; pos += 128) {
+      const part = pack.subarray(pos, Math.min(pos + 128, end));
+      await radio.writeResource(resourceBase + pos, part);
+      if (!bytesEqual(await radio.readPhysical(resourceBase + pos, part.length), part))
+        throw Error('字库块读回不一致');
+    }
+    report('写入并核验字库差异扇区 ' + (index + 1) + ' / ' + dirty.length,
+      0.5 + 0.49 * (index + 1) / dirty.length);
   }
   await radio.writeResource(resourceBase + 12, pack.slice(12, 16));
   if (!bytesEqual(await radio.readPhysical(resourceBase, 16), pack.subarray(0, 16))) throw Error('字库提交未通过读回');
   report('字库和拼音资源已读回一致', 1);
+  return true;
 }
 
 let gb2312;

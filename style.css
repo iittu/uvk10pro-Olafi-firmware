@@ -120,3 +120,15 @@ footer p { margin: 0; line-height: 1.6 }
   nav a { font-size: .81rem }
   .apps { grid-template-columns: 1fr }
 }
+
+#transfer { box-sizing: border-box; width: min(29rem, calc(100% - 2rem)); padding: clamp(20px, 4vw, 32px); color: var(--paper); background: #292032; border: 1px solid var(--violet); border-radius: 18px; box-shadow: 0 18px 80px #100b1880 }
+#transfer::backdrop { background: #100b18ae }
+#transfer h2 { margin: 0 0 1rem; font-size: 1.35rem }
+.transfer-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
+.transfer-line p { margin: 0; line-height: 1.6; overflow-wrap: anywhere }
+#transfer-percent { color: var(--mint); font-variant-numeric: tabular-nums }
+#transfer-bar { height: 12px; margin: 12px 0 20px }
+#transfer-close { display: block; margin-left: auto }
+#transfer[data-state="failed"] { border-color: var(--pink) }
+#transfer[data-state="failed"] #transfer-stage { color: var(--pink) }
+#transfer[data-state="failed"] progress, #transfer[data-state="cancelled"] progress { visibility: hidden }
