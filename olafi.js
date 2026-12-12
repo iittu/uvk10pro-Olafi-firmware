@@ -1,0 +1,182 @@
+export const textDecoder = new TextDecoder();
+export const bytesEqual = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+export const view = data => new DataView(data.buffer, data.byteOffset, data.byteLength);
+const eightKiB = 8192;
+const resourceBase = 0x102000;
+const sector = 4096;
+
+export function crc32(data) {
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+export async function writeLCD(radio, pack, report) {
+  const fields = view(pack);
+  if (pack.length < 16 || pack.length > 32 * sector || textDecoder.decode(pack.slice(0, 4)) !== 'OLF1' ||
+      fields.getUint32(12, true) !== 0x31594452 || fields.getUint32(8, true) !== pack.length - 16 ||
+      fields.getUint32(4, true) !== crc32(pack.subarray(16))) throw Error('Olafi LCD 资源包无效');
+
+  const header = await radio.readPhysical(resourceBase, 16);
+  const existingPack = textDecoder.decode(header.subarray(0, 4)) === 'OLF1';
+  let same = bytesEqual(header, pack.subarray(0, 16));
+  if (same || !existingPack) {
+    const size = existingPack ? pack.length : 32 * sector;
+    for (let offset = 0; offset < size; offset += 128) {
+      if (offset % sector === 0) report('检查片外资源区', offset / size);
+      const length = Math.min(128, size - offset);
+      const current = await radio.readPhysical(resourceBase + offset, length);
+      if (!existingPack && current.some(b => b !== 255))
+        throw Error('资源区有其他固件的数据，请先保留现有片外数据再安装');
+      if (existingPack && !bytesEqual(current, pack.subarray(offset, offset + length))) same = false;
+    }
+  }
+  if (same) { report('字库和拼音资源已读回一致', 1); return; }
+
+  const pendingHeader = pack.slice(0, 16);
+  pendingHeader.fill(255, 12);
+  await radio.writeResource(resourceBase);
+  await radio.writeResource(resourceBase, pendingHeader);
+  for (let offset = 16; offset < pack.length;) {
+    const addr = resourceBase + offset;
+    if (offset % sector === 0) await radio.writeResource(addr);
+    const length = Math.min(128, pack.length - offset, sector - offset % sector);
+    const part = pack.subarray(offset, offset + length);
+    await radio.writeResource(addr, part);
+    if (!bytesEqual(await radio.readPhysical(addr, length), part)) throw Error('字库块读回不一致');
+    offset += length;
+    report('写入并核验 losehu 字库和拼音', offset / pack.length);
+  }
+  await radio.writeResource(resourceBase + 12, pack.slice(12, 16));
+  if (!bytesEqual(await radio.readPhysical(resourceBase, 16), pack.subarray(0, 16))) throw Error('字库提交未通过读回');
+  report('字库和拼音资源已读回一致', 1);
+}
+
+let gb2312;
+export function encodeText(text, max) {
+  if (!gb2312) {
+    gb2312 = new Map();
+    const decoder = new TextDecoder('gbk');
+    for (let hi = 0xb0; hi <= 0xf7; hi++) {
+      for (let lo = 0xa1; lo <= 0xfe; lo++) {
+        if (hi === 0xd7 && lo > 0xf9) continue;
+        const pair = Uint8Array.of(hi, lo);
+        const char = decoder.decode(pair);
+        if (char !== '\ufffd') gb2312.set(char, pair);
+      }
+    }
+  }
+  const result = new Uint8Array(max);
+  let size = 0;
+  for (const char of text) {
+    const byte = char.charCodeAt(0);
+    const part = byte >= 32 && byte <= 126 ? [byte] : gb2312.get(char);
+    if (!part) throw Error('设备字库不含字符「' + char + '」');
+    if (size + part.length > max) throw Error('文字太长，每行最多 ' + max + ' 字节');
+    result.set(part, size);
+    size += part.length;
+  }
+  return result;
+}
+
+export function bootPicture(image) {
+  const result = new Uint8Array(1024);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
+    const i = (y * 128 + x) * 4;
+    if (image.data[i + 3] > 127 && (image.data[i] + image.data[i + 1] + image.data[i + 2]) < 384)
+      result[(y >>> 3) * 128 + x] |= 1 << (y & 7);
+  }
+  return result;
+}
+
+export async function writeStartup(radio, lines, image) {
+  if (lines) {
+    const text = new Uint8Array(32);
+    text.set(encodeText(lines[0], 16), 0);
+    text.set(encodeText(lines[1], 16), 16);
+    await radio.logicalWrite(0xa0c8, text);
+  }
+  if (image) {
+    const address = 0xc000;
+    const header = new Uint8Array(8);
+    header.set(new TextEncoder().encode('OLG1'));
+    view(header).setUint32(4, crc32(image), true);
+    await radio.logicalWrite(address, new Uint8Array(8));
+    for (let i = 0; i < image.length; i += 128)
+      await radio.logicalWrite(address + 8 + i, image.slice(i, i + 128));
+    await radio.logicalWrite(address, header);
+  }
+}
+
+export function attachAssets(app, assets) {
+  const old = view(app);
+  if (app.length < 66 || old.getUint32(0, true) !== 0x31504146 || assets.length > 3840)
+    throw Error('Olafi App 框架无效');
+  const codeEnd = old.getUint32(8, true) + 64;
+  if (codeEnd > app.length || codeEnd + assets.length > eightKiB)
+    throw Error('App 文件长度错误');
+  const result = new Uint8Array(codeEnd + assets.length);
+  result.set(app.subarray(0, codeEnd));
+  result.set(assets, codeEnd);
+  view(result).setUint16(60, assets.length, true);
+  view(result).setUint16(62, crc32(assets) & 65535, true);
+  return result;
+}
+
+export function makePass(name, start, step, points) {
+  if (!/^[\x20-\x7e]{1,11}$/.test(name) || !Number.isInteger(start) || start < 946684800 ||
+      start > 0xffffffff || !Number.isInteger(step) || step <= 0 || step > 60 ||
+      points.length < 1 || points.length > 477)
+    throw Error('过境名、UTC、采样间隔或数据点数无效');
+  const result = new Uint8Array(24 + points.length * 8);
+  const fields = view(result);
+  result.set(new TextEncoder().encode('OLP1'));
+  fields.setUint32(4, start, true);
+  fields.setUint16(8, points.length, true);
+  fields.setUint16(10, step, true);
+  result.set(new TextEncoder().encode(name), 12);
+  points.forEach(([tx, rx], i) => {
+    if (!Number.isInteger(rx) || rx < 1800000 || rx > 130000000 ||
+        !Number.isInteger(tx) || tx < 0 || tx > 130000000)
+      throw Error('第 ' + (i + 1) + ' 组频率超出范围');
+    fields.setUint32(24 + 8 * i, tx, true);
+    fields.setUint32(28 + 8 * i, rx, true);
+  });
+  return result;
+}
+
+export function readLosehuPass(raw) {
+  const fields = view(raw);
+  if (raw.length < 0x1e208) throw Error('需要完整的 losehu 扩容版 EEPROM 数据');
+  const name = textDecoder.decode(raw.subarray(0x2ba0, 0x2baa)).split('\0')[0].trim();
+  const duration = fields.getUint16(0x2bb6, true);
+  const start = 946684800 + fields.getUint32(0x2bbc, true);
+  const count = Math.ceil(duration / 2);
+  if (count < 1 || count > 477 || 0x1e200 + 8 * count > raw.length)
+    throw Error('losehu 过境长度超出当前 App 的采样容量');
+  const points = Array.from({length: count}, (_, i) => [
+    fields.getUint32(0x1e200 + 8 * i, true),
+    fields.getUint32(0x1e204 + 8 * i, true)
+  ]);
+  return makePass(name, start, 2, points);
+}
+
+export function makeContacts(text) {
+  const rows = text.trim().split(/\r?\n/).filter(Boolean);
+  if (rows.length > 21) throw Error('最多 21 个联系人');
+  const result = new Uint8Array(rows.length * 16);
+  const seen = new Set();
+  rows.forEach((row, i) => {
+    const match = /^([0-9a-f]{4}),\s*(.+)$/i.exec(row);
+    if (!match) throw Error('第 ' + (i + 1) + ' 行应为四位十六进制 ID,姓名');
+    const id = Number.parseInt(match[1], 16);
+    if (seen.has(id)) throw Error('联系人 ID 重复');
+    seen.add(id);
+    view(result).setUint16(i * 16, id);
+    result.set(encodeText(match[2], 14), i * 16 + 2);
+  });
+  return result;
+}

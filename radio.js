@@ -1,0 +1,244 @@
+/* Olafi USB transport, adapted from the TonTo Studio USB implementation. Commands match the on-device K10 and F4 serial handlers. */
+import {attachAssets, crc32} from "./olafi.js";
+
+export const bytes = (...parts) => Uint8Array.from(parts.flatMap(p => Array.from(p)));
+const key=Uint8Array.from([22,108,20,230,46,145,13,64,33,53,213,64,19,3,233,128]);
+const word=n=>[n&255,n>>>8&255], uint=n=>[...word(n),...word(n>>>16)];
+const u16=(a,i)=>a[i]|a[i+1]<<8;
+const u32=(a,i)=>(u16(a,i)|u16(a,i+2)<<16)>>>0;
+const id=()=>crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+const text=a=>new TextDecoder().decode(a).split('\0')[0].trim();
+const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function check(ok,msg){if(!ok)throw Error(msg);}
+export function packet(cmd,data,dialect){
+  const body=bytes(word(cmd),word(data.length),data,data.length%2?[0]:[]);
+  const stock=dialect!=='runtime'; let crc=stock?65535:0;
+  for(const b of body){
+    crc^=stock?b:b<<8;
+    for(let i=0;i<8;i++)crc=stock?(crc>>>1)^((crc&1)?0x8408:0):((crc<<1)^((crc&0x8000)?0x1021:0))&65535;
+  }
+  const payload=bytes(body,word(stock?crc^65535:crc));
+  if(dialect!=='plain')payload.forEach((b,i)=>payload[i]=b^key[i%16]);
+  return bytes([171,205],word(body.length),payload,[220,186]);
+}
+class Link {
+  constructor(port){this.port=port;this.buffer=new Uint8Array();this.reader=port.readable.getReader();this.writer=port.writable.getWriter();}
+  async take(n,until){
+    while(this.buffer.length<n){
+      let timer;
+      try{
+        const read=await Promise.race([this.reader.read(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('串口应答超时')),Math.max(0,until-Date.now()));})]);
+        check(!read.done,'对讲机已断开');this.buffer=bytes(this.buffer,read.value);
+      }finally{clearTimeout(timer);}
+    }
+    const a=this.buffer.subarray(0,n);this.buffer=this.buffer.subarray(n);return a;
+  }
+  async frame(dialect,until){
+    let prev=0;
+    for(;;){const [b]=await this.take(1,until);if(prev===171&&b===205)break;prev=b;}
+    const n=u16(await this.take(2,until),0);check(n>=4&&n<=512,'帧长度异常');
+    const data=(await this.take(n+2,until)).slice();
+    if(dialect!=='plain')data.forEach((b,i)=>data[i]=b^key[i%16]);
+    check(equal(await this.take(2,until),[220,186])&&data[n]===255&&data[n+1]===255,'串口帧校验异常');
+    const size=u16(data,2);check(size+4<=n&&size+5>=n,'应答长度异常');
+    return [u16(data,0),data.subarray(4,4+size)];
+  }
+  async send(cmd,data,dialect){await this.writer.write(packet(cmd,data,dialect));}
+  async ask(cmd,data,dialect='runtime'){
+    await this.send(cmd,data,dialect);
+    const [rc,body]=await this.frame(dialect,Date.now()+6000);check(rc===cmd+1,'应答命令不匹配');return body;
+  }
+  async close(){try{await this.reader.cancel();}finally{this.reader.releaseLock();this.writer.releaseLock();await this.port.close();}}
+}
+export async function choose(pid){
+  check(navigator.serial,'请用支持 Web Serial 的桌面 Chrome 或 Edge 打开');
+  return navigator.serial.requestPort({filters:(Array.isArray(pid)?pid:[pid]).map(usbProductId=>({usbVendorId:0x36b7,usbProductId}))});
+}
+export async function knownRuntimePorts(serial=navigator.serial){
+  return (await serial.getPorts()).filter(port=>{
+    const info=port.getInfo();
+    return info.usbVendorId===0x36b7&&info.usbProductId===65535;
+  });
+}
+export async function waitForRuntime(serial=navigator.serial,timeout=12000){
+  const deadline=Date.now()+timeout;
+  while(Date.now()<deadline){
+    const ports=await knownRuntimePorts(serial);
+    if(ports.length>1)return null;
+    if(ports.length===1)return ports[0];
+    await new Promise(resolve=>setTimeout(resolve,350));
+  }
+  return null;
+}
+export async function withPort(port,pid,work,signals=true){
+  const info=port.getInfo();
+  check(info.usbVendorId===0x36b7&&info.usbProductId===pid,'USB 模式不匹配');
+  await port.open({baudRate:38400});
+  let link;
+  try{await port.setSignals({dataTerminalReady:signals,requestToSend:signals});link=new Link(port);return await work(link);}
+  finally{if(link)await link.close().catch(()=>{});else await port.close().catch(()=>{});}
+}
+export async function flash(port,image,progress){
+  const sp=u32(image,0),reset=u32(image,4);
+  check(image.length>=256&&image.length<=122880&&sp>0x20000000&&sp<=0x20004000&&sp%8===0&&reset%2===1&&reset-1>=0x08002000&&reset-1<0x08002000+image.length,'K10 镜像向量表或尺寸无效');
+  const pages=Math.ceil(image.length/256),cookie=id();
+  await withPort(port,1,async l=>{
+    let identity;
+    for(let i=0;i<8;i++){
+      const [cmd,b]=await l.frame('dfu',Date.now()+4500);
+      check(cmd===0x2c0&&b.length===32&&text(b.slice(16))==='8.01.10'&&(!identity||equal(b,identity)),'需要 UV-K10 Pro 8.01.10 引导程序');
+      identity=b;if(i>=5)await l.send(0x2d8,[56,46,48,49],'dfu');
+    }
+    for(let i=0;i<pages;i++){
+      const page=new Uint8Array(256);page.set(image.subarray(i*256,(i+1)*256));
+      await l.send(0x2c1,bytes(uint(cookie),word(i),word(pages),uint(0),page),'dfu');
+      const until=Date.now()+8000;let reply;
+      do{reply=await l.frame('dfu',until);}while(reply[0]===0x2c0);
+      const [cmd,b]=reply;
+      check(cmd===0x2c2&&b.length===8&&u32(b,0)===cookie&&u16(b,4)===i&&u16(b,6)===0,'固件页 '+i+' 未确认，请重新进入 DFU');
+      progress('写入主固件 '+(i+1)+' / '+pages,(i+1)/pages);
+    }
+  });
+}
+async function appSession(port, work) {
+  const ts = id();
+  return withPort(port, 65535, async link => {
+    const hello = await link.ask(0x02bc, bytes(uint(ts),uint(Math.floor(Date.now()/1000)),uint(0)), 'plain');
+    check(hello.length === 36 && text(hello.slice(0,16)) === 'F4HWN v7.0.0', '未检测到 K10 双协议固件');
+    const version = await link.ask(0x0514, uint(ts));
+    check(text(version.slice(0,16)) === 'F4HWN v7.0.0', 'App 协议版本不匹配');
+    async function read(slot, off) {
+      const b = await link.ask(0x0760, bytes([slot,0],uint(off),word(128),uint(ts)));
+      check(b.length === 136 && b[0] === slot && b[1] === 0 && u16(b,2) === 128 && u32(b,4) === off, '读取槽位失败');
+      return b.slice(8);
+    }
+    async function whole(slot) {
+      const data = new Uint8Array(8192);
+      for (let off=0; off<data.length; off+=128) data.set(await read(slot,off),off);
+      return data;
+    }
+    async function ack(cmd, slot, args, flag=0) {
+      const b = await link.ask(cmd, bytes([slot,flag],args));
+      check(equal(b,[slot,0]), '槽位 '+slot+' 拒绝操作');
+    }
+    return work({ts,read,whole,ack});
+  });
+}
+
+export function installedApps(port) {
+  return appSession(port, async ({read}) => {
+    const apps = [];
+    for (let slot=0; slot<45; slot++) {
+      const header = (await read(slot,0)).slice(0,64);
+      if (text(header.slice(0,4)) === 'FAP1' && u16(header,4) === 1 && (header[18] & 1)) {
+        apps.push({slot, header, name:text(header.slice(20,36)), version:text(header.slice(36,52))});
+      }
+    }
+    return apps;
+  });
+}
+
+export function removeApp(port, app) {
+  const {slot,header} = app;
+  check(Number.isInteger(slot) && slot >= 0 && slot < 45, '只能删除通用 App 槽');
+  return appSession(port, async ({ts,read,whole,ack}) => {
+    const current = (await read(slot,0)).slice(0,64);
+    check(equal(current,header) && text(current.slice(0,4)) === 'FAP1' && u16(current,4) === 1 && (current[18]&1), '槽位内容已变更，请重新读取');
+    await ack(0x0736,slot,[]);
+    await ack(0x0732,slot,uint(ts),1);
+    check((await whole(slot)).every(byte => byte === 255), '删除未通过整槽读回校验');
+  });
+}
+
+export function install(port, components, progress) {
+  return installApps(port, components, progress);
+}
+
+async function installApps(port,components,progress){
+  await appSession(port,async ({ts,read,whole,ack})=>{
+    const slots=[],used=new Set(),plan=[];
+    for(let i=0;i<46;i++){slots.push(await read(i,0));progress('检查槽位 '+i+' / 45',0);}
+    for(const item of components){
+      let blob=item.data;
+      const size=u32(blob,8), name=text(blob.slice(20,36));
+      let res=u16(blob,60);
+      check(blob.length>=64&&text(blob.slice(0,4))==='FAP1'&&u16(blob,4)===1&&blob[6]===1&&size>=2&&size<=4096&&res<=3840&&64+size+res===blob.length&&u32(blob,52)===0x20000280,'App 文件结构无效');
+      const matches=[];slots.forEach((h,i)=>{if(i<45&&equal(h.slice(0,4),blob.slice(0,4))&&equal(h.slice(20,36),blob.slice(20,36)))matches.push(i);});
+      check(matches.length<=1,'设备上存在同名 App '+name);
+      const candidates=item.font?[45]:matches.length?matches:slots.flatMap((h,i)=>i<45&&!used.has(i)&&h.every(b=>b===255)?[i]:[]);
+      let assigned=false;
+      for(const slot of candidates){
+        if(used.has(slot))continue;
+        const old=await whole(slot),blank=old.every(b=>b===255);
+        if(!blank){
+          if(!equal(old.slice(0,4),blob.slice(0,4))||!equal(old.slice(20,36),blob.slice(20,36)))continue;
+          await ack(0x0736,slot,[]);
+          if (item.preserveAssets && !res && (name === 'SatPass' || name === 'MDC1200')) {
+            const len = u16(old, 60);
+            const saved = old.subarray(256, 256 + len);
+            check(len <= 3840 && (crc32(saved) & 65535) === u16(old, 62), '已有 App 数据 CRC 不匹配');
+            if (len) { blob = attachAssets(blob, saved); res = len; }
+          }
+        }
+        const target=new Uint8Array(8192).fill(255);target.set(old.slice(64,96),64);
+        const parts=[[4096,blob.slice(64,64+size)],[256,blob.slice(64+size)],[0,blob.slice(0,64)]];
+        for(const [addr,b] of parts)target.set(b,addr);
+        const skip=equal(old,target);
+        if(!skip&&!blank&&target[80]===255)target.set(old.slice(20,36),80);
+        if(!skip&&!blank){
+          const oldSize=u32(old,8),oldAssets=u16(old,60);
+          check(oldSize<=4096&&oldAssets<=3840&&old.subarray(96,256).every(x=>x===255)&&old.subarray(256+oldAssets,4096).every(x=>x===255)&&old.subarray(4096+oldSize).every(x=>x===255),'已有槽含额外数据，停止更新 '+name);
+        }
+        plan.push({slot,name,skip,target,parts});used.add(slot);assigned=true;break;
+      }
+      check(assigned,'无可用槽位，无法安装 '+name);
+    }
+    let done=0;
+    for(const p of plan){
+      progress('安装并读回 '+p.name,done/plan.length);
+      if(!p.skip){
+        await ack(0x0732,p.slot,uint(ts));
+        for(const [addr,b] of p.parts)for(let i=0;i<b.length;i+=128){
+          const chunk=b.subarray(i,i+128);
+          await ack(0x0734,p.slot,bytes(uint(addr+i),word(chunk.length),uint(ts),chunk));
+        }
+      }
+      await ack(0x0736,p.slot,[]);
+      check(equal(await whole(p.slot),p.target),'槽位 '+p.slot+' 读回不一致');done++;
+    }
+    progress(plan.length+' 个 App 已读回一致',1);
+  });
+}
+
+export async function withOlafi(port, work) {
+  const ts = id();
+  return withPort(port, 65535, async link => {
+    const hello = await link.ask(0x02bc, bytes(uint(ts), uint(Math.floor(Date.now() / 1000)), uint(0)), 'plain');
+    check(hello.length === 36 && text(hello.slice(0, 16)) === 'F4HWN v7.0.0', '请先刷写 Olafi 主固件');
+    const probe = await link.ask(0x02e2, bytes(uint(0x102000), word(0), word(0x100), uint(ts)), 'plain');
+    check(probe.length === 4 && u32(probe, 0) === 0x102000, 'Olafi USB 资源协议未通过握手');
+
+    async function readPhysical(addr, size = 128) {
+      const reply = await link.ask(0x02c3, bytes(uint(addr), word(size), word(0), uint(ts)), 'plain');
+      check(u32(reply, 0) === addr && u16(reply, 4) === size && reply.length === size + 8, '资源读回地址或长度不匹配');
+      return reply.subarray(8);
+    }
+    async function writeResource(addr, chunk = new Uint8Array()) {
+      const reply = await link.ask(0x02e2, bytes(uint(addr), word(chunk.length), word(0), uint(ts), chunk), 'plain');
+      check(reply.length === 4 && u32(reply, 0) === addr, '资源写入未获设备确认');
+    }
+    await link.ask(0x0514, uint(ts));
+    async function logicalRead(addr, size) {
+      const reply = await link.ask(0x051b, bytes(word(addr), [size, 0], uint(ts)));
+      check(u16(reply, 0) === addr && reply[2] === size && reply.length === size + 4, '配置读回应答不匹配');
+      return reply.slice(4);
+    }
+    async function logicalWrite(addr, data) {
+      check(data.length <= 128 && data.length > 0 && data.length % 8 === 0, '配置块尺寸无效');
+      const reply = await link.ask(0x051d, bytes(word(addr), [data.length, 0], uint(ts), data));
+      check(u16(reply, 0) === addr && equal(await logicalRead(addr, data.length), data), '配置写入读回不一致');
+    }
+
+    return work({readPhysical, writeResource, logicalRead, logicalWrite});
+  });
+}

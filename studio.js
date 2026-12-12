@@ -1,0 +1,208 @@
+import {choose, flash, install, installedApps, removeApp, withOlafi} from './radio.js';
+import {readBackup, sha} from './backup.js';
+import {attachAssets, bootPicture, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js';
+
+const $ = id => document.getElementById(id);
+const supported = Boolean(navigator.serial);
+const selected = new Set();
+const requested = [];
+let busy = false;
+let manifest;
+let picture;
+
+function report(message, fraction) {
+  $('status').textContent = message;
+  $('progress').hidden = fraction === undefined;
+  if (fraction !== undefined) $('progress').value = fraction;
+}
+
+function updateButtons() {
+  for (const button of document.querySelectorAll('button')) {
+    button.disabled = busy || (button.hasAttribute('data-serial') && !supported) ||
+      (button.hasAttribute('data-build') && !manifest);
+  }
+}
+
+async function task(work) {
+  if (busy) return;
+  busy = true;
+  updateButtons();
+  try {
+    await work();
+  } catch (error) {
+    report(error.name === 'NotFoundError' ? '已取消设备选择。' : error.message);
+  } finally {
+    busy = false;
+    updateButtons();
+  }
+}
+
+function save(name, data) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([data], {type: 'application/octet-stream'}));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+async function file(item) {
+  const response = await fetch(item.file);
+  if (!response.ok) throw Error('下载失败 ' + item.file);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length !== item.bytes || await sha(bytes) !== item.sha256)
+    throw Error('下载文件校验失败 ' + item.file);
+  return bytes;
+}
+
+function loadApp(id) {
+  const app = manifest.apps.find(item => item.id === id);
+  if (!app) throw Error('当前版本没有 ' + id);
+  return file(app);
+}
+
+function renderApps() {
+  const query = $('filter').value.trim().toLowerCase();
+  const matches = manifest.apps.filter(item => (item.name + ' ' + item.id + ' ' + (item.label || '')).toLowerCase().includes(query));
+  $('app-count').textContent = '已选 ' + (selected.size + requested.length) + ' 个 · 最多 45 个通用槽';
+  $('app-list').replaceChildren(...matches.map(item => {
+    const label = document.createElement('label'), box = document.createElement('input');
+    const title = document.createElement('span'), detail = document.createElement('small');
+    box.type = 'checkbox';
+    box.checked = selected.has(item.id);
+    box.disabled = Boolean(item.needsBeam && !manifest.beam);
+    box.onchange = () => {
+      if (box.checked) selected.add(item.id);
+      else selected.delete(item.id);
+      $('app-count').textContent = '已选 ' + (selected.size + requested.length) + ' 个 · 最多 45 个通用槽';
+    };
+    title.textContent = item.label || item.name;
+    detail.textContent = item.needsBeam && !manifest.beam ? '需 Beam 固件接口' : item.name;
+    title.append(detail);
+    label.append(box, title);
+    return label;
+  }));
+}
+
+$('filter').oninput = () => manifest && renderApps();
+$('backup').onclick = () => task(async () => {
+  const port = await choose([1, 65535]);
+  const {manifest: backup, files} = await readBackup(port, 'calibration', ({label, done, total}) => report(label, done / total));
+  save('K10-Pro-calibration.bin', files['calibration.bin']);
+  save('K10-Pro-calibration.json', files['manifest.json']);
+  if (!backup.verified && files['calibration-second.bin'])
+    save('K10-Pro-calibration-second.bin', files['calibration-second.bin']);
+  report(backup.verified ? '校准备份已下载，两遍一致。' : '校准已下载，未通过双读核验。', 1);
+});
+$('flash-button').onclick = () => task(async () => {
+  const port = await choose(1);
+  const image = await file(manifest.firmware);
+  await flash(port, image, report);
+  report('主固件写入完成。正常开机后继续安装字库与 App。', 1);
+});
+$('install').onclick = () => task(async () => {
+  if (selected.size + requested.length > 45) throw Error('应用数量超过 45 个通用槽');
+  const port = await choose(65535);
+  const lcd = await file(manifest.lcd);
+  const built = await Promise.all([...selected].map(loadApp));
+  const payloads = [...built.map(data => ({data, preserveAssets: true})), ...requested.map(data => ({data}))];
+  await withOlafi(port, radio => writeLCD(radio, lcd, report));
+  if (payloads.length) await install(port, payloads, report);
+  report('字库及 ' + payloads.length + ' 个 App 已读回一致。', 1);
+});
+$('local-apps').onchange = async event => {
+  requested.length = 0;
+  try {
+    for (const f of event.target.files) requested.push(new Uint8Array(await f.arrayBuffer()));
+    if (manifest) renderApps();
+    report('已添加 ' + requested.length + ' 个本地 App 文件');
+  } catch (error) { report(error.message); }
+};
+$('list-installed').onclick = () => task(async () => {
+  const apps = await installedApps(await choose(65535));
+  $('installed').replaceChildren(...apps.map(app => {
+    const item = document.createElement('li'), button = document.createElement('button');
+    item.textContent = app.name + ' · ' + app.version;
+    button.textContent = '删除';
+    button.onclick = () => {
+      if (!confirm('删除 ' + app.name + '？')) return;
+      task(async () => {
+        await removeApp(await choose(65535), app);
+        item.remove();
+        report('已删除 ' + app.name + ' 并核验槽位。');
+      });
+    };
+    item.append(button);
+    return item;
+  }));
+  report('设备有 ' + apps.length + ' 个通用 App。');
+});
+$('logo').onchange = async event => {
+  picture = undefined;
+  const file = event.target.files[0], canvas = $('logo-preview');
+  canvas.hidden = true;
+  if (!file) return;
+  try {
+    const image = await createImageBitmap(file);
+    const context = canvas.getContext('2d', {willReadFrequently: true});
+    const scale = Math.min(128 / image.width, 64 / image.height);
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, 128, 64);
+    context.drawImage(image, (128 - image.width * scale) / 2, (64 - image.height * scale) / 2,
+      image.width * scale, image.height * scale);
+    image.close();
+    picture = bootPicture(context.getImageData(0, 0, 128, 64));
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
+      context.fillStyle = picture[(y >>> 3) * 128 + x] & (1 << (y & 7)) ? '#132d22' : '#d1e2af';
+      context.fillRect(x, y, 1, 1);
+    }
+    canvas.hidden = false;
+  } catch (error) { report(error.message); }
+};
+$('write-startup').onclick = () => task(async () => {
+  const port = await choose(65535);
+  await withOlafi(port, radio => writeStartup(radio, [$('line-one').value, $('line-two').value], picture));
+  report('开机设置写入并读回一致。', 1);
+});
+$('write-app-data').onclick = () => task(async () => {
+  const passFile = $('pass').files[0], contacts = $('contacts').value;
+  const own = $('mdc-own').value.trim();
+  if (own && !/^[0-9a-f]{4}$/i.test(own)) throw Error('本机 MDC ID 需要四位十六进制数字');
+  if (!passFile && !contacts.trim() && !own) throw Error('请提供过境数据、联系人或本机 ID');
+  const port = await choose(65535);
+  const payloads = [];
+  if (passFile) {
+    let assets;
+    if (/\.json$/i.test(passFile.name)) {
+      const {name, utc, step, points} = JSON.parse(await passFile.text());
+      assets = makePass(name, Math.floor(Date.parse(utc) / 1000), step, points);
+    } else {
+      assets = readLosehuPass(new Uint8Array(await passFile.arrayBuffer()));
+    }
+    payloads.push({data: attachAssets(await loadApp('olafi_passes'), assets)});
+  }
+  if (contacts.trim())
+    payloads.push({data: attachAssets(await loadApp('olafi_mdc'), makeContacts(contacts))});
+  if (own) {
+    await withOlafi(port, async radio => {
+      const record = await radio.logicalRead(0xa178, 8);
+      new DataView(record.buffer).setUint16(0, Number.parseInt(own, 16), true);
+      await radio.logicalWrite(0xa178, record);
+    });
+    report('本机 MDC ID 已写入并读回。', 1);
+  }
+  if (payloads.length) await install(port, payloads, report);
+});
+
+updateButtons();
+if (!supported) report('此浏览器不支持 Web Serial。可直接下载固件，或用桌面 Chrome / Edge 打开。');
+try {
+  const response = await fetch('./manifest.json', {cache: 'no-cache'});
+  if (!response.ok) throw Error('版本清单无法读取');
+  manifest = await response.json();
+  for (const id of manifest.defaultApps) selected.add(id);
+  $('build-info').textContent = manifest.version + ' · ' + manifest.firmware.bytes.toLocaleString() + ' B · ' + manifest.commit.slice(0, 7);
+  renderApps();
+} catch (error) {
+  report(error.message);
+}
+updateButtons();

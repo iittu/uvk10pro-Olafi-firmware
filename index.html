@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122221">
+  <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
+  <title>Olafi Studio · UV-K10 Pro</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./studio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <a href="./" class="brand">Olafi <span>Studio</span></a>
+      <nav aria-label="工具">
+        <a href="#flash">刷写</a><a href="#apps">应用</a><a href="#custom">定制</a>
+        <a href="https://github.com/iittu/uvk10pro-Olafi-firmware">源码</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="flash" aria-labelledby="main-title">
+      <div>
+        <p class="model">QUANSHENG UV-K10 PRO</p>
+        <h1 id="main-title">Olafi 固件</h1>
+        <p>使用 losehu 字形、拼音词表和快捷键的 UV-K10 Pro 测试版。适用于 GPS＋短波版及 8.01.10 引导程序。</p>
+        <p class="build" id="build-info">正在读取构建信息</p>
+      </div>
+      <div class="lcd" aria-label="Olafi 真机分辨率界面预览">
+        <img src="./olafi-screen.png" alt="Olafi 双 VFO 界面" width="384" height="192">
+      </div>
+    </section>
+    <noscript><p>打开 JavaScript 后可以用浏览器连接设备。也可以直接下载测试整包。</p></noscript>
+    <aside class="status" aria-label="设备进度">
+      <p id="status" role="status">使用桌面 Chrome 或 Edge 连接 USB。</p>
+      <progress id="progress" max="1" hidden></progress>
+    </aside>
+    <div class="grid">
+      <section class="card">
+        <h2>备份校准</h2>
+        <p>对讲机正常开机，连接 USB-C。网页读取两遍出厂校准并比对，备份保存在本机。</p>
+        <button type="button" id="backup" data-serial>读取校准</button>
+      </section>
+      <section class="card">
+        <h2>刷写主固件</h2>
+        <p>关机，按住 PTT 开机进入 DFU，再选择设备。主固件写完后切回正常开机。</p>
+        <div class="buttons">
+          <button type="button" id="flash-button" class="primary" data-serial data-build>选择设备并刷写</button>
+          <a class="button" href="./Olafi-K10-Pro-test.zip" download>下载测试整包</a>
+        </div>
+      </section>
+      <section class="card">
+        <h2>安装中文字库和功能</h2>
+        <p>正常开机后安装 losehu 字库、拼音和所选 App。短信、MDC1200、多普勒和短波收音机默认勾选。</p>
+        <button type="button" class="primary" id="install" data-serial data-build>安装资源与所选 App</button>
+      </section>
+      <section class="card">
+        <h2>管理已装 App</h2>
+        <p>查看设备上已有的 App，或安装你自己的 K10 Pro FAP1 文件。</p>
+        <div class="buttons">
+          <button type="button" id="list-installed" data-serial>读取设备</button>
+          <label class="button file-button">添加本地 App<input type="file" id="local-apps" accept=".app" multiple></label>
+        </div>
+        <ul id="installed" class="installed" aria-label="已安装应用"></ul>
+      </section>
+    </div>
+    <section class="card library" id="apps">
+      <div class="library-title">
+        <div><h2>应用目录</h2><p id="app-count">正在读取应用</p></div>
+        <label>搜索 App<input id="filter" type="search" placeholder="例如 SMS、APRS 或频谱"></label>
+      </div>
+      <div id="app-list" class="apps" aria-label="可安装应用"></div>
+    </section>
+    <section id="custom" class="grid">
+      <section class="card">
+        <h2>开机画面</h2>
+        <p>在机身「开机显示」选择「文字」或「图标」。每行文字最多 16 字节。</p>
+        <div class="fields">
+          <label>第一行<input id="line-one" value="Olafi" maxlength="16"></label>
+          <label>第二行<input id="line-two" value="泉盛手台" maxlength="16"></label>
+          <label>128 × 64 开机图片<input id="logo" type="file" accept="image/*"></label>
+          <canvas id="logo-preview" width="128" height="64" aria-label="黑白开机图预览" hidden></canvas>
+          <button type="button" id="write-startup" data-serial>写入开机设置</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>多普勒与 MDC1200</h2>
+        <div class="fields">
+          <label>卫星过境数据<input id="pass" type="file" accept=".bin,.json"></label>
+          <p class="note">支持 losehu 扩容版 EEPROM 镜像和 Olafi 过境 JSON。写入后在主屏按 F＋下。</p>
+          <label>本机 MDC ID<input id="mdc-own" placeholder="0000 关闭 PTT 首尾码" maxlength="4"></label>
+          <label>MDC 联系人<textarea id="contacts" rows="3" placeholder="1234,联系人甲"></textarea></label>
+          <p class="note">每行一个联系人，格式为四位十六进制 ID、英文逗号、姓名。在主屏按 F＋BAND 打开 MDC1200。</p>
+          <button type="button" id="write-app-data" data-serial data-build>更新所填数据的 App</button>
+        </div>
+      </section>
+    </section>
+    <footer>
+      <p>软件测试版。射频收发、USB 写入和按键手感由实机验收。刷写与备份在浏览器和设备之间进行。</p>
+      <a href="https://github.com/losehu/uv-k5-firmware-custom">losehu 上游</a>
+    </footer>
+  </main>
+</body>
+</html>
