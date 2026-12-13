@@ -5,7 +5,7 @@
 
 /* Outline the printed glyphs across LCD page boundaries. Fill each column
  * between its first and last ink pixel so counters in 0 and 8 stay legible. */
-static void olafi_highlight_frequency(unsigned page, bool tall)
+static void olafi_highlight_frequency(unsigned page, bool tall, uint8_t *above)
 {
     uint8_t *upper = gFrameBuffer[page];
     uint8_t *lower = tall ? gFrameBuffer[page + 1u] : NULL;
@@ -23,6 +23,8 @@ static void olafi_highlight_frequency(unsigned page, bool tall)
         }
         /* A one-dot border around the silhouette, including the decimal dot. */
         unsigned mask = previous | current | next | (current << 1) | (current >> 1);
+        /* Only the name + frequency layout has a spare row above bit 0. */
+        if (above && (current & 1u)) above[x] |= 0x80u;
         upper[x] ^= (uint8_t)mask;
         if (lower) lower[x] ^= (uint8_t)(mask >> 8);
         previous = current;
@@ -101,7 +103,7 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
         if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME_FREQ) {
             olafi_format_mhz(text, f);
             UI_PrintStringSmallNormal(text, 32, 127, line + 2u);
-            if (active) olafi_highlight_frequency(line + 2u, false);
+            if (active) olafi_highlight_frequency(line + 2u, false, gFrameBuffer[line + 1u]);
             return;
         }
     } else {
@@ -113,7 +115,7 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
         } else {
             UI_PrintStringSmallNormal(text, 32, 0, line);
         }
-        if (active) olafi_highlight_frequency(line, f < _1GHz_in_KHz);
+        if (active) olafi_highlight_frequency(line, f < _1GHz_in_KHz, NULL);
     }
 
     const char *mod = gModulationStr[MIN((unsigned)vfo->Modulation, MODULATION_USB)];

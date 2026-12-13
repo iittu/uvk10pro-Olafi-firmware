@@ -68,9 +68,15 @@ def check(build):
                 if ink:
                     silhouette.update((x, y) for y in range(min(ink), max(ink)+1))
             assert silhouette
+            # The small frequency under the name starts on bit 0. Its top
+            # contour belongs to the last blank row of the preceding page.
+            ymin = -1 if first == 2 else 0
             outline = {(x+dx, y+dy) for x,y in silhouette
                        for dx,dy in ((0,0),(-1,0),(1,0),(0,-1),(0,1))
-                       if 0 <= x+dx < 128 and 0 <= y+dy < height}
+                       if 0 <= x+dx < 128 and ymin <= y+dy < height}
+            if first == 2:
+                assert any(y == -1 for x, y in outline)
+                assert not any(b & 0x80 for b in expected[128+32:256])
             for x, y in outline:
                 expected[(first + y//8)*128+x] ^= 1 << (y%8)
             # Preserve background inside the text bounds, including above dots.
@@ -185,11 +191,13 @@ def check(build):
     # that their RX icon works and the name, number and metadata stay legible.
     for v in (0, 1):
         chan_name = "应急中继" if v else "中国无线电"
+        r.nor[0x8000+v*2:0x8002+v*2] = bytes(2)
         r.nor[0x4000+v*16:0x4010+v*16] = chan_name.encode("gb2312").ljust(16, bytes(1))
         cpu.mem_write(ee+rx, bytes([v]))
         cpu.mem_write(r.sym["gRxVfo"], struct.pack("<I", ee+vfo+v*size))
         for mode, tuning, pages in (
-            (name_freq, 14550000, (2,)), (name, 14550000, ()),
+            (name_freq, 14550000, (2,)), (name_freq, 43886725, (2,)),
+            (name, 14550000, ()),
             (channel_only, 14550000, ()), (freq, 2950000, (0,1)),
             (freq, 16795234, (0,1)), (freq, 11111111, (0,1)),
             (freq, 120050000, (0,)),
