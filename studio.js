@@ -122,7 +122,8 @@ $('flash-button').onclick = () => task(async () => {
   const image = await releaseFile(manifest, manifest.firmware);
   report('等待引导程序握手');
   await flash(port, image, report);
-  report(manifest.version + ' 主固件各页写入已确认。松开 PTT，回到主页后可点「读取开机版本」核对。', 1);
+  report(manifest.version + ' 主固件各页写入已确认。松开 PTT，正常开机。' +
+    ($('sw-upgrade').hidden ? '' : '回到主页后点「更新短波广播」安装 SW Radio 3.2。'), 1);
 }, '刷写主固件');
 
 $('boot-check').onclick = () => task(async () => {
@@ -131,11 +132,11 @@ $('boot-check').onclick = () => task(async () => {
 }, '读取开机版本');
 
 function installResources(mode) {
-  const upgrade = mode === 'radio';
+  const upgrade = mode === 'radio' || mode === 'shortwave';
   const withFont = !upgrade && mode !== 'apps';
-  const title = {radio: '更新 APRS 与导航', font: '检查并更新字库', apps: '安装所选 App', both: '安装字库与 App'}[mode];
+  const title = {shortwave: '更新短波广播', radio: '更新 APRS 与导航', font: '检查并更新字库', apps: '安装所选 App', both: '安装字库与 App'}[mode];
   return task(async () => {
-    const ids = upgrade ? ['aprstx', 'aprsedit', 'aprsrx', 'geonav'] : mode === 'font' ? [] : [...selected];
+    const ids = mode === 'shortwave' ? ['siradio'] : mode === 'radio' ? ['aprstx', 'aprsedit', 'aprsrx', 'geonav'] : mode === 'font' ? [] : [...selected];
     const local = upgrade || mode === 'font' ? [] : [...requested];
     const count = ids.length + local.length;
     if (count > 45) throw Error('应用数量超过 45 个通用槽');
@@ -172,6 +173,7 @@ function installResources(mode) {
   }, title);
 }
 $('font-only').onclick = () => installResources('font');
+$('sw-upgrade').onclick = () => installResources('shortwave');
 $('radio-upgrade').onclick = () => installResources('radio');
 $('apps-only').onclick = () => installResources('apps');
 $('install').onclick = () => installResources('both');
@@ -340,7 +342,7 @@ try {
   const raw = await current.arrayBuffer();
   const version = JSON.parse(new TextDecoder().decode(raw)).version;
   const recovery = new URL(location.href).searchParams.get('recovery') === '025';
-  $('radio-upgrade').hidden = recovery;
+  $('sw-upgrade').hidden = $('radio-upgrade').hidden = recovery;
   manifest = recovery ? await loadRelease(releases['v0.2.5-dev'], 'v0.2.5-dev')
                       : await loadRelease(await sha(raw), version);
   $('download-bundle').href = new URL(manifest.bundle || 'Olafi-K10-Pro-test.zip', manifest.base);
