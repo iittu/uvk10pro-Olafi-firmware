@@ -36,6 +36,9 @@ typedef enum FUNCTION_Type_t FUNCTION_Type_t;
 
 extern FUNCTION_Type_t       gCurrentFunction;
 
+#ifdef ENABLE_OLAFI
+void FUNCTION_SyncSquelch(uint16_t status);
+#endif
 void FUNCTION_Init(void);
 void FUNCTION_Select(FUNCTION_Type_t Function);
 bool FUNCTION_IsRx();

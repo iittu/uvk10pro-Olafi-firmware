@@ -830,7 +830,14 @@ void RADIO_SetupRegisters(bool switchToForeground)
 
     BK4819_ToggleGpioOut(BK4819_GPIO1_PIN29_PA_ENABLE, false);
 
+#ifdef ENABLE_OLAFI
+    // Mask the old channel before draining. Noise or a stuck IRQ must not
+    // strand the main loop here with the speaker and receiver disabled.
+    BK4819_WriteRegister(BK4819_REG_3F, 0);
+    for (unsigned attempts = 0; attempts < 8; ++attempts)
+#else
     while (1)
+#endif
     {
         const uint16_t Status = BK4819_ReadRegister(BK4819_REG_0C);
         if ((Status & 1u) == 0) // INTERRUPT REQUEST
@@ -839,7 +846,9 @@ void RADIO_SetupRegisters(bool switchToForeground)
         BK4819_WriteRegister(BK4819_REG_02, 0);
         SYSTEM_DelayMs(1);
     }
+#ifndef ENABLE_OLAFI
     BK4819_WriteRegister(BK4819_REG_3F, 0);
+#endif
 
     // mic gain 0.5dB/step 0 to 63
     BK4819_WriteRegister(BK4819_REG_7D, 0xE940 | (gEeprom.MIC_SENSITIVITY_TUNING & 0x3f));

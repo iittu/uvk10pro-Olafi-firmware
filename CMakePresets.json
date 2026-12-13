@@ -150,6 +150,7 @@
             "inherits": "K10-ZH",
             "cacheVariables": {
                 "ENABLE_OLAFI": true,
+                "ENABLE_SQUELCH_MORE_SENSITIVE": false,
                 "ENABLE_FEAT_F4HWN_MENU_CAT": true,
                 "ENABLE_DTMF_CALLING": true,
                 "ENABLE_FEAT_F4HWN_OVERLAY_BEAM": true,

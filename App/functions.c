@@ -17,6 +17,9 @@
 #include <string.h>
 
 #include "app/dtmf.h"
+#ifdef ENABLE_OLAFI
+#include "app/chFrScanner.h"
+#endif
 #if defined(ENABLE_FMRADIO_EMBEDDED)
     #include "app/fm.h"
 #endif
@@ -53,8 +56,31 @@ bool FUNCTION_IsRx()
            gCurrentFunction == FUNCTION_RECEIVE;
 }
 
+#ifdef ENABLE_OLAFI
+static uint8_t squelchMismatch;
+
+// REG0C bit 1 is the live carrier state, independent of latched events.
+// Require three consecutive 10 ms polls on the same tuning. Only correct
+// the carrier flag: the normal receive path still checks tones and DTMF.
+void FUNCTION_SyncSquelch(uint16_t status)
+{
+    const bool open = (status & 2u) != 0;
+    if (status == UINT16_MAX || gCurrentFunction == FUNCTION_TRANSMIT ||
+        gCurrentFunction == FUNCTION_MONITOR || gScanStateDir != SCAN_OFF ||
+        gCssBackgroundScan || gRxIdleMode || open == g_SquelchLost) {
+        squelchMismatch = 0;
+    } else if (++squelchMismatch >= 3) {
+        g_SquelchLost = open;
+        squelchMismatch = 0;
+    }
+}
+#endif
+
 void FUNCTION_Init(void)
 {
+#ifdef ENABLE_OLAFI
+    squelchMismatch = 0;
+#endif
     g_CxCSS_TAIL_Found = false;
     g_CDCSS_Lost       = false;
     g_CTCSS_Lost       = false;

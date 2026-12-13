@@ -1155,7 +1155,18 @@ static void CheckRadioInterrupts(void)
     if (SCANNER_IsScanning())
         return;
 
+#ifdef ENABLE_OLAFI
+    // Budget covers a full SMS frame. Leave further events for the next
+    // tick rather than waiting indefinitely on a noisy or floating bus.
+    for (unsigned budget = 32; budget; --budget) {
+        const uint16_t status = BK4819_ReadRegister(BK4819_REG_0C);
+        if (status == UINT16_MAX || !(status & 1u)) {
+            FUNCTION_SyncSquelch(status);
+            return;
+        }
+#else
     while (BK4819_ReadRegister(BK4819_REG_0C) & 1u) { // BK chip interrupt request
+#endif
         // clear interrupts
         BK4819_WriteRegister(BK4819_REG_02, 0);
         // fetch interrupt status bits
@@ -1184,6 +1195,14 @@ static void CheckRadioInterrupts(void)
 
         interrupts.__raw = BK4819_ReadRegister(BK4819_REG_02);
 #ifdef ENABLE_OLAFI
+        if (!interrupts.__raw || interrupts.__raw == UINT16_MAX) {
+            FUNCTION_SyncSquelch(interrupts.__raw ? UINT16_MAX : status);
+            return;
+        }
+        // BK4829 can latch both edges before one poll. A stale close
+        // must not cancel a carrier still present at the sampled instant.
+        if (status & 2u)
+            interrupts.sqlFound = false;
         if (gCurrentFunction != FUNCTION_TRANSMIT)
             BK4819_MdcRxInterrupt(interrupts.__raw);
 #endif
