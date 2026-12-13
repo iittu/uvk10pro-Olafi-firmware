@@ -1,12 +1,12 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v0.3.5",
+  "version": "v1.0.0",
   "bundle": "Olafi-K10-Pro.zip",
-  "commit": "651661b865f0a8b3f077580e67965e7004d6fc05",
+  "commit": "47dd1d65abfa4a0c6862f873e6bde4365bcd4207",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122384,
-    "sha256": "add3d32ae038ec0d5199b978a64b19236d185b6bfcde6351b98b02a559285fdc"
+    "bytes": 122412,
+    "sha256": "738d7f906111a2b02d1ea810893910ec30e068981112c5c8d6d3bc9cc0890b29"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -744,15 +744,15 @@
     },
     {
       "name": "SW Radio",
-      "code": 3440,
-      "assets": 1536,
+      "code": 3664,
+      "assets": 1664,
       "api_min": 3,
-      "sha256": "bc3990045842d84b989820abf893af2ab4927c1b7777f34f7f43a913961023d2",
+      "sha256": "59c8097160fa8ffa7bd39a8a17e8cbb71f2c3df106bb2edaad688fa5bc622a0a",
       "needsBeam": false,
       "id": "siradio",
-      "label": "SW Radio · Si4732 短波",
+      "label": "SW Radio 3.0 · Si4732 短波",
       "file": "apps/siradio.app",
-      "bytes": 5040
+      "bytes": 5392
     },
     {
       "name": "Snake",
