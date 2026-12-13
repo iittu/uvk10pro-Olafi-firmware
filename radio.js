@@ -23,56 +23,106 @@ export function packet(cmd,data,dialect){
   if(dialect!=='plain')payload.forEach((b,i)=>payload[i]=b^key[i%16]);
   return bytes([171,205],word(body.length),payload,[220,186]);
 }
+class FramingError extends Error {}
+class ResponseTimeout extends Error {}
+const readCommands=new Set([0x02bc,0x0514,0x0760,0x02c3,0x051b]);
+// These replies identify a read independently of the serial session.
+// A retry can leave a duplicate in the next command's input stream.
+function matchesRead(cmd,request,reply){
+  switch(cmd){
+    case 0x0760: return reply.length>=8 && reply[0]===request[0] && u32(reply,4)===u32(request,2);
+    case 0x02c3: return reply.length>=8 && u32(reply,0)===u32(request,0);
+    case 0x051b: return reply.length>=4 && u16(reply,0)===u16(request,0);
+    default: return true;
+  }
+}
+const hex=n=>'0x'+n.toString(16).padStart(4,'0');
+
 class Link {
   constructor(port){this.port=port;this.buffer=new Uint8Array();this.reader=port.readable.getReader();this.writer=port.writable.getWriter();}
-  async take(n,until){
+  async fill(n,until){
     while(this.buffer.length<n){
       let timer;
       try{
-        const read=await Promise.race([this.reader.read(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('串口应答超时')),Math.max(0,until-Date.now()));})]);
-        check(!read.done,'对讲机已断开');this.buffer=bytes(this.buffer,read.value);
+        // A timeout does not cancel a Web Serial read. Its promise must be
+        // reused, or it can silently take the response to the next request.
+        this.pending ??= this.reader.read();
+        const read=await Promise.race([this.pending,new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(new ResponseTimeout('串口应答超时')),Math.max(0,until-Date.now()));
+        })]);
+        this.pending=null;
+        check(!read.done,'对讲机已断开');
+        this.buffer=bytes(this.buffer,read.value);
       }finally{clearTimeout(timer);}
     }
-    const a=this.buffer.subarray(0,n);this.buffer=this.buffer.subarray(n);return a;
   }
   async frame(dialect,until){
-    let prev=0;
-    for(;;){const [b]=await this.take(1,until);if(prev===171&&b===205)break;prev=b;}
-    const n=u16(await this.take(2,until),0);check(n>=4&&n<=512,'帧长度异常');
-    const data=(await this.take(n+2,until)).slice();
-    // A delayed plain hello can follow the switch to the XOR protocol.
-    // Decode only the two known version responses across that boundary.
+    for(;;){
+      if(Date.now()>=until)throw new ResponseTimeout('串口应答超时');
+      await this.fill(2,until);
+      const offset=this.buffer.indexOf(171);
+      if(offset!==0){
+        this.buffer=this.buffer.subarray(offset<0 ? this.buffer.length : offset);
+        continue;
+      }
+      if(this.buffer[1]===205)break;
+      this.buffer=this.buffer.subarray(1);
+    }
+    // Reassemble a complete response across USB packet boundaries.
+    await this.fill(4,until);
+    const n=u16(this.buffer,2);
+    if(n<4||n>512)throw new FramingError('帧长度异常');
+    await this.fill(n+8,until);
+    const data=this.buffer.slice(4,n+6);
     if(dialect!=='dfu' && n===40){
       if(u16(data,0)===0x02bd)dialect='plain';
       if(u16(data,0)===(0x0515^u16(key,0)))dialect='runtime';
     }
     if(dialect!=='plain')data.forEach((b,i)=>data[i]=b^key[i%16]);
-    check(equal(await this.take(2,until),[220,186])&&data[n]===255&&data[n+1]===255,'串口帧校验异常');
-    const size=u16(data,2);check(size+4<=n&&size+5>=n,'应答长度异常');
+    if(u16(this.buffer,n+6)!==0xbadc)throw new FramingError('串口帧尾异常');
+    if(u16(data,n)!==0xffff)throw new FramingError('串口帧校验异常');
+    const size=u16(data,2);
+    if(size+4>n||size+5<n)throw new FramingError('应答长度异常');
+    this.buffer=this.buffer.subarray(n+8);
     return [u16(data,0),data.subarray(4,4+size)];
   }
   async send(cmd,data,dialect){await this.writer.write(packet(cmd,data,dialect));}
   async ask(cmd,data,dialect='runtime'){
     const hello=cmd===0x02bc && dialect==='plain';
-    await this.send(cmd,data,dialect);
-    // Keep one reader and one deadline. Only repeat the same read-only
-    // session greeting, never retry a flash command or abandon a pending read.
+    const retryable=readCommands.has(cmd);
+    const context=cmd===0x0760 || cmd===0x0734 ? '，槽位 '+data[0]+'，偏移 '+u32(data,2) : '';
     const until=Date.now()+6000;
-    let retry;
-    if(hello)retry=setTimeout(()=>this.send(cmd,data,dialect).catch(()=>{}),1800);
-    try{
-      for(let skipped=0;skipped<=8;skipped++){
-        const [rc,body]=await this.frame(dialect,until);
-        if(rc===cmd+1)return body;
-        if(body.length===36 && (rc===0x02bd || (hello && rc===0x0515)))continue;
-        throw Error('应答命令不匹配');
+    let attempts=0,skipped=0;
+    for(;;){
+      await this.send(cmd,data,dialect);
+      attempts++;
+      const deadline=retryable && attempts===1 ? Math.min(until,Date.now()+2000) : until;
+      try{
+        for(;;){
+          const [rc,body]=await this.frame(dialect,deadline);
+          // A late read may arrive after a successful retry. Only accept
+          // the requested slot/offset or address, never an unrelated read.
+          if(rc===cmd+1){
+            if(matchesRead(cmd,data,body))return body;
+            if(!this.repeated?.has(rc))throw new FramingError('读取地址或槽位不匹配');
+          }else if(!(rc===0x02bd && body.length===36) && !(hello && rc===0x0515 && body.length===36)
+                   && !this.repeated?.has(rc)){
+            throw Error('应答命令不匹配，收到 '+hex(rc));
+          }
+          check(++skipped<=8,'过期串口应答过多');
+        }
+      }catch(error){
+        const damaged=error instanceof FramingError || error instanceof ResponseTimeout;
+        if(!damaged || !retryable || attempts===2 || Date.now()>=until){
+          const hint=hello?'，请确认手台已正常开机并回到主页':'';
+          throw Error(error.message+'（命令 '+hex(cmd)+context+'，第 '+attempts+' 次）'+hint);
+        }
+        // Flush the damaged candidate. Arbitrary slot data may itself
+        // contain a sync marker. Only replay an idempotent request.
+        this.buffer=new Uint8Array();
+        (this.repeated ??= new Set()).add(cmd+1);
       }
-      throw Error('串口握手应答过多，请重新连接');
-    }catch(error){
-      if(hello && error.message==='串口应答超时')
-        throw Error('串口握手超时，请退出 App 回到主页，确认手台已正常开机后重试');
-      throw error;
-    }finally{clearTimeout(retry);}
+    }
   }
   async close(){try{await this.reader.cancel();}finally{this.reader.releaseLock();this.writer.releaseLock();await this.port.close();}}
 }
@@ -189,7 +239,7 @@ export function removeApp(port, app) {
 
 export async function install(port, components, progress, expectedVersion) {
   await appSession(port,async ({ts,read,whole,ack,version})=>{
-    check(!expectedVersion || version === expectedVersion, '设备运行版本已变更，请重新选择设备');
+    check(!expectedVersion || version === expectedVersion, '手台当前为 '+version+'，请先升级主固件到 '+expectedVersion+' 再安装对应 App');
     const slots=[],used=new Set(),plan=[];
     for(let i=0;i<46;i++){slots.push(await read(i,0));progress('检查槽位 '+(i+1)+' / 46',0.1*(i+1)/46);}
     for(const item of components){

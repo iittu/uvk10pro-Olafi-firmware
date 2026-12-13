@@ -1,12 +1,12 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v1.1.0",
+  "version": "v1.1.1",
   "bundle": "Olafi-K10-Pro.zip",
-  "commit": "edb5f3b7a5049dbbb6222af09a5dd564f7b7420f",
+  "commit": "3f64dae85e8c8c08ddddf6a21ae78113959d72f6",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122472,
-    "sha256": "32c7d250b56ecc2d752948cced80efe7f2ffec35438f0018de1d9df8673d9bae"
+    "bytes": 122760,
+    "sha256": "e4bf2535064506f528458db6e455dddfdb4c0b4bac7b8d7131e5cca1435ea5a6"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -144,15 +144,15 @@
     },
     {
       "name": "APRS TX",
-      "code": 3564,
+      "code": 3656,
       "assets": 3229,
       "api_min": 3,
-      "sha256": "f332328e7d54338ea150da9fd4097bdc2152c9439a605aa45093779c2d6bd5b6",
+      "sha256": "7d217a2eea9befe101b23979bdef0678233895821019ba937273dffed04fc9d0",
       "needsBeam": false,
       "id": "aprstx",
-      "label": "APRS TX 1.11 · 定时信标",
+      "label": "APRS TX 1.12 · 定时信标",
       "file": "apps/aprstx.app",
-      "bytes": 6857
+      "bytes": 6949
     },
     {
       "name": "ATIS DSC RX",

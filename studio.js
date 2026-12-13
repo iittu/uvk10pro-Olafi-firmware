@@ -1,7 +1,7 @@
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
-import {choose, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=5';
+import {choose, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=6';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
-import {readBackup, sha} from './backup.js';
+import {readBackup, sha} from './backup.js?studio=6';
 import {attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=2';
 
 const $ = id => document.getElementById(id);
@@ -145,9 +145,11 @@ function installResources(mode) {
       await install(port, local.map(data => ({data})), report);
       return;
     }
-    const {build, version} = await matchDevice(port);
-    if (upgrade && build.version !== manifest.version)
-      throw Error('手台当前为 ' + build.version + '，请先升级主固件到 ' + manifest.version + ' 再更新这四个 App');
+    // The radio upgrade always targets the current release. Verify the
+    // device inside install() before the first slot read, on one open port.
+    const {build, version} = upgrade
+      ? {build:manifest,version:'Olafi '+manifest.version}
+      : await matchDevice(port);
     report('正在下载并校验 ' + build.version + ' 的安装文件');
     const lcd = withFont ? await releaseFile(build, build.lcd) : null;
     const apps = await Promise.all(ids.map(id => loadApp(build, id)));

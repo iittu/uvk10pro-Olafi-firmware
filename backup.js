@@ -1,5 +1,5 @@
 // Normal-mode K10 stock CPS protocol. Only hello and physical read requests.
-import {supportsRuntime, withPort} from './radio.js';
+import {supportsRuntime, withPort} from './radio.js?studio=6';
 
 export const SECTOR=4096, COUNT=511, LIMIT=COUNT*SECTOR, CAL=0x020000;
 const BLOCK=128;
