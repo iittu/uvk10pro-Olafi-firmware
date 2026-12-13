@@ -7,7 +7,7 @@
   <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
   <title>Olafi Studio · UV-K10 Pro</title>
   <link rel="stylesheet" href="./style.css?studio=2">
-  <script type="module" src="./studio.js?studio=13"></script>
+  <script type="module" src="./studio.js?studio=14"></script>
 </head>
 <body>
   <header>
@@ -29,7 +29,7 @@
         <div class="hero-actions"><a href="#flash">刷写固件 <span aria-hidden="true">↘</span></a><a href="#custom">定制开机图 <span aria-hidden="true">↗</span></a></div>
       </div>
       <div class="display-art"><div class="lcd" aria-label="Olafi 真机分辨率界面预览">
-        <img src="./olafi-receive.png?v=032" alt="B 通道接收时，频率的反白底色贴合数字轮廓，中央显示 dBm 和 S 表" width="384" height="192">
+        <img src="./olafi-receive.png?v=118" alt="B 通道接收时，频率的反白底色贴合数字轮廓，中央显示 dBm 和 S 表" width="384" height="192">
       </div></div>
     </section>
     <noscript><p>打开 JavaScript 后可以用浏览器连接设备。也可以直接下载固件整包。</p></noscript>
@@ -68,7 +68,7 @@
       </section>
       <section class="card">
         <h2>管理已装 App</h2>
-        <p>从 v1.1.5 或 v1.1.6 升级只需刷主固件，字库和 App 均未改变。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
+        <p>从 v1.1.5 至 v1.1.7 升级只需刷主固件，字库和 App 均未改变。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
         <div class="buttons">
           <button type="button" id="sw-upgrade" data-serial data-build>更新短波广播</button>
           <button type="button" id="radio-upgrade" data-serial data-build>更新 APRS 与导航</button>
@@ -89,20 +89,22 @@
     <details class="card screen-guide">
       <summary>试机操作与屏幕预览</summary>
       <div class="screen-grid">
-        <figure><img src="./olafi-vfo-indicators.png?v=034" alt="A 通道显示 +5.000 MHz，B 通道显示 -0.600 MHz，两路右侧分别显示收发亚音" width="384" height="192"><figcaption>各路左侧显示频差（MHz），图中 A 为 +5.000，B 为 -0.600，同频留空。中间的 L W 表示低功率、宽带，M N 表示中功率、窄带。右侧 R 为接收亚音，T 为发射亚音。</figcaption></figure>
-        <figure><img src="./olafi-transmit.png?v=033" alt="B 通道发射，TX H 显示九格，右侧 MIC 显示话音电平" width="384" height="192"><figcaption>发射时，TX 的 3／6／9 格分别表示低／中／高档。右侧 MIC 随声音变化，可在菜单关闭。</figcaption></figure>
+        <figure><img src="./olafi-name-rx.png?v=118" alt="B 路应急中继接收 438.80000 MHz" width="384" height="192"><figcaption>「信道名＋频率」接收时只反白名称下方的接收频率。图中 B 路接收 438.80000 MHz。</figcaption></figure>
+        <figure><img src="./olafi-name-tx.png?v=118" alt="B 路保留应急中继名称，发射 438.20000 MHz" width="384" height="192"><figcaption>按住 PTT 后保留信道名，下方反白显示实际发射频率。图中下差 0.600 MHz，发射频率为 438.20000 MHz。</figcaption></figure>
+        <figure><img src="./olafi-vfo-indicators.png?v=118" alt="A 通道显示 +5.000 MHz，B 通道显示 -0.600 MHz，两路右侧分别显示收发亚音" width="384" height="192"><figcaption>各路左侧显示频差（MHz），图中 A 为 +5.000，B 为 -0.600，同频留空。中间的 L W 表示低功率、宽带，M N 表示中功率、窄带。右侧 R 为接收亚音，T 为发射亚音。</figcaption></figure>
+        <figure><img src="./olafi-transmit.png?v=118" alt="B 通道发射，TX H 显示九格，右侧 MIC 显示话音电平" width="384" height="192"><figcaption>发射时，TX 的 3／6／9 格分别表示低／中／高档。右侧 MIC 随声音变化，可在菜单关闭。</figcaption></figure>
         <figure><img src="./olafi-ime-readings.png" alt="输入 7426，六个拼音同屏，pian 反白" width="384" height="192"><figcaption>短信和信道命名共用九键输入。反白是当前读音，按 MENU 后用左右键换音。</figcaption></figure>
         <figure><img src="./olafi-categories.png" alt="设置分类中选中了应用" width="384" height="192"><figcaption>主页右键选下一信道，左键选上一信道。MENU 打开分类，「全部」保留原编号。</figcaption></figure>
-        <figure><img src="./olafi-beacon.png?v=117" alt="主页显示信标匹配 B 路发射频率 438.80000 MHz" width="384" height="192"><figcaption>APRS 后面是固定发射频率（MHz）。A、B 或 AB 表示当前同频的发射通道。换台不改变信标，语音 PTT 优先。</figcaption></figure>
-        <figure><img src="./geo-live.png?v=117" alt="GeoNav 跟踪 TEST01-9，距离 794 米，方位 90 度" width="384" height="192"><figcaption>在 APRS RX 选中位置包按 MENU。左右键切换有位置的呼号，RX 表示继续收包。秒数表示距上次收到该台有效位置的时间，坐标相同也会归零。EXIT 返回消息列表。</figcaption></figure>
-        <figure><img src="./geo-saved.png?v=117" alt="GeoNav 使用保存坐标，标记为 MEM" width="384" height="192"><figcaption>GPS 表示实时定位，失锁后自动用内置 APRS 保存的坐标（MEM）。在 APRS TX 按 0 也能编辑这组坐标，按 3 可选 3、5、10、30 秒和分钟档。</figcaption></figure>
-        <figure><img src="./olafi-aprs-timer.png?v=117" alt="APRS 信标间隔及发送频率" width="384" height="192"><figcaption>在所需 FM 频率按 2 进入 APRS，设置呼号和位置。按 5 输入 5–3600 秒，MENU 保存，0 关闭。退出或换信道后继续定时。</figcaption></figure>
+        <figure><img src="./olafi-beacon.png?v=118" alt="主页显示信标匹配 B 路发射频率 438.80000 MHz" width="384" height="192"><figcaption>APRS 后面是固定发射频率（MHz）。A、B 或 AB 表示当前同频的发射通道。换台不改变信标，语音 PTT 优先。</figcaption></figure>
+        <figure><img src="./geo-live.png?v=118" alt="GeoNav 跟踪 TEST01-9，距离 794 米，方位 90 度" width="384" height="192"><figcaption>在 APRS RX 选中位置包按 MENU。左右键切换有位置的呼号，RX 表示继续收包。秒数表示距上次收到该台有效位置的时间，坐标相同也会归零。EXIT 返回消息列表。</figcaption></figure>
+        <figure><img src="./geo-saved.png?v=118" alt="GeoNav 使用保存坐标，标记为 MEM" width="384" height="192"><figcaption>GPS 表示实时定位，失锁后自动用内置 APRS 保存的坐标（MEM）。在 APRS TX 按 0 也能编辑这组坐标，按 3 可选 3、5、10、30 秒和分钟档。</figcaption></figure>
+        <figure><img src="./olafi-aprs-timer.png?v=118" alt="APRS 信标间隔及发送频率" width="384" height="192"><figcaption>在所需 FM 频率按 2 进入 APRS，设置呼号和位置。按 5 输入 5–3600 秒，MENU 保存，0 关闭。退出或换信道后继续定时。</figcaption></figure>
         <figure><img src="./olafi-aprs-position.png" alt="APRS 位置已存，6 存定位和 3 改坐标快捷键" width="384" height="192"><figcaption>在内置 APRS 按 6 保存当前 GPS 定位。MEM 表示使用已存坐标，按 3 查看或修改，按 2 切回实时 GPS。</figcaption></figure>
         <figure><img src="./olafi-position-menu.png?v=033" alt="位置菜单直接显示纬度 3823.12N 和经度 10454.56W" width="384" height="192"><figcaption>「定位蓝牙 → 位置」定位后实时显示两行坐标。上行为纬度，下行为经度，格式为度、分和方向。</figcaption></figure>
-        <figure><img src="./olafi-gps-details.png?v=117" alt="定位详情显示本次 GPS 首次定位用时" width="384" height="192"><figcaption>在定位详情页可查看首次定位用时。计时从本次 GPS 上电开始。</figcaption></figure>
+        <figure><img src="./olafi-gps-details.png?v=118" alt="定位详情显示本次 GPS 首次定位用时" width="384" height="192"><figcaption>在定位详情页可查看首次定位用时。计时从本次 GPS 上电开始。</figcaption></figure>
         <figure><img src="./olafi-spectrum.png" alt="单频监听中的四列增益设置" width="384" height="192"><figcaption>主屏按 8，PTT 进入单频监听，MENU 选择增益。</figcaption></figure>
-        <figure><img src="./olafi-fm.png?v=117" alt="BroadcastFM 调频广播" width="384" height="192"><figcaption>主页按 0 打开 FM 广播。短按 * 寻台，长按 * 自动搜台并存台。</figcaption></figure>
-        <figure><img src="./olafi-sw.png?v=117" alt="SW Radio 短波频率、信噪比和波段" width="384" height="192"><figcaption>长按 6 选 SW Radio 3.2。初始化失败时按 MENU 重试。按 0 循环 AM、LSB、USB，# 切换上下边带。* 启停搜台，扫描时左右键换向。</figcaption></figure>
+        <figure><img src="./olafi-fm.png?v=118" alt="BroadcastFM 调频广播" width="384" height="192"><figcaption>主页按 0 打开 FM 广播。短按 * 寻台，长按 * 自动搜台并存台。</figcaption></figure>
+        <figure><img src="./olafi-sw.png?v=118" alt="SW Radio 短波频率、信噪比和波段" width="384" height="192"><figcaption>长按 6 选 SW Radio 3.2。初始化失败时按 MENU 重试。按 0 循环 AM、LSB、USB，# 切换上下边带。* 启停搜台，扫描时左右键换向。</figcaption></figure>
         <figure><img src="./olafi-satellite.png" alt="卫星方位图、仰角、方位角和斜距" width="384" height="192"><figcaption>导入 TLE 后打开「卫星跟踪」，左右换星，MENU 切换列表。</figcaption></figure>
       </div>
       <p>图像取自本版 ARM 固件回放，频率与位置为测试输入。</p>
