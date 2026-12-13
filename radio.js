@@ -185,6 +185,20 @@ export async function install(port, components, progress, expectedVersion) {
         if(!blank){
           if(!equal(old.slice(0,4),blob.slice(0,4))||!equal(old.slice(20,36),blob.slice(20,36)))continue;
           await ack(0x0736,slot,[]);
+          // APRS Edit stores the station profile at the start of APRS TX assets.
+          // Retain that prefix and take all UI tables from the new package.
+          if (item.preserveAssets && name === 'APRS TX') {
+            const profileSize = 117;  // App/apps/aprs_profile.h, APC7
+            const len = u16(old, 60);
+            const saved = old.subarray(256, 256 + len);
+            const assets = blob.slice(64 + size);
+            check(len >= profileSize && len <= 3840 && (crc32(saved) & 65535) === u16(old, 62),
+              'APRS TX 原配置校验失败');
+            check(assets.length >= profileSize && text(saved.slice(0, 4)) === 'APC7' &&
+              equal(saved.slice(0, 4), assets.slice(0, 4)), 'APRS TX 配置版本不兼容');
+            assets.set(saved.subarray(0, profileSize));
+            blob = attachAssets(blob, assets);
+          }
           if (item.preserveAssets && !res && (name === 'SatPass' || name === 'Sat TLE' || name === 'MDC1200')) {
             const len = u16(old, 60);
             const saved = old.subarray(256, 256 + len);

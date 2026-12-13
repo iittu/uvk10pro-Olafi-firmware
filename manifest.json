@@ -1,12 +1,12 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v0.3.4",
+  "version": "v0.3.5",
   "bundle": "Olafi-K10-Pro.zip",
-  "commit": "3a1c1b2540aa7c2157dde1af429ccf27b5c8660b",
+  "commit": "651661b865f0a8b3f077580e67965e7004d6fc05",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122872,
-    "sha256": "c42cc766ef7725c49ef84266838aa21273a19ae2c39760e4fe70021a3c1c2aac"
+    "bytes": 122384,
+    "sha256": "add3d32ae038ec0d5199b978a64b19236d185b6bfcde6351b98b02a559285fdc"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -17,6 +17,7 @@
     "olafi_sms",
     "olafi_mdc",
     "olafi_sat",
+    "fm",
     "siradio"
   ],
   "beam": true,
@@ -143,15 +144,15 @@
     },
     {
       "name": "APRS TX",
-      "code": 4028,
+      "code": 4040,
       "assets": 3229,
       "api_min": 3,
-      "sha256": "68cda6c1df09381ddf6785715d463e4775cf66094c127cfe517b4e8ea486c978",
+      "sha256": "57f8127136c9a13e27a1dba83de6aca7610108e3e79d4248457cb9610d31e8d9",
       "needsBeam": false,
       "id": "aprstx",
       "label": "APRS TX",
       "file": "apps/aprstx.app",
-      "bytes": 7321
+      "bytes": 7333
     },
     {
       "name": "ATIS DSC RX",
@@ -425,7 +426,7 @@
       "sha256": "63f1442b785a6f2a385d5c279f3bd8a7697609c4daffe2ff5834c112f819b643",
       "needsBeam": false,
       "id": "fm",
-      "label": "BroadcastFM",
+      "label": "BroadcastFM 调频广播",
       "file": "apps/fm.app",
       "bytes": 2537
     },
@@ -743,15 +744,15 @@
     },
     {
       "name": "SW Radio",
-      "code": 3956,
-      "assets": 2336,
+      "code": 3440,
+      "assets": 1536,
       "api_min": 3,
-      "sha256": "c503ffe8746d38567161d65ffbb47fa519e517cea1df20ae9eafba3a9e023c29",
+      "sha256": "bc3990045842d84b989820abf893af2ab4927c1b7777f34f7f43a913961023d2",
       "needsBeam": false,
       "id": "siradio",
-      "label": "Si4732 短波与广播",
+      "label": "SW Radio · Si4732 短波",
       "file": "apps/siradio.app",
-      "bytes": 6356
+      "bytes": 5040
     },
     {
       "name": "Snake",
