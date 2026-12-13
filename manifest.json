@@ -1,12 +1,12 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v1.1.8",
+  "version": "v1.1.9",
   "bundle": "Olafi-K10-Pro.zip",
-  "commit": "73b4726c0e9f09b050fa117216cf45c0c9247a01",
+  "commit": "3d26115b0183e5d1b741c4bc3b2d8969f0d16dde",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 121092,
-    "sha256": "42c1eee07840b221be7a68a4c2501369d4aeb4fe7d64f4469dd7d9585bdcd4e4"
+    "bytes": 121120,
+    "sha256": "b4f957ec2453d68377c10ea47110e474273edcd5ea5fbc1df56e7acf77892670"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
