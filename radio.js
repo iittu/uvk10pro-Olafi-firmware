@@ -1,5 +1,5 @@
 /* Olafi USB transport, adapted from the TonTo Studio USB implementation. Commands match the on-device K10 and F4 serial handlers. */
-import {attachAssets, crc32} from "./olafi.js";
+import {attachAssets, crc32} from "./olafi.js?studio=3";
 
 export const bytes = (...parts) => Uint8Array.from(parts.flatMap(p => Array.from(p)));
 const key=Uint8Array.from([22,108,20,230,46,145,13,64,33,53,213,64,19,3,233,128]);
@@ -26,12 +26,13 @@ export function packet(cmd,data,dialect){
 class FramingError extends Error {}
 class ResponseTimeout extends Error {}
 const readCommands=new Set([0x02bc,0x0514,0x0760,0x02c3,0x051b]);
-// These replies identify a read independently of the serial session.
+// Check echoed addresses before accepting a resource ACK or data block.
 // A retry can leave a duplicate in the next command's input stream.
-function matchesRead(cmd,request,reply){
+function matchesReply(cmd,request,reply){
   switch(cmd){
     case 0x0760: return reply.length>=8 && reply[0]===request[0] && u32(reply,4)===u32(request,2);
-    case 0x02c3: return reply.length>=8 && u32(reply,0)===u32(request,0);
+    case 0x02c3: return reply.length===8+u16(request,4) && u32(reply,0)===u32(request,0) && u16(reply,4)===u16(request,4);
+    case 0x02e2: return reply.length===4 && u32(reply,0)===u32(request,0);
     case 0x051b: return reply.length>=4 && u16(reply,0)===u16(request,0);
     default: return true;
   }
@@ -74,6 +75,9 @@ class Link {
     if(n<4||n>512)throw new FramingError('帧长度异常');
     await this.fill(n+8,until);
     const data=this.buffer.slice(4,n+6);
+    // Late plain resource responses can precede the runtime hello.
+    if(dialect!=='dfu' && ((n===8 && u16(data,0)===0x02e3) ||
+        (n>=12 && u16(data,0)===0x02c4)))dialect='plain';
     if(dialect!=='dfu' && n===40){
       if(u16(data,0)===0x02bd)dialect='plain';
       if(u16(data,0)===(0x0515^u16(key,0)))dialect='runtime';
@@ -86,11 +90,17 @@ class Link {
     this.buffer=this.buffer.subarray(n+8);
     return [u16(data,0),data.subarray(4,4+size)];
   }
-  async send(cmd,data,dialect){await this.writer.write(packet(cmd,data,dialect));}
+  async send(cmd,data,dialect){
+    const frame=packet(cmd,data,dialect);
+    // A full 64-byte USB OUT packet alone will not complete the old 128-byte
+    // receive request. Padding follows the frame, outside its length and CRC.
+    await this.writer.write(cmd===0x02e2 && dialect==='plain' && frame.length===64 ? bytes(frame,[0]) : frame);
+  }
   async ask(cmd,data,dialect='runtime'){
     const hello=cmd===0x02bc && dialect==='plain';
     const retryable=readCommands.has(cmd);
-    const context=cmd===0x0760 || cmd===0x0734 ? '，槽位 '+data[0]+'，偏移 '+u32(data,2) : '';
+    const context=cmd===0x0760 || cmd===0x0734 ? '，槽位 '+data[0]+'，偏移 '+u32(data,2)
+      : cmd===0x02e2 || cmd===0x02c3 ? '，资源地址 '+hex(u32(data,0)) : '';
     const until=Date.now()+6000;
     let attempts=0,skipped=0;
     for(;;){
@@ -103,9 +113,11 @@ class Link {
           // A late read may arrive after a successful retry. Only accept
           // the requested slot/offset or address, never an unrelated read.
           if(rc===cmd+1){
-            if(matchesRead(cmd,data,body))return body;
-            if(!this.repeated?.has(rc))throw new FramingError('读取地址或槽位不匹配');
-          }else if(!(rc===0x02bd && body.length===36) && !(hello && rc===0x0515 && body.length===36)
+            if(matchesReply(cmd,data,body))return body;
+            if(cmd!==0x02e2 && cmd!==0x02c3 && !this.repeated?.has(rc))throw new FramingError('读取地址或槽位不匹配');
+          }else if(!(rc===0x02e3 && body.length===4 && dialect!=='dfu')
+                   && !(rc===0x02c4 && body.length>=8 && (hello || cmd===0x0514))
+                   && !(rc===0x02bd && body.length===36) && !(hello && rc===0x0515 && body.length===36)
                    && !this.repeated?.has(rc)){
             throw Error('应答命令不匹配，收到 '+hex(rc));
           }
@@ -115,7 +127,9 @@ class Link {
         const damaged=error instanceof FramingError || error instanceof ResponseTimeout;
         if(!damaged || !retryable || attempts===2 || Date.now()>=until){
           const hint=hello?'，请确认手台已正常开机并回到主页':'';
-          throw Error(error.message+'（命令 '+hex(cmd)+context+'，第 '+attempts+' 次）'+hint);
+          const message=error.message+'（命令 '+hex(cmd)+context+'，第 '+attempts+' 次）'+hint;
+          if(error instanceof ResponseTimeout)throw new ResponseTimeout(message);
+          throw Error(message);
         }
         // Flush the damaged candidate. Arbitrary slot data may itself
         // contain a sync marker. Only replay an idempotent request.
@@ -318,22 +332,19 @@ export async function install(port, components, progress, expectedVersion) {
   });
 }
 
-export async function withOlafi(port, work) {
+async function olafiSession(port, work) {
   const ts = id();
   return withPort(port, 65535, async link => {
     const hello = await link.ask(0x02bc, bytes(uint(ts), uint(Math.floor(Date.now() / 1000)), uint(0)), 'plain');
     check(hello.length === 36 && supportsRuntime(text(hello.slice(0, 16))), '请先刷写 Olafi 主固件');
-    const probe = await link.ask(0x02e2, bytes(uint(0x102000), word(0), word(0x100), uint(ts)), 'plain');
-    check(probe.length === 4 && u32(probe, 0) === 0x102000, 'Olafi USB 资源协议未通过握手');
+    await link.ask(0x02e2, bytes(uint(0x102000), word(0), word(0x100), uint(ts)), 'plain');
 
     async function readPhysical(addr, size = 128) {
       const reply = await link.ask(0x02c3, bytes(uint(addr), word(size), word(0), uint(ts)), 'plain');
-      check(u32(reply, 0) === addr && u16(reply, 4) === size && reply.length === size + 8, '资源读回地址或长度不匹配');
       return reply.subarray(8);
     }
     async function writeResource(addr, chunk = new Uint8Array()) {
-      const reply = await link.ask(0x02e2, bytes(uint(addr), word(chunk.length), word(0), uint(ts), chunk), 'plain');
-      check(reply.length === 4 && u32(reply, 0) === addr, '资源写入未获设备确认');
+      await link.ask(0x02e2, bytes(uint(addr), word(chunk.length), word(0), uint(ts), chunk), 'plain');
     }
     const runtime = await link.ask(0x0514, uint(ts));
     check(runtime.length === 36 && text(runtime.slice(0,16)) === text(hello.slice(0,16)), 'App 协议版本不匹配');
@@ -350,4 +361,16 @@ export async function withOlafi(port, work) {
 
     return work({version: text(hello.slice(0, 16)), readPhysical, writeResource, logicalRead, logicalWrite});
   });
+}
+
+// Only opt in for version discovery and a read-back-based LCD installation.
+export async function withOlafi(port, work, onRetry) {
+  for (let retries = 0; ; retries++) {
+    try {
+      return await olafiSession(port, work);
+    } catch (error) {
+      if (!onRetry || !(error instanceof ResponseTimeout) || retries === 2) throw error;
+      onRetry(retries + 1);
+    }
+  }
 }

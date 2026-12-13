@@ -59,18 +59,24 @@ export async function writeLCD(radio, pack, report) {
   if (dirty[0] === 0) dirty.push(dirty.shift());
   const pending = pack.slice(0, 16);
   pending.fill(255, 12);
+  const resuming = bytesEqual(header, pending) || finishedTail;
   async function writePending() {
     await radio.writeResource(resourceBase, pending);
     if (!bytesEqual(await radio.readPhysical(resourceBase, 16), pending))
       throw Error('字库更新标记读回不一致');
   }
-  await writePending();
+  if (!bytesEqual(header, pending)) await writePending();
   for (const [index, off] of dirty.entries()) {
-    await radio.writeResource(resourceBase + off);
-    if (off === 0) await writePending();
     const end = Math.min(pack.length, off + sector);
-    for (let pos = off === 0 ? 16 : off; pos < end; pos += 128) {
+    const start = off === 0 ? 16 : off;
+    const canContinue = resuming && current.subarray(start, end).every((byte, i) => (byte & pack[start + i]) === pack[start + i]);
+    if (!canContinue) {
+      await radio.writeResource(resourceBase + off);
+      if (off === 0) await writePending();
+    }
+    for (let pos = start; pos < end; pos += 128) {
       const part = pack.subarray(pos, Math.min(pos + 128, end));
+      if (canContinue && bytesEqual(current.subarray(pos, pos + part.length), part)) continue;
       await radio.writeResource(resourceBase + pos, part);
       if (!bytesEqual(await radio.readPhysical(resourceBase + pos, part.length), part))
         throw Error('字库块读回不一致');
