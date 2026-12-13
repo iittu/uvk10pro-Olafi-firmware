@@ -133,9 +133,9 @@ $('boot-check').onclick = () => task(async () => {
 function installResources(mode) {
   const upgrade = mode === 'radio';
   const withFont = !upgrade && mode !== 'apps';
-  const title = {radio: '更新短波与 APRS 导航', font: '检查并更新字库', apps: '安装所选 App', both: '安装字库与 App'}[mode];
+  const title = {radio: '更新 APRS 与导航', font: '检查并更新字库', apps: '安装所选 App', both: '安装字库与 App'}[mode];
   return task(async () => {
-    const ids = upgrade ? ['siradio', 'aprsrx', 'geonav'] : mode === 'font' ? [] : [...selected];
+    const ids = upgrade ? ['aprstx', 'aprsedit', 'aprsrx', 'geonav'] : mode === 'font' ? [] : [...selected];
     const local = upgrade || mode === 'font' ? [] : [...requested];
     const count = ids.length + local.length;
     if (count > 45) throw Error('应用数量超过 45 个通用槽');
@@ -147,7 +147,7 @@ function installResources(mode) {
     }
     const {build, version} = await matchDevice(port);
     if (upgrade && build.version !== manifest.version)
-      throw Error('手台当前为 ' + build.version + '，请先升级主固件到 ' + manifest.version + ' 再更新这三个 App');
+      throw Error('手台当前为 ' + build.version + '，请先升级主固件到 ' + manifest.version + ' 再更新这四个 App');
     report('正在下载并校验 ' + build.version + ' 的安装文件');
     const lcd = withFont ? await releaseFile(build, build.lcd) : null;
     const apps = await Promise.all(ids.map(id => loadApp(build, id)));
