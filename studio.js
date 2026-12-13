@@ -131,11 +131,12 @@ $('boot-check').onclick = () => task(async () => {
 }, '读取开机版本');
 
 function installResources(mode) {
-  const withFont = mode !== 'apps';
-  const title = {font: '检查并更新字库', apps: '安装所选 App', both: '安装字库与 App'}[mode];
+  const upgrade = mode === 'radio';
+  const withFont = !upgrade && mode !== 'apps';
+  const title = {radio: '更新短波与 APRS 导航', font: '检查并更新字库', apps: '安装所选 App', both: '安装字库与 App'}[mode];
   return task(async () => {
-    const ids = mode === 'font' ? [] : [...selected];
-    const local = mode === 'font' ? [] : [...requested];
+    const ids = upgrade ? ['siradio', 'aprsrx', 'geonav'] : mode === 'font' ? [] : [...selected];
+    const local = upgrade || mode === 'font' ? [] : [...requested];
     const count = ids.length + local.length;
     if (count > 45) throw Error('应用数量超过 45 个通用槽');
     if (!withFont && !count) throw Error('请先勾选 App 或添加本地 App 文件');
@@ -145,6 +146,8 @@ function installResources(mode) {
       return;
     }
     const {build, version} = await matchDevice(port);
+    if (upgrade && build.version !== manifest.version)
+      throw Error('手台当前为 ' + build.version + '，请先升级主固件到 ' + manifest.version + ' 再更新这三个 App');
     report('正在下载并校验 ' + build.version + ' 的安装文件');
     const lcd = withFont ? await releaseFile(build, build.lcd) : null;
     const apps = await Promise.all(ids.map(id => loadApp(build, id)));
@@ -166,6 +169,7 @@ function installResources(mode) {
   }, title);
 }
 $('font-only').onclick = () => installResources('font');
+$('radio-upgrade').onclick = () => installResources('radio');
 $('apps-only').onclick = () => installResources('apps');
 $('install').onclick = () => installResources('both');
 $('local-apps').onchange = async event => {
@@ -333,6 +337,7 @@ try {
   const raw = await current.arrayBuffer();
   const version = JSON.parse(new TextDecoder().decode(raw)).version;
   const recovery = new URL(location.href).searchParams.get('recovery') === '025';
+  $('radio-upgrade').hidden = recovery;
   manifest = recovery ? await loadRelease(releases['v0.2.5-dev'], 'v0.2.5-dev')
                       : await loadRelease(await sha(raw), version);
   $('download-bundle').href = new URL(manifest.bundle || 'Olafi-K10-Pro-test.zip', manifest.base);
