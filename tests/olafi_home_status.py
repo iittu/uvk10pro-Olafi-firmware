@@ -38,6 +38,9 @@ def check(build):
         "CAT_APPS", "CAT_K10",
     ])
     for v, freq in enumerate([14550000, 43880000]):
+        chan_name = "应急中继" if v else "中国无线电"
+        r.nor[0x8000+v*2:0x8002+v*2] = bytes(2)
+        r.nor[0x4000+v*16:0x4010+v*16] = chan_name.encode("gb2312").ljust(16, bytes(1))
         r.call("RADIO_InitInfo", ee + vfo + v*size, v, freq)
         cpu.mem_write(ee + channel + v*2, struct.pack("<H", v))
     cpu.mem_write(ee + dw, bytes([1]))
@@ -71,8 +74,12 @@ def check(build):
             # The small frequency under the name starts on bit 0. Its top
             # contour belongs to the last blank row of the preceding page.
             ymin = -1 if first == 2 else 0
+            radius = 1 if first == 2 else 2
+            if first == 0:
+                assert min(y for x, y in silhouette) >= 1
+                assert max(y for x, y in silhouette) < height-1
             outline = {(x+dx, y+dy) for x,y in silhouette
-                       for dx,dy in ((0,0),(-1,0),(1,0),(0,-1),(0,1))
+                       for dy in range(-1, 2) for dx in range(-radius+abs(dy), radius-abs(dy)+1)
                        if 0 <= x+dx < 128 and ymin <= y+dy < height}
             if first == 2:
                 assert any(y == -1 for x, y in outline)
@@ -127,7 +134,6 @@ def check(build):
                 else: expected = bytes([0x7f,0x41,0x41,0x7f])
                 assert frame[start:start+4] == expected, (dbm, i)
                 assert not frame[start+4]
-            if v == 1 and dbm == -73: png(figures/"olafi-receive.png", frame)
 
     # Full redraws interleave with 150 ms voice samples. The line must never
     # revert to idle or disappear between equal samples, including side-B PTT.
@@ -178,8 +184,6 @@ def check(build):
                 for i in range(9):
                     assert line[24+5*i:29+5*i] == (bytes([0x3e])*4 + bytes(1) if i < bars else bytes(5))
                 assert bool(any(line[72:])) == bool(mic)
-                if v == 1 and setting == 7 and mic:
-                    png(figures/"olafi-transmit.png", r.frame())
         cpu.mem_write(addr+power_offset, bytes([1]))
     r.set_byte("gSetting_set_pwr", 1)
 
@@ -190,9 +194,6 @@ def check(build):
     # Channel-number and name-only views have no numeric RX frequency. Check
     # that their RX icon works and the name, number and metadata stay legible.
     for v in (0, 1):
-        chan_name = "应急中继" if v else "中国无线电"
-        r.nor[0x8000+v*2:0x8002+v*2] = bytes(2)
-        r.nor[0x4000+v*16:0x4010+v*16] = chan_name.encode("gb2312").ljust(16, bytes(1))
         cpu.mem_write(ee+rx, bytes([v]))
         cpu.mem_write(r.sym["gRxVfo"], struct.pack("<I", ee+vfo+v*size))
         for mode, tuning, pages in (
@@ -200,7 +201,7 @@ def check(build):
             (name, 14550000, ()),
             (channel_only, 14550000, ()), (freq, 2950000, (0,1)),
             (freq, 16795234, (0,1)), (freq, 11111111, (0,1)),
-            (freq, 120050000, (0,)),
+            (freq, 120050000, (0,1)),
         ):
             r.call("RADIO_InitInfo", ee+vfo+v*size, v, tuning)
             cpu.mem_write(ee+mode_offset, bytes([mode]))
@@ -211,39 +212,73 @@ def check(build):
             r.call("UI_DisplayMain")
             active_check(r.frame(), v, "olafi_RECV", baseline, pages)
 
-    # A split memory displays its numeric uplink during PTT, even when its
-    # resting view shows a channel name and a different downlink frequency.
-    tx_frequency, = layout(build, ["offsetof(VFO_Info_t, freq_config_TX.Frequency)"])
+    # Use a known idle rendering of the uplink as the pixel reference. Exercise
+    # both pointers, including reverse, and keep the other row byte-identical.
+    tx_frequency, rx_frequency, p_rx, p_tx, rev = layout(build, [
+        "offsetof(VFO_Info_t, freq_config_TX.Frequency)", "offsetof(VFO_Info_t, freq_config_RX.Frequency)",
+        "offsetof(VFO_Info_t, pRX)", "offsetof(VFO_Info_t, pTX)", "offsetof(VFO_Info_t, FrequencyReverse)"])
+    def draw(function):
+        r.set_byte("gCurrentFunction", function)
+        r.call("UI_DisplayMain")
+        return r.frame()
+
+    cpu.mem_write(ee+mode_offset, bytes([name_freq]))
+    for v in (0, 1):
+        r.call("RADIO_InitInfo", ee+vfo+v*size, v, 14550000)
     for v in (0, 1):
         addr = ee + vfo + v*size
-        r.call("RADIO_InitInfo", addr, v, 14500000)
-        r.set_byte("gCurrentFunction", 0)
-        cpu.mem_write(ee+mode_offset, bytes([freq]))
-        r.call("UI_DisplayMain")
-        uplink = r.frame()
-        r.call("RADIO_InitInfo", addr, v, 43500000)
-        cpu.mem_write(addr+tx_frequency, struct.pack("<I", 14500000))
-        cpu.mem_write(ee+mode_offset, bytes([name_freq]))
-        r.call("UI_DisplayMain")
-        expected = bytearray(r.frame())
         start = (1 + 4*v)*128
-        expected[start:start+384] = uplink[start:start+384]
-        # The numeric offset appears in the third row for the split VFO.
-        cpu.mem_write(ee+mode_offset, bytes([freq]))
-        r.call("UI_DisplayMain")
-        expected[start+256:start+384] = r.frame()[start+256:start+384]
-        cpu.mem_write(ee+mode_offset, bytes([name_freq]))
-        cpu.mem_write(r.sym["gCurrentVfo"], struct.pack("<I", addr))
-        r.set_byte("gCurrentFunction", 1)
-        r.call("UI_DisplayMain")
-        active_check(r.frame(), v, "olafi_SEND", expected, (0, 1))
+        for ptr in ("gRxVfo", "gCurrentVfo"):
+            cpu.mem_write(r.sym[ptr], struct.pack("<I", addr))
+        cpu.mem_write(ee+rx, bytes([v]))
+        cpu.mem_write(r.sym["gK10VfoRssi"]+v*2, struct.pack("<h", -73))
+        for down, up, reverse in ((14550000,14550000,False), (43500000,14500000,False),
+                                  (43880000,43820000,True), (43880000,43820000,False)):
+            r.call("RADIO_InitInfo", addr, v, up)
+            uplink = draw(0)
+            r.call("RADIO_InitInfo", addr, v, up if reverse else down)
+            cpu.mem_write(addr+tx_frequency, struct.pack("<I", down if reverse else up))
+            if reverse:
+                cpu.mem_write(addr+rev, bytes([1]))
+                cpu.mem_write(addr+p_rx, struct.pack("<I", addr+tx_frequency))
+                cpu.mem_write(addr+p_tx, struct.pack("<I", addr+rx_frequency))
+            resting = draw(0)
+            # Full-height Chinese glyphs, not the ASCII CH-xxxx fallback.
+            assert any(b & 0x0c for b in resting[start+160:start+256])
+            assert resting[start:start+256] == uplink[start:start+256]
+            assert (resting[start+256:start+384] == uplink[start+256:start+384]) == (down == up)
+            receiving = draw(3)
+            active_check(receiving, v, "olafi_RECV", resting, (2,))
+            sending = draw(1)
+            active_check(sending, v, "olafi_SEND", uplink, (2,))
+            r.call("UI_DisplayAudioBar")
+            assert r.frame()[start:start+384] == sending[start:start+384]
+            assert draw(0) == resting
+            if v and down == 43880000 and not reverse:
+                png(figures/"olafi-name-rx.png", receiving)
+                png(figures/"olafi-name-tx.png", sending)
+        r.call("RADIO_InitInfo", addr, v, 14550000)
+
+    # An unnamed memory keeps the fallback label. Name-only and channel-only
+    # retain their full-size transmit view.
+    r.nor[0x4010:0x4020] = bytes(16)
+    fallback = draw(0)
+    assert any(fallback[5*128+32:6*128])
+    active_check(draw(1), 1, "olafi_SEND", fallback, (2,))
+    cpu.mem_write(ee+mode_offset, bytes([freq]))
+    numeric = draw(0)
+    for mode in (name, channel_only):
+        cpu.mem_write(ee+mode_offset, bytes([mode]))
+        expected = bytearray(draw(0))
+        expected[5*128:] = numeric[5*128:]
+        active_check(draw(1), 1, "olafi_SEND", expected, (0, 1))
+    cpu.mem_write(ee+mode_offset, bytes([name_freq]))
 
     # Compare the actual tiny-font pixels, including the blank spacing and the
     # complete right edge, with both VFOs visible. Drive RX and TX separately.
-    rx_cfg, tx_cfg, typ, idx, p_rx, p_tx, rev, vfo_first = layout(build, [
+    rx_cfg, tx_cfg, typ, idx, vfo_first = layout(build, [
         "offsetof(VFO_Info_t, freq_config_RX)", "offsetof(VFO_Info_t, freq_config_TX)",
         "offsetof(FREQ_Config_t, CodeType)", "offsetof(FREQ_Config_t, Code)",
-        "offsetof(VFO_Info_t, pRX)", "offsetof(VFO_Info_t, pTX)", "offsetof(VFO_Info_t, FrequencyReverse)",
         "FREQ_CHANNEL_FIRST"])
     font = r.sym["gOlafiTiny"]
     def row_pixels(v, offset, mode, rx_tone="", tx_tone=""):
@@ -251,7 +286,7 @@ def check(build):
         for x, text, limit in ((0, offset, 44), (44, mode, 76), (76, rx_tone, 104), (104, tx_tone, 128)):
             assert x + 4*len(text) <= limit, (x, text)
             for c in text:
-                expected[x:x+3] = cpu.mem_read(font + (ord(c)-32)*3, 3)
+                expected[x:x+3] = bytes(b << 1 for b in cpu.mem_read(font + (ord(c)-32)*3, 3))
                 x += 4
         start = (3+v*4)*128
         assert r.frame()[start:start+128] == expected, (v, offset, mode, rx_tone, tx_tone)
@@ -263,6 +298,21 @@ def check(build):
         addr = ee+vfo+size*v
         r.call("RADIO_InitInfo", addr, vfo_first+2, tuning)
         cpu.mem_write(ee+channel+2*v, struct.pack("<H", vfo_first + 2))
+    cpu.mem_write(ee+vfo+size+power_offset, bytes([7]))
+    vfo_idle = draw(0)
+    for v in (0, 1):
+        cpu.mem_write(ee+rx, bytes([v]))
+        for ptr in ("gRxVfo", "gCurrentVfo"):
+            cpu.mem_write(r.sym[ptr], struct.pack("<I", ee+vfo+v*size))
+        receiving = draw(3)
+        sending = draw(1)
+        active_check(receiving, v, "olafi_RECV", vfo_idle, (0, 1))
+        active_check(sending, v, "olafi_SEND", vfo_idle, (0, 1))
+        if v:
+            r.call("UI_DisplayAudioBar")
+            png(figures/"olafi-receive.png", receiving)
+            png(figures/"olafi-transmit.png", r.frame())
+    r.set_byte("gCurrentFunction", 0)
     a, b = ee+vfo, ee+vfo+size
     cpu.mem_write(a+tx_cfg, struct.pack("<I", 15050000))
     tone(a+tx_cfg, 1, 12)

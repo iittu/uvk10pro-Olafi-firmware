@@ -5,30 +5,35 @@
 
 /* Outline the printed glyphs across LCD page boundaries. Fill each column
  * between its first and last ink pixel so counters in 0 and 8 stay legible. */
-static void olafi_highlight_frequency(unsigned page, bool tall, uint8_t *above)
+static void olafi_highlight_frequency(unsigned page, bool under_name)
 {
     uint8_t *upper = gFrameBuffer[page];
-    uint8_t *lower = tall ? gFrameBuffer[page + 1u] : NULL;
-    unsigned previous = 0, current = 0;
-    for (unsigned x = 31; x < LCD_WIDTH; ++x) {
-        unsigned next = 0;
-        if (x + 1u < LCD_WIDTH) {
-            unsigned ink = upper[x + 1u];
-            if (lower) ink |= (unsigned)lower[x + 1u] << 8;
-            if (ink) {
-                /* Walk from the lowest set bit to the highest. */
-                for (unsigned bit = ink & -ink; bit <= ink; bit <<= 1)
-                    next |= bit;
-            }
+    uint8_t *lower = under_name ? NULL : gFrameBuffer[page + 1u];
+    unsigned left2 = 0, left = 0, current = 0, right = 0;
+    /* Read two columns ahead so dilation never samples an inverted pixel. */
+    for (unsigned x = 30; x < LCD_WIDTH; ++x) {
+        unsigned right2 = 0;
+        if (x + 2u < LCD_WIDTH) {
+            unsigned ink = upper[x + 2u];
+            if (lower) ink |= (unsigned)lower[x + 2u] << 8;
+            for (unsigned bit = ink & -ink; bit && bit <= ink; bit <<= 1)
+                right2 |= bit;
         }
-        /* A one-dot border around the silhouette, including the decimal dot. */
-        unsigned mask = previous | current | next | (current << 1) | (current >> 1);
-        /* Only the name + frequency layout has a spare row above bit 0. */
-        if (above && (current & 1u)) above[x] |= 0x80u;
+        unsigned mask = left | current | right;
+        if (under_name) {
+            /* Preserve the fine one-dot contour across the name page. */
+            if (current & 1u) gFrameBuffer[page - 1u][x] |= 0x80u;
+            mask |= (current << 1) | (current >> 1);
+        } else {
+            /* Two dots on each side, one above and below, rounded ends. */
+            mask |= (mask << 1) | (mask >> 1) | left2 | right2;
+            lower[x] ^= (uint8_t)(mask >> 8);
+        }
         upper[x] ^= (uint8_t)mask;
-        if (lower) lower[x] ^= (uint8_t)(mask >> 8);
-        previous = current;
-        current = next;
+        left2 = left;
+        left = current;
+        current = right;
+        right = right2;
     }
 }
 
@@ -59,6 +64,7 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
     const VFO_Info_t *vfo = &gEeprom.VfoInfo[v];
     const uint16_t channel = gEeprom.ScreenChannel[v];
     const bool memory = IS_MR_CHANNEL(channel);
+    const bool name_freq = gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME_FREQ;
     const bool transmit = active && gCurrentFunction == FUNCTION_TRANSMIT;
     char text[25];
     memcpy(gFrameBuffer[line] + 1, selected ? olafi_VFO_Default : olafi_VFO_NotDefault,
@@ -92,7 +98,7 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
             UI_PrintStringSmallNormal(text, 32, 0, line);
         else
             UI_DisplayFrequency(text, 32, line, false);
-    } else if (memory && gEeprom.CHANNEL_DISPLAY_MODE != MDF_FREQUENCY && !transmit) {
+    } else if (memory && (name_freq || (!transmit && gEeprom.CHANNEL_DISPLAY_MODE != MDF_FREQUENCY))) {
         if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_CHANNEL)
             sprintf(text, "CH-%04u", channel + 1u);
         else {
@@ -100,10 +106,10 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
             if (!text[0]) sprintf(text, "CH-%04u", channel + 1u);
         }
         ZH_Draw(text, 32, 127, line * 8u, 7);
-        if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME_FREQ) {
+        if (name_freq) {
             olafi_format_mhz(text, f);
             UI_PrintStringSmallNormal(text, 32, 127, line + 2u);
-            if (active) olafi_highlight_frequency(line + 2u, false, gFrameBuffer[line + 1u]);
+            if (active) olafi_highlight_frequency(line + 2u, true);
             return;
         }
     } else {
@@ -113,14 +119,16 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
             text[7] = 0;
             UI_DisplayFrequency(text, 32, line, false);
         } else {
-            UI_PrintStringSmallNormal(text, 32, 0, line);
+            /* Leave room for the top edge on four-digit MHz values too. */
+            ZH_DrawSmall(text, 33, 0, line * 8u + 1u, FONT_SMALL_PITCH);
         }
-        if (active) olafi_highlight_frequency(line, f < _1GHz_in_KHz, NULL);
+        if (active) olafi_highlight_frequency(line, false);
     }
 
     const char *mod = gModulationStr[MIN((unsigned)vfo->Modulation, MODULATION_USB)];
     const uint32_t rx = vfo->pRX->Frequency, tx = vfo->pTX->Frequency;
-    const uint8_t y = (line + 2u) * 8u;
+    /* Keep a blank row between the frequency border and the tiny labels. */
+    const uint8_t y = (line + 2u) * 8u + 1u;
     // The offset has eleven tiny-font cells. Even a cross-band split at
     // 10 Hz precision fits before modulation, power and bandwidth at x=44.
     if (tx != rx) {
