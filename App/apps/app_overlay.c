@@ -483,7 +483,15 @@ static int8_t  app_nav_dir(uint8_t key)
 extern uint8_t _eflash_used;
 extern uint8_t _ebss;
 #endif
-static void    app_led(bool on)        { BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, on); }
+static void app_led(bool on)
+{
+#ifdef ENABLE_OLAFI
+    // Keep the ABI callable, but game effects must not impersonate RX.
+    (void)on;
+#else
+    BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, on);
+#endif
+}
 
 static void app_play_tone(uint16_t tone, uint16_t ms)
 {

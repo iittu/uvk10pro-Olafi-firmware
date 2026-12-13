@@ -391,6 +391,12 @@ void BK4819_ToggleGpioOut(BK4819_GPIO_PIN_t Pin, bool bSet)
         gBK4819_GpioOutState &= ~(0x40u >> Pin);
 
     BK4819_WriteRegister(BK4819_REG_33, gBK4819_GpioOutState);
+#ifdef ENABLE_OLAFI
+    // Voice, APRS and overlays all pass here. Observe the actual keyed
+    // state without changing any module power or radio register writes.
+    if (Pin == BK4819_GPIO1_PIN29_PA_ENABLE)
+        K10_RgbState(2u, bSet);
+#endif
 }
 
 #ifdef ENABLE_K10
@@ -407,18 +413,15 @@ static void k10_rgb_apply(void)
     const uint8_t color = gSetting_k10_rgb ? gSetting_k10_rgb : 7u;
     uint8_t rgb = (signal & 2u) ? 1u : lit ? ((signal & 1u) ? 2u : color) : 0u;
 #ifdef ENABLE_OLAFI
-    // RGB panel: gate the auxiliary output on actual radio activity.
-    // Mono panel: PA13 follows the timer and only the indicator uses RGB.
-    const bool mono = gSetting_k10_rgb == 7u;
-    const bool aux = mono ? lit : signal != 0;
-    if (mono && !signal) rgb = 0;
-#else
-    const bool aux = lit;
+    // PA13 drives the keypad, so even an active RX/TX indicator must not
+    // extend its timeout. Keep the single-output setting for legacy panels.
+    if (gSetting_k10_rgb == 7u)
+        rgb = (signal & 2u) ? 1u : signal ? 2u : 0u;
 #endif
     if (rgb & 1) LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_6);  else LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_6);
     if (rgb & 2) LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_15); else LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_15);
     if (rgb & 4) LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_5);  else LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_5);
-    if (aux) LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_13); else LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_13);
+    if (lit) LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_13); else LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_13);
 }
 
 void K10_RgbState(uint8_t bit, bool on)
@@ -471,7 +474,13 @@ void K10_AllGpioOff(void)
 
 bool BK4819_IsGpioOutSet(BK4819_GPIO_PIN_t Pin)
 {
-#ifdef ENABLE_K10
+#ifdef ENABLE_OLAFI
+    // The ordinary LCD colour may include red/green in standby.
+    if (Pin == BK4819_GPIO6_PIN2_GREEN || Pin == BK4819_GPIO5_PIN1_RED) {
+        const unsigned mask = Pin == BK4819_GPIO6_PIN2_GREEN ? 1u : 2u;
+        return !(k10_rgb_flags & K10_RGB_BROADCAST) && (k10_rgb_flags & mask);
+    }
+#elif defined(ENABLE_K10)
     if (Pin == BK4819_GPIO6_PIN2_GREEN)
         return LL_GPIO_IsOutputPinSet(GPIOA, LL_GPIO_PIN_15);
     if (Pin == BK4819_GPIO5_PIN1_RED)

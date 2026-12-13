@@ -1278,7 +1278,9 @@ static void CheckRadioInterrupts(void)
 
         if (interrupts.sqlLost) {
             g_SquelchLost = true;
+#ifndef ENABLE_OLAFI
             BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, true);
+#endif
             #ifdef ENABLE_FEAT_F4HWN_RX_TX_TIMER
                 gRxTimerCountdown_500ms = 7200;
             #endif
@@ -1286,7 +1288,9 @@ static void CheckRadioInterrupts(void)
 
         if (interrupts.sqlFound) {
             g_SquelchLost = false;
+#ifndef ENABLE_OLAFI
             BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, false);
+#endif
         }
 
 #if defined(ENABLE_AIRCOPY) || defined(ENABLE_FEAT_F4HWN_BEAM)
@@ -2393,7 +2397,9 @@ void APP_TimeSlice500ms(void)
 #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
         ScreenSaverExit();
 #endif
+#ifndef ENABLE_OLAFI
         BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, false);
+#endif
         gPowerSave_10ms = gEeprom.BATTERY_SAVE * 10;
         gWakeUp = false;
         gUpdateDisplay = true;
@@ -2448,11 +2454,13 @@ void APP_TimeSlice500ms(void)
         gSleepModeCountdown_500ms = gSetting_set_off * 120;
     }
 
+#ifndef ENABLE_OLAFI
     if (gWakeUp) {
         static uint8_t counter = 0;
         counter = (counter + 1) % 4;
         BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, (counter == 0));
     }
+#endif
 #endif
 
     if (gReducedService)

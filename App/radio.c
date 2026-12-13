@@ -822,7 +822,9 @@ void RADIO_SetupRegisters(bool switchToForeground)
         }
     }
 
+#ifndef ENABLE_OLAFI
     BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, false);
+#endif
 
     BK4819_SetupPowerAmplifier(0, 0);
 

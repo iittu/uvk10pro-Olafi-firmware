@@ -170,7 +170,7 @@ def check(path):
     for declared in (4, 24):
         reply, = receive(0x02bc, declared, hello)
         assert len(reply) == 56 and reply[:4] == struct.pack("<HH", 0x02bd, 52)
-        expected_version = b"Olafi v1.1.5" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
+        expected_version = b"Olafi v1.1.6" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
         assert reply[4:20].rstrip(b"\0") == expected_version
         assert reply[22:24] == bytes(2) and reply[40:56] == bytes(16)
     assert receive(0x02c5,12,body(64,64)+record+bytes(64)) == [struct.pack("<HHI",0x2c6,4,64)]
@@ -277,7 +277,7 @@ def check(path):
         r.cpu.mem_write(r.sym["gSetting_k10_rgb"], bytes([index]))
         r.call("K10_RgbState", 128, 1)
         observed = sum(int(state[pin]) << bit for bit,pin in enumerate(pins[:3]))
-        assert observed == (index or 7) and state[pins[3]] == (not olafi)
+        assert observed == (index or 7) and state[pins[3]]
     for flag, expected in [(1,2),(2,1)]:
         r.call("K10_RgbState", flag, 1)
         assert sum(int(state[p])<<i for i,p in enumerate(pins[:3])) == expected
@@ -291,12 +291,53 @@ def check(path):
                 r.call("K10_RgbState", 128, lit)
                 rgb = sum(int(state[p])<<i for i,p in enumerate(pins[:3]))
                 assert rgb == ((index or 7) if lit and index != 7 else 0)
-                assert state[pins[3]] == (lit and index == 7)
+                assert state[pins[3]] == lit
             r.call("K10_RgbState", 4, 0)
             assert state[pins[0]]
         r.call("K10_RgbState", 2, 0)
         r.call("K10_RgbState", 1, 0)
         assert state[pins[3]] and not any(state[p] for p in pins[:3])
+
+        # Replay the actual backlight switch, including off and always-on.
+        # Neither received nor transmitted traffic owns PA13.
+        (timeout,) = layout(path.parent, ["offsetof(__typeof__(gEeprom), BACKLIGHT_TIME)"])
+        r.cpu.mem_write(r.sym["gK5startup"], b"\0")
+        for index in range(8):
+            r.cpu.mem_write(r.sym["gSetting_k10_rgb"], bytes([index]))
+            for interval in (0, 1, 61):
+                r.cpu.mem_write(eeprom + timeout, bytes([interval]))
+                r.call("BACKLIGHT_TurnOn")
+                assert state[pins[3]] == bool(interval), (index, interval)
+                timer = r.cpu.mem_read(r.sym["gBacklightCountdown_500ms"], 2)
+                assert struct.unpack("<H", timer)[0] == (11 if interval == 1 else 0)
+                assert r.byte("k10_rgb_flags") & 3 == 0
+                for flag in (1, 2):
+                    r.call("K10_RgbState", flag, 1)
+                    assert state[pins[3]] == bool(interval)
+                    r.call("BACKLIGHT_TurnOff")
+                    assert not state[pins[3]]
+                    r.call("K10_RgbState", flag, 0)
+                    assert not any(state.values())
+                    r.call("BACKLIGHT_TurnOn")
+        r.call("BACKLIGHT_TurnOff")
+        print("K10 keypad: all panel settings, timed/off/always-on, RX/TX and broadcast passed")
+
+        # Use the separate indicator-only RGB path to observe activity
+        # without the idle LCD colour mixing in. Never touch real radio I/O.
+        r.hook("BK4819_WriteRegister", lambda *_: None)
+        r.call("app_led", 1)
+        assert r.byte("k10_rgb_flags") & 3 == 0
+        assert not any(state.values())
+        r.call("K10_RgbState", 1, 1)
+        assert [state[p] for p in pins] == [False, True, False, False]
+        r.call("K10_RgbState", 1, 0)
+        r.call("BK4819_ToggleGpioOut", 1, 1)
+        assert [state[p] for p in pins] == [True, False, False, False]
+        r.call("K10_RgbState", 4, 1)
+        assert not any(state.values())
+        r.call("BK4819_ToggleGpioOut", 1, 0)
+        r.call("K10_RgbState", 4, 0)
+        assert not any(state.values())
 
         # A complete low window followed by 8.14 V skips display level 2.
         r.cpu.mem_write(r.sym["gBatteryCalibration"], struct.pack("<6H", 1500, 1725, 1825, 1900, 2000, 2300))

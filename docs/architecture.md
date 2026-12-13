@@ -22,7 +22,7 @@
 |---|---|---|
 | MCU、时钟、电源 | PY32F071 系列，社区 SWD 样本为 PY32F071C1BT6。f0c 配置 16 MHz HSE ×3；PB7 检测电源开关，高为开。软关机须处理 STOP、重新上电与 DFU | Core/CMakeLists.txt、App/board.c、社区 BL 样本 |
 | 外置 NOR | SPI2，PA0 SCK、PA1 MOSI、PA2 MISO、PA3 CS#；256 B 编程页、4 KiB 擦除扇区。f0c 软件管理 2 MiB，另有板主确认 25Q32 密度 4 MiB | guanzi008 pinmap.md、f0c py25q16 驱动 |
-| LCD、照明 | SPI1 PA5 SCK、PA7 MOSI、PB2 CS、PF2 D/C，ST7565 类显示驱动；RGB 分别 PB6、PA15、PB5，PA13 为独立灯光输出。Olafi v1.0.0 在「背光色」提供单色映射，面板接线需实机确认。K1 上 PA6 的 LCD 用法不能照搬 | 两个板级实现；原厂应用回放 |
+| LCD、照明 | SPI1 PA5 SCK、PA7 MOSI、PB2 CS、PF2 D/C，ST7565 类显示驱动；RGB 分别 PB6、PA15、PB5，PA13 为键盘灯，跟随背光计时。固件复用 RGB 输出显示收发状态，顶灯接线需实机确认。K1 上 PA6 的 LCD 用法不能照搬 | 两个板级实现；原厂应用回放 |
 | 键与音频 | PF8/PB4/PB3/PA14 逐线驱动，PB15/PB14/PB13/PB12/PA8 采样；PC13 独立 PTT，PA6 扬声器功放。PA13/PA14 与 SWD 脚复用 | board.c、keyboard.c；Kern |
 | 射频 | BK4829，PF5 时钟、PF6 双向数据、PF9 片选。BK GPIO 控制射频通路；PB1/ADC_IN9 为分组音频采样，PB0/IN8 为电池测量 | guanzi008 pinmap.md、f0c 板驱动；天线与功率需仪表实测 |
 | 广播与短波 | PB8 SCL、PB9 SDA 软件 I²C；代码有 BK1080 与 Si4732 两路径，后者地址 0x11、SSB 依赖外置补丁。两芯片是否同机装配、天线接口与切换按板型验收 | f0c si4732.c / bk1080.c、社区硬件记录 |

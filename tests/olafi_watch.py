@@ -137,6 +137,9 @@ def burst(build, elf):
         assert levels[1 - v] == -200 and -100 < levels[v] < -50, levels
         assert samples == [0x67] and not r.byte("gRxIdleMode")
         assert any(r.cpu.mem_read(r.sym["gFrameBuffer"] + 384 + 62, 65))
+        assert r.byte("k10_rgb_flags") & 3 == 1
+        r.call("FUNCTION_Select", 0)
+        assert r.byte("k10_rgb_flags") & 3 == 0
         print("first RX frame", v, levels)
 
 

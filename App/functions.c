@@ -169,8 +169,9 @@ void FUNCTION_Transmit()
 
     RADIO_SetTxParameters();
 
-    // turn the RED LED on
+#ifndef ENABLE_OLAFI
     BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, true);
+#endif
 
     DTMF_Reply();
 
@@ -237,6 +238,11 @@ void FUNCTION_Select(FUNCTION_Type_t Function)
 #endif
 
     gCurrentFunction = Function;
+#ifdef ENABLE_OLAFI
+    // A squelch edge alone may still be rejected by tone filtering.
+    if (PreviousFunction == FUNCTION_RECEIVE || Function == FUNCTION_RECEIVE)
+        K10_RgbState(1u, Function == FUNCTION_RECEIVE);
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
     if (nextIsActive && !nextIsTx && (!previousWasActive || previousWasTx))
