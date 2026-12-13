@@ -40,6 +40,12 @@ class Link {
     for(;;){const [b]=await this.take(1,until);if(prev===171&&b===205)break;prev=b;}
     const n=u16(await this.take(2,until),0);check(n>=4&&n<=512,'帧长度异常');
     const data=(await this.take(n+2,until)).slice();
+    // A delayed plain hello can follow the switch to the XOR protocol.
+    // Decode only the two known version responses across that boundary.
+    if(dialect!=='dfu' && n===40){
+      if(u16(data,0)===0x02bd)dialect='plain';
+      if(u16(data,0)===(0x0515^u16(key,0)))dialect='runtime';
+    }
     if(dialect!=='plain')data.forEach((b,i)=>data[i]=b^key[i%16]);
     check(equal(await this.take(2,until),[220,186])&&data[n]===255&&data[n+1]===255,'串口帧校验异常');
     const size=u16(data,2);check(size+4<=n&&size+5>=n,'应答长度异常');
@@ -47,8 +53,26 @@ class Link {
   }
   async send(cmd,data,dialect){await this.writer.write(packet(cmd,data,dialect));}
   async ask(cmd,data,dialect='runtime'){
+    const hello=cmd===0x02bc && dialect==='plain';
     await this.send(cmd,data,dialect);
-    const [rc,body]=await this.frame(dialect,Date.now()+6000);check(rc===cmd+1,'应答命令不匹配');return body;
+    // Keep one reader and one deadline. Only repeat the same read-only
+    // session greeting, never retry a flash command or abandon a pending read.
+    const until=Date.now()+6000;
+    let retry;
+    if(hello)retry=setTimeout(()=>this.send(cmd,data,dialect).catch(()=>{}),1800);
+    try{
+      for(let skipped=0;skipped<=8;skipped++){
+        const [rc,body]=await this.frame(dialect,until);
+        if(rc===cmd+1)return body;
+        if(body.length===36 && (rc===0x02bd || (hello && rc===0x0515)))continue;
+        throw Error('应答命令不匹配');
+      }
+      throw Error('串口握手应答过多，请重新连接');
+    }catch(error){
+      if(hello && error.message==='串口应答超时')
+        throw Error('串口握手超时，请退出 App 回到主页，确认手台已正常开机后重试');
+      throw error;
+    }finally{clearTimeout(retry);}
   }
   async close(){try{await this.reader.cancel();}finally{this.reader.releaseLock();this.writer.releaseLock();await this.port.close();}}
 }
@@ -261,7 +285,8 @@ export async function withOlafi(port, work) {
       const reply = await link.ask(0x02e2, bytes(uint(addr), word(chunk.length), word(0), uint(ts), chunk), 'plain');
       check(reply.length === 4 && u32(reply, 0) === addr, '资源写入未获设备确认');
     }
-    await link.ask(0x0514, uint(ts));
+    const runtime = await link.ask(0x0514, uint(ts));
+    check(runtime.length === 36 && text(runtime.slice(0,16)) === text(hello.slice(0,16)), 'App 协议版本不匹配');
     async function logicalRead(addr, size) {
       const reply = await link.ask(0x051b, bytes(word(addr), [size, 0], uint(ts)));
       check(u16(reply, 0) === addr && reply[2] === size && reply.length === size + 4, '配置读回应答不匹配');
