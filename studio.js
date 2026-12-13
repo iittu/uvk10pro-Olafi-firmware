@@ -123,7 +123,7 @@ $('flash-button').onclick = () => task(async () => {
   report('等待引导程序握手');
   await flash(port, image, report);
   report(manifest.version + ' 主固件各页写入已确认。松开 PTT，正常开机。' +
-    ($('sw-upgrade').hidden ? '' : '回到主页后点「更新短波广播」安装 SW Radio 3.2。'), 1);
+    ($('sw-upgrade').hidden ? '' : '从 v1.1.5 升级无需重刷字库和 App。'), 1);
 }, '刷写主固件');
 
 $('boot-check').onclick = () => task(async () => {
