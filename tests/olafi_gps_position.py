@@ -151,7 +151,7 @@ def check(build):
     assert not probe
     gps_keys = iter([19, 12, 19, 13, 19])
     r.call("K10_GPS_Page")
-    assert probe == [1]
+    assert not probe  # Neither GPS page should access the shortwave chip.
     png(screens / "olafi-gps-details.png", r.frame())
     panel(3, 19, 14, 13, 19)   # import into draft, EXIT discards it
     assert len(r.writes) == 1 and r.nor[address + 9:address + 28] == loc

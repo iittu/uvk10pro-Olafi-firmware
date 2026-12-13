@@ -31,7 +31,7 @@ typedef struct __attribute__((packed)) {   /* saved: within the 16-byte local co
 
 struct globals {
     struct app_si_receiver rx;
-    uint8_t inLen;
+    uint8_t inLen, lastError;
     bool     running, entry;
     bool meter, candidate;
     int8_t scan;
@@ -94,11 +94,16 @@ static void stepText(char *o, uint32_t s)
 
 /* losehu app/si.c, SI4732_Display. The K10 LCD API numbers its seven
  * content pages separately from the top status page. */
+static const char errors[][9] = {"Si4732", "POWER", "PATCH", "GET REV", "TUNE", "SETUP"};
+
 static void drawStatus(void)
 {
     A->status_clear();
     A->draw_battery();
     A->print_tiny(g.scan > 0 ? "SCAN >" : g.scan < 0 ? "SCAN <" : "Si4732",2,1,true,true);
+    if (g.scan) A->print_tiny("* STOP",36,1,true,true);
+    else if (g.lastError) A->print_tiny(errors[g.lastError],36,1,true,true);
+    else if (g.rx.ok && !g.entry) A->print_tiny("* SCAN",36,1,true,true);
     A->blit_status();
 }
 
@@ -111,14 +116,20 @@ static void centered(const char *s, uint8_t y)
 static void drawFreq(void)
 {
     clearLine(2); clearLine(3);
-    unsigned khz=g.c.hz[g.c.mode]/1000u;
+    const unsigned hz=g.c.hz[g.c.mode], khz=hz/1000u;
     char b[10], *o=putu(b,khz/1000);
-    *o++='.'; *o++='0'+khz/100%10; *o++='0'+khz/10%10; *o++='0'+khz%10; *o=0;
-    A->display_freq(b,64-((o-b-1)*13+3)/2,2,false);
-    A->print_tiny(kMode[g.c.mode],115,20,false,true);
+    *o++='.'; *o++='0'+khz/100%10; *o++='0'+khz/10%10; *o++='0'+khz%10;
+    if (isSsb()) {
+        // A 10 Hz scan step must move a visible digit on every tune.
+        *o++='0'+hz/100%10;
+        *o++='0'+hz/10%10;
+    }
+    *o=0;
+    A->display_freq(b,(isSsb()?50:64)-((o-b-1)*13+3)/2,2,false);
+    A->print_tiny(kMode[g.c.mode],115,18,false,true);
     if (isSsb()) {
         *A->append_i32(b,g.rx.bfo)=0;
-        A->print_tiny(b,100,30,false,true);
+        A->print_tiny(b,100,26,false,true);
     }
     // The enclosing draw() flushes the finished frame once.
 }
@@ -141,7 +152,6 @@ static void draw(void)
     A->display_clear(); drawStatus();
     if (!g.rx.ok || g.entry) {
         if (!g.rx.ok) {
-            static const char errors[][9] = {"Si4732", "POWER", "PATCH", "GET REV", "TUNE", "SETUP"};
             A->print_normal(errors[g.rx.error <= SI_SETUP ? g.rx.error : 0],0,127,1);
             A->print_normal(LCD_STR("MENU: Retry","MENU 重试"),0,127,4);
         }
@@ -198,13 +208,21 @@ static void mode(uint8_t next)
     if (old>=M_LSB && next>=M_LSB && g.rx.ok) {
         g.c.hz[next]=g.c.hz[old]; tune();
     } else powerUp();
+    // Do not strand the listener on a failed sideband switch. Keep the
+    // failing stage in the status bar until the next key.
+    if (!g.rx.ok && next >= M_LSB) {
+        if (g.rx.error <= SI_SETUP) g.lastError = g.rx.error;
+        g.c.mode = M_AM;
+        powerUp();
+    }
 }
 
 static void onKey(uint8_t k)
 {
+    g.lastError = 0;
     if (!g.rx.ok) {
         if (k == APP_KEY_MENU) powerUp();
-        if (k == APP_KEY_0) mode(g.c.mode == M_USB ? M_AM : g.c.mode + 1u);
+        if (k == APP_KEY_0) mode(isSsb() ? M_AM : M_LSB);
         if (k == APP_KEY_EXIT) g.running = false;
         return;
     }
@@ -221,6 +239,13 @@ static void onKey(uint8_t k)
         return;
     }
     if (g.scan) {
+        if (k == APP_KEY_UP || k == APP_KEY_DOWN) {
+            g.scan = A->nav_dir(k);
+            g.candidate = false;
+            stepTune(g.scan);
+            return;
+        }
+        if (k == APP_KEY_3 || k == APP_KEY_9) return;
         g.scan = 0;
         if (k == APP_KEY_STAR || k == APP_KEY_EXIT) return;
     }
@@ -238,8 +263,8 @@ static void onKey(uint8_t k)
         if (k==APP_KEY_8 && g.rx.att) --g.rx.att;
         control(SI_RX_ATT); break;
     }
-    case APP_KEY_STAR: case APP_KEY_3: case APP_KEY_9:
-        g.scan = k == APP_KEY_9 ? -1 : 1;
+    case APP_KEY_STAR:
+        g.scan = 1;
         g.candidate = false;
         g.rx.bfo = 0;
         stepTune(g.scan);

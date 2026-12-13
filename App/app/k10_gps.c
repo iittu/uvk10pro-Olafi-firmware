@@ -16,7 +16,6 @@
 #include "driver/st7565.h"
 #include "driver/system.h"
 #include "driver/uart.h"
-#include "driver/si4732.h"
 #include "external/printf/printf.h"
 #include "misc.h"
 #include "settings.h"
@@ -46,7 +45,6 @@ static uint32_t firstFixTicks;
 static bool firstFixSeen, configurePending;
 static bool reportedFix;
 static bool pagePower;
-static bool       gSi;   /* Si4732 fitted (detected when the page opens) */
 static char       gLine[96];
 static uint8_t    gLineLen;
 
@@ -186,7 +184,7 @@ static void draw(void)
         ZH_Draw(LCD_STR("GPS details", "定位详情"), 0, 127, 0, 6);
         sprintf(s, "UTC %s %s", gGps.time[0] ? gGps.time : "--:--:--", gGps.date);
         ZH_DrawSmall(s, 1, 0, 13, 6);
-        sprintf(s, "NMEA %u  SI4732 %c", (unsigned)gGps.sentences, gSi ? '+' : '-');
+        sprintf(s, "NMEA %u", (unsigned)gGps.sentences);
         ZH_DrawSmall(s, 1, 0, 22, 6);
         sprintf(s, firstFixSeen ? LCD_STR("First fix %us", "首次定位 %u秒") :
                                  LCD_STR("Searching %us", "搜星 %u秒"),
@@ -216,7 +214,7 @@ static void draw(void)
     UI_PrintStringSmallNormal(s, 0, 0, 3);
     sprintf(s, LCD_STR("ALT %sm SAT %s", "海拔 %sm 星数 %s"), gGps.alt[0] ? gGps.alt : "-", gGps.sats[0] ? gGps.sats : "-");
     UI_PrintStringSmallNormal(s, 0, 0, 4);
-    sprintf(s, "NMEA %u  SI4732 %s", (unsigned)gGps.sentences, gSi ? LCD_STR("YES", "有") : LCD_STR("NO", "无"));
+    sprintf(s, "NMEA %u", (unsigned)gGps.sentences);
     UI_PrintStringSmallNormal(s, 0, 0, 5);
     UI_PrintStringSmallNormal(gSetting_k10_gps ? LCD_STR("* GPS OFF  EXIT", "* 关闭定位 EXIT") : LCD_STR("* GPS ON   EXIT", "* 开启定位 EXIT"), 0, 0, 6);
 
@@ -407,9 +405,6 @@ void K10_GPS_Page(void)
     details_page = false;
 #endif
     K10_GPS_PagePower(true);
-#ifndef ENABLE_K10_ZH
-    gSi = SI4732_Detect();
-#endif
     draw();
 
     for (;;) {
@@ -426,7 +421,6 @@ void K10_GPS_Page(void)
 #ifdef ENABLE_K10_ZH
                 if (last == KEY_UP || last == KEY_DOWN) {
                     details_page = !details_page;
-                    if (details_page) gSi = SI4732_Detect();
                     draw();
                 }
 #endif

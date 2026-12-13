@@ -239,14 +239,40 @@ def check(build, catalogue):
     assert am_tunes() == [9650,9650,9655,9660], am_tunes()
     png(build/"screens"/"olafi-sw.png",screen.frame())
     commands.clear()
-    keys.extend(taps([5,1,5,0,10,9,13,3,14,13])+[19])
+    # Start only with star, reverse with the navigation keys and wrap.
+    keys.extend(taps([5,1,5,0,10,14,12,12,11,14,13])+[19])
     run("siradio")
-    assert am_tunes()==[9650,150,30000,150], am_tunes()
+    assert am_tunes()==[9650,150,155,150,30000,150], am_tunes()
     assert "SCAN <" in labels
     commands.clear()
     keys.extend(taps([0,15,15,13])+[19])
     run("siradio")
     assert [cmd[1] for cmd in commands if cmd[0]==0x40] == [1,0x40,0x80,0x40]
+    # 3/9 no longer initiate a seek, and star stops on the current
+    # station without a further retune after the sample timeout.
+    commands.clear()
+    labels.clear()
+    keys.extend(taps([3,9,14,14])+[19]*15+[13,19])
+    run("siradio")
+    assert am_tunes() == [9650,9655], am_tunes()
+    assert labels.count("* STOP") == 1
+    # Verify actual strings passed to the frequency renderer at 10 Hz steps.
+    freq = []
+    entry = screen.sym["UI_DisplayFrequency"] & ~1
+    cpu.hook_add(UC_HOOK_CODE,lambda c,*_: freq.append(string(c.reg_read(REGS[0]))),
+                 begin=entry,end=entry)
+    keys.extend(taps([0,14])+[19]*11+taps([14,13])+[19])
+    run("siradio")
+    assert freq[:5] == ["9.650","7.10000","7.10001","7.10002","7.10003"], freq
+    # If the SSB patch is unavailable, restore AM and show the failing
+    # stage without forcing the user through another non-working sideband.
+    commands.clear()
+    labels.clear()
+    fault = "PATCH"
+    keys.extend(taps([0,13])+[19])
+    run("siradio")
+    assert am_tunes() == [9650,9650] and "PATCH" in labels, labels
+    assert [c[1] for c in commands if c[0]==1] == [0x11,0x31,0x11]
     # Persistent faults stop cleanly, never tune on failed identification.
     # A failed boot can be retried via MENU and does not consume EXIT.
     for fault in ("POWER","GET REV","PATCH","SETUP","TUNE","transient"):
