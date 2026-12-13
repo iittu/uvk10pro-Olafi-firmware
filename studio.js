@@ -123,7 +123,7 @@ $('flash-button').onclick = () => task(async () => {
   report('等待引导程序握手');
   await flash(port, image, report);
   report(manifest.version + ' 主固件各页写入已确认。松开 PTT，正常开机。' +
-    ($('sw-upgrade').hidden ? '' : '从 v1.1.5 升级无需重刷字库和 App。'), 1);
+    ($('sw-upgrade').hidden ? '' : '从 v1.1.5 或 v1.1.6 升级无需重刷字库和 App。'), 1);
 }, '刷写主固件');
 
 $('boot-check').onclick = () => task(async () => {
