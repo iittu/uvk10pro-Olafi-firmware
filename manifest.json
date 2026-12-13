@@ -1,12 +1,12 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v1.0.2",
+  "version": "v1.0.3",
   "bundle": "Olafi-K10-Pro.zip",
-  "commit": "c4e00c1fb9768e2cd6d5de79f7604f233badba9b",
+  "commit": "157445e6b9f884fff19387ee96d1ee35cf714651",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122576,
-    "sha256": "992e29e38cfdcfddf9ae31375c16ec77b316e9d1b4a3dc0b13fdc62dd5e3945e"
+    "bytes": 121808,
+    "sha256": "92314fd4cfb358039531a876672bf71cd38d89bc48afa40e6e783b685ffb4be4"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -132,15 +132,15 @@
     },
     {
       "name": "APRS RX",
-      "code": 4084,
+      "code": 4064,
       "assets": 3832,
       "api_min": 3,
-      "sha256": "20bc63d4e99e2f161f877af5b40025dcb8a3cbf2a5821c0fba1d854254f1f9fd",
+      "sha256": "e9f0ba3dce13c42de9c9dbc23783a8f3d964c3f972c8fbe908750f80d31dc023",
       "needsBeam": false,
       "id": "aprsrx",
-      "label": "APRS RX 1.4 · 收包与位置",
+      "label": "APRS RX 1.5 · 收包与位置",
       "file": "apps/aprsrx.app",
-      "bytes": 7980
+      "bytes": 7960
     },
     {
       "name": "APRS TX",
@@ -444,15 +444,15 @@
     },
     {
       "name": "GeoNav",
-      "code": 3312,
-      "assets": 835,
+      "code": 4044,
+      "assets": 1563,
       "api_min": 3,
-      "sha256": "fd115a4cb21a73571623c510e744dbe950bb97a3a8b01708201d85c0849e1148",
+      "sha256": "6f04cdddc448694910e64a09c0a14d0392fec215e977082696374857cb943e7a",
       "needsBeam": false,
       "id": "geonav",
-      "label": "GeoNav 0.4 · 方位与距离",
+      "label": "GeoNav 0.5 · 实时跟踪",
       "file": "apps/geonav.app",
-      "bytes": 4211
+      "bytes": 5671
     },
     {
       "name": "Handoff A",
