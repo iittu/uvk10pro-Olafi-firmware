@@ -652,9 +652,11 @@ static void CMD_051D(uint32_t Port, const uint8_t *pBuffer)
         {
             const uint16_t Offset = pCmd->Offset + (i * 8U);
 
+#ifndef ENABLE_OLAFI
             if (Offset >= 0x0F30 && Offset < 0x0F40)
                 if (!gIsLocked)
                     bReloadEeprom = true;
+#endif
 
             if ((Offset < 0x0E98 || Offset >= 0x0EA0) || !bIsInLockScreen || pCmd->bAllowPassword)
             {    

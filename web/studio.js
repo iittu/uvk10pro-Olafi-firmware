@@ -1,3 +1,4 @@
+import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=1';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=8';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
@@ -138,14 +139,18 @@ $('boot-check').onclick = () => task(async () => {
   report('正常模式已应答，手台运行 ' + version + '。', 1);
 }, '读取开机版本');
 
-async function backupResource(data, base, region) {
+async function backupResource(data, base, region, summary = '') {
   const range = '0x' + base.toString(16) + '–0x' + (base + data.length - 1).toString(16);
-  const name = 'Olafi-' + range + '-' + (await sha(data)).slice(0, 12) + '.bin';
+  const config = base === 0;
+  const name = config ? 'Olafi-config-' + Date.now() + '.json' : await resourceName(data);
   const panel = $('resource-conflict'), file = $('resource-file'), hint = $('resource-hint');
   const download = $('resource-save'), check = $('resource-check'), replace = $('resource-replace');
   const cancel = $('resource-cancel');
-  report(region + '有未识别的数据，安装已暂停。覆盖范围为 ' + range + '（' + data.length / 1024 + ' KiB）。');
-  hint.textContent = '请下载原数据，再选回该文件核验。备份只包含字库区，请妥善保管。Studio 暂不支持还原。';
+  file.accept = config ? '.json' : '.bin';
+  replace.textContent = summary ? '确认还原所选项' : '覆盖字库区并继续安装';
+  cancel.textContent = summary ? '取消还原' : '取消安装';
+  report(summary || region + '有未识别的数据，安装已暂停。覆盖范围为 ' + range + '（' + data.length / 1024 + ' KiB）。');
+  hint.textContent = '请下载当前' + (config ? '配置' : '字库区数据') + '，再选回该文件核验。请保留此文件以便回退。';
   panel.hidden = false;
   $('transfer-close').hidden = true;
   $('transfer-bar').hidden = true;
@@ -155,7 +160,7 @@ async function backupResource(data, base, region) {
   let backup;
   try {
     return await new Promise((resolve, reject) => {
-      cancel.onclick = () => reject(Error('已取消安装，未写入字库或 App'));
+      cancel.onclick = () => reject(Error('已取消，未写入数据'));
       download.onclick = () => {
         save(name, data);
         check.disabled = false;
@@ -170,7 +175,7 @@ async function backupResource(data, base, region) {
           if (selected.size !== data.length) throw Error();
           backup = new Uint8Array(await selected.arrayBuffer());
           if (!bytesEqual(data, backup)) throw Error();
-          hint.textContent = '备份逐字节核验通过。继续将覆盖上述区域，原数据可能无法再使用。';
+          hint.textContent = '备份逐字节核验通过。确认后将覆盖所选数据，请勿断电。';
           check.hidden = download.hidden = true;
           replace.hidden = false;
           cancel.disabled = false;
@@ -191,6 +196,98 @@ async function backupResource(data, base, region) {
     check.hidden = download.hidden = $('transfer-close').hidden = $('transfer-bar').hidden = false;
   }
 }
+
+async function resourceName(bytes) {
+  return 'Olafi-0x102000–0x' + (0x102000 + bytes.length - 1).toString(16) + '-' + (await sha(bytes)).slice(0,12) + '.bin';
+}
+
+let preview;
+const info = $('restore-info'), fieldList = $('restore-fields');
+function resetPreview(message) {
+  preview = null;
+  info.textContent = message;
+  fieldList.replaceChildren();
+  $('restore-actions').hidden = true;
+}
+function range() {
+  return [$('first-channel').valueAsNumber, $('last-channel').valueAsNumber];
+}
+function renderChanges() {
+  if (!preview) return;
+  const {source, current} = preview;
+  fieldList.replaceChildren();
+  $('restore-actions').hidden = true;
+  let changes;
+  try { changes = differences(source, current, ...range()); }
+  catch (error) { info.textContent = error.message; return; }
+  if (!changes.length) {
+    info.textContent = '所比对的数据一致，无需写入。';
+    return;
+  }
+  if (source.kind === 'cal') {
+    info.textContent = '原厂校准与文件有 ' + changes[0].hint + '。此区域只读，请核对设备与备份来源。';
+    return;
+  }
+  info.textContent = changes.length + ' 项有差异，请按需勾选。箭头左侧是机内值，右侧是备份值。';
+  for (const {field,index,hint} of changes) {
+    const label = document.createElement('label'), box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = index;
+    const value = document.createElement('small');
+    value.textContent = hint;
+    label.append(box,field[0],value);
+    fieldList.append(label);
+  }
+  $('restore-actions').hidden = false;
+}
+
+$('restore-file').onchange = () => resetPreview('文件已更换，请重新比对。');
+for (const id of ['first-channel','last-channel']) $(id).oninput = renderChanges;
+for (const kind of ['config','resource']) {
+  $(kind==='config'?'save-config':'save-region').onclick = () => task(async () => {
+    const port = await choose(65535);
+    const data = await withOlafi(port,async radio => {
+      const first = await snapshot(radio,kind,report);
+      if (!bytesEqual(first,await snapshot(radio,kind,report))) throw Error('两次读取不同，请重试');
+      return first;
+    });
+    if (kind==='config') save('Olafi-config-'+Date.now()+'.json',await encodeConfig(data));
+    else save(await resourceName(data),data);
+    report('已双读核验并请求下载，请保管好备份文件。',1);
+  },kind==='config'?'备份 Olafi 配置':'备份字库区');
+}
+
+$('restore-preview').onclick = () => task(async () => {
+  resetPreview('请先完成比对。');
+  const file = $('restore-file').files[0];
+  if (!file || file.size > 262144) throw Error('请先选择有效的备份文件');
+  const port = await choose(65535);
+  let source;
+  try { source = await parseBackup(file.name,new Uint8Array(await file.arrayBuffer())); }
+  catch (error) {
+    if (error instanceof SyntaxError) throw Error('无法解析备份，请选择 Studio 配置 JSON 或字库区 BIN');
+    throw error;
+  }
+  const current = await withOlafi(port,radio=>snapshot(radio,source.kind,report));
+  preview = {port,source,current};
+  renderChanges();
+  report(info.textContent,1);
+},'只读比对');
+
+$('restore-apply').onclick = () => task(async () => {
+  if (!preview) throw Error('请先比对');
+  const {port,source,current} = preview;
+  const selected = Array.from(fieldList.querySelectorAll('input:checked'),box=>Number(box.value));
+  if (!selected.length) throw Error('请勾选要还原的字段');
+  const [first,last] = range();
+  const config = source.kind==='config';
+  const channel = config && selected.some(i=>i<3) ? '（信道 '+first+'–'+last+'）' : '';
+  const summary = '将还原'+channel+'：'+selected.map(i=>source.fields[i][0]).join('、');
+  await backupResource(config ? await encodeConfig(current) : current,config?0:0x102000,'',summary);
+  resetPreview('请重新比对以查看最新状态。');
+  await withOlafi(port,radio=>restore(radio,source,current,selected,first,last,report));
+  report('已还原 '+selected.length+' 项并读回核验。请重新开机使配置生效。',1);
+},'分项还原');
 
 function installResources(mode) {
   const upgrade = mode === 'radio' || mode === 'shortwave';

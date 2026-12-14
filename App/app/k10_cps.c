@@ -178,11 +178,24 @@ static bool store(unsigned ch, const channel_t *c)
  * read back. A reset during import can resume without replacing native slots. */
 void K10_CPS_ImportStock(void)
 {
+#ifdef ENABLE_OLAFI
+    // The previous marker shared the low byte of the MDC ID.
+    enum { IMPORT_MARK = 0xa17f, STOCK_CHANNELS = 999 };
+#else
     enum { IMPORT_MARK = 0xa178, STOCK_CHANNELS = 999 };
+#endif
     const uint8_t done = 0x51;
     uint8_t marker, attrs[64], wire[RECORD];
     PY25Q16_ReadBuffer(IMPORT_MARK, &marker, 1);
     if (marker == done) return;
+#ifdef ENABLE_OLAFI
+    uint16_t old_id;
+    PY25Q16_ReadBuffer(0xa178, &old_id, sizeof(old_id));
+    if (old_id != UINT16_MAX) {
+        PY25Q16_WriteBuffer(IMPORT_MARK, &done, 1, false);
+        return;
+    }
+#endif
     static const uint8_t steps[] = {
         STEP_1kHz, STEP_1_25kHz, STEP_2_5kHz, STEP_2_5kHz, STEP_5kHz,
         STEP_6_25kHz, STEP_8_33kHz, STEP_9kHz, STEP_10kHz, STEP_12_5kHz,

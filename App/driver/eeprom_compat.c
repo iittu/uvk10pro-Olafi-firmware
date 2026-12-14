@@ -59,7 +59,7 @@ static const AddrMapping_t ADDR_MAPPINGS[] = {
                                                 // here so aircopy clones them with the VFOs)
 
 #ifdef ENABLE_OLAFI
-    _MK_MAPPING(0x00A000, 0x00A000, 0x00A180),  // includes Olafi MDC ID at 0xA178
+    _MK_MAPPING(0x00A000, 0x00A000, 0x00A1A8),  // MDC ID and the 36-byte APRS profile (8-byte aligned)
 #else
     _MK_MAPPING(0x00A000, 0x00A000, 0x00A178),
 #endif  // Settings * 16 Bytes (ex 0x004000)        0x00A000 -> 0x00A010
@@ -124,6 +124,10 @@ void EEPROM_WriteBuffer(uint16_t Address, const void *pBuffer, uint8_t Size)
         AddrTranslate(Address, Size, &PY_Addr, &PY_Size, &AppendFlag);
         if (PY_Addr < HOLE_ADDR)
         {
+#ifdef ENABLE_OLAFI
+            // An EEPROM mapping end is not a sector end. Keep adjacent records.
+            AppendFlag = false;
+#endif
             PY25Q16_WriteBuffer(PY_Addr, pBuffer, PY_Size, AppendFlag);
         }
         Address += PY_Size;
