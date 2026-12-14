@@ -807,6 +807,14 @@ static uint8_t log2_approx(unsigned int value) {
 }
 #endif
 
+#ifdef ENABLE_OLAFI
+static unsigned olafi_status_page(void)
+{
+    return isMainOnly() && !gScanRangeStart ? 6 : 3;
+}
+
+#endif
+
 #ifdef ENABLE_AUDIO_BAR
 
 static uint8_t micBars;
@@ -868,6 +876,7 @@ void UI_DisplayAudioBar(void)
         micBars = (micBars - bars > 1) ? (micBars - 1) : bars;
 
 #ifdef ENABLE_OLAFI
+        line = olafi_status_page();
         olafi_draw_mic_level(line);
         ST7565_BlitLine(line);
 #else

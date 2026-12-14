@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#201334">
   <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
   <title>Olafi Studio · UV-K10 Pro</title>
-  <link rel="stylesheet" href="./style.css?studio=2">
-  <script type="module" src="./studio.js?studio=17"></script>
+  <link rel="stylesheet" href="./style.css?studio=3">
+  <script type="module" src="./studio.js?studio=18"></script>
 </head>
 <body>
   <header>
@@ -41,6 +41,14 @@
       <h2 id="transfer-title"></h2>
       <div class="transfer-line"><p id="transfer-stage" role="status"></p><output id="transfer-percent" aria-hidden="true"></output></div>
       <progress id="transfer-bar" aria-labelledby="transfer-title" max="1"></progress>
+      <div id="resource-conflict" hidden>
+        <p id="resource-hint"></p>
+        <button type="button" id="resource-save">下载原数据</button>
+        <button type="button" id="resource-check">选择备份文件核验</button>
+        <input type="file" id="resource-file" accept=".bin" hidden>
+        <button type="button" id="resource-replace" hidden>覆盖字库区并继续安装</button>
+        <button type="button" id="resource-cancel">取消安装</button>
+      </div>
       <button type="button" id="transfer-close">关闭</button>
     </dialog>
     <div class="grid workflow" id="flash">

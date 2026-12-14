@@ -14,24 +14,31 @@ export function crc32(data) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-export async function writeLCD(radio, pack, report) {
+export async function writeLCD(radio, pack, report, resolveConflict) {
   const fields = view(pack);
   if (pack.length < 16 || pack.length > 33 * sector || textDecoder.decode(pack.slice(0, 4)) !== 'OLF1' ||
       fields.getUint32(12, true) !== 0x31594452 || fields.getUint32(8, true) !== pack.length - 16 ||
       fields.getUint32(4, true) !== crc32(pack.subarray(16))) throw Error('Olafi LCD 资源包无效');
 
   const header = await radio.readPhysical(resourceBase, 16);
-  const recognised = textDecoder.decode(header.subarray(0, 4)) === 'OLF1';
   const limit = 33 * sector;
-  const oldLength = recognised ? view(header).getUint32(8, true) + 16 : 0;
-  if (oldLength > limit) throw Error('原资源头长度无效');
+  const oldLength = view(header).getUint32(8, true) + 16;
+  const recognised = textDecoder.decode(header.subarray(0, 4)) === 'OLF1' &&
+    oldLength <= limit && [0xffffffff, 0x31594452].includes(view(header).getUint32(12, true));
   const allocated = Math.ceil(oldLength / sector) * sector;
-  const span = recognised ? Math.ceil(pack.length / sector) * sector : limit;
-  const current = new Uint8Array(span);
-  for (let off = 0; off < span; off += 128) {
-    if (off % sector === 0) report('读取并比对机内字库', 0.5 * off / span);
-    current.set(await radio.readPhysical(resourceBase + off, 128), off);
+  const span = Math.ceil(pack.length / sector) * sector;
+  async function snapshot(message) {
+    const result = new Uint8Array(span);
+    for (let off = 0; off < span; off += 128) {
+      if (off % sector === 0) report(message, 0.5 * off / span);
+      const block = await radio.readPhysical(resourceBase + off, 128);
+      if (block.length !== 128) throw Error('字库区读取不完整，已停止安装');
+      result.set(block, off);
+    }
+    return result;
   }
+  const current = await snapshot('读取并比对机内字库');
+  if (!bytesEqual(current.subarray(0, 16), header)) throw Error('资源头发生变化，请重新安装');
   if (bytesEqual(current.subarray(0, pack.length), pack)) {
     report('字库逐字节一致，已跳过写入', 1);
     return false;
@@ -43,10 +50,17 @@ export async function writeLCD(radio, pack, report) {
   const finishedTail = erased(current.subarray(0, sector)) &&
     bytesEqual(current.subarray(sector, pack.length), pack.subarray(sector)) &&
     erased(current.subarray(pack.length));
-  if (!recognised && !erased(current) && !finishedTail)
-    throw Error('资源区有其他固件的数据，请先保留现有片外数据再安装');
-  if (recognised && !erased(current.subarray(allocated)))
-    throw Error('扩展资源区有其他固件的数据');
+  const conflict = recognised ? !erased(current.subarray(allocated)) : !erased(current) && !finishedTail;
+  if (conflict) {
+    const region = recognised ? '扩展资源区' : '资源区';
+    if (!resolveConflict) throw Error(region + '有未识别的数据，请先备份');
+    const backup = await resolveConflict(current.slice(), resourceBase, region);
+    if (!(backup instanceof Uint8Array) || !bytesEqual(current, backup))
+      throw Error('备份文件与机内数据不符，未写入字库或 App');
+    // The file picker can stay open while the radio is changed or disconnected.
+    if (!bytesEqual(current, await snapshot('再次核对机内数据与备份')))
+      throw Error('资源区已变化，未写入。请重新连接并备份');
+  }
 
   const dirty = [];
   for (let off = 0; off < pack.length; off += sector) {

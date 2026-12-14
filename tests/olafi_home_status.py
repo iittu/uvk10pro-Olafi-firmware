@@ -96,7 +96,7 @@ def check(build):
     figures.mkdir(exist_ok=True)
     beacon_labels = []
     def capture(cpu, address, size, data):
-        if cpu.reg_read(REGS[2]) == 25:
+        if cpu.reg_read(REGS[2]) in (25, 49):
             beacon_labels.append(bytes(cpu.mem_read(cpu.reg_read(REGS[0]),22)).split(bytes(1))[0])
     addr = r.sym["GUI_DisplaySmallest"] & ~1
     watch = cpu.hook_add(UC_HOOK_CODE, capture, begin=addr, end=addr)
@@ -108,7 +108,7 @@ def check(build):
         beacon_labels.clear()
         r.call("UI_DisplayMain")
         r.call("UI_DisplayStatus")
-        assert beacon_labels == labels, beacon_labels
+        assert beacon_labels[-len(labels):] == labels, beacon_labels
         frame = r.frame()
         png(figures / (name + ".png"), frame)
         return frame[128:512], frame[640:]
@@ -125,16 +125,27 @@ def check(build):
     upper, lower = home("dual-after", [b"A-117", b"B-99", b"APRS A 438.80000"])
     assert upper[14:] == b[14:] and lower[14:] == a[14:] and a[14:] != b[14:]
     cpu.mem_write(ee + dw, bytes(1))
-    assert home("single", [b"A-117", b"APRS A 438.80000"]) == (upper, bytes(384))
-    # Fixed-side PTT shows only the actual transmitter, then returns to the selection.
+    labels = [b"-117 dBm", b"APRS A 438.80000"]
+    home("single", labels)
+    solo = r.frame()
+    dial = slice(384, 640)
+    assert all(any(solo[i:i+128]) for i in range(128, 1024, 128))
+    assert solo[dial] != upper[:256]
     cpu.mem_write(r.sym["gCurrentVfo"], struct.pack("<I", ee+vfo))
     r.set_byte("gCurrentFunction", 1)
     r.call("UI_DisplayMain")
-    assert not any(r.frame()[640:]) and r.frame()[160:256] != upper[32:128]
+    png(figures / "single-tx.png", r.frame())
+    assert r.frame()[dial] != solo[dial]
     r.set_byte("gCurrentFunction", 0)
-    assert home("single", [b"A-117", b"APRS A 438.80000"]) == (upper, bytes(384))
+    home("single", labels)
+    assert r.frame()[128:] == solo[128:]
     switch(0)
-    assert home("single-switched", [b"A-99", b"APRS 438.80000"]) == (a, bytes(384))
+    home("single-switched", [b"-99 dBm", b"APRS 438.80000"])
+    assert r.frame()[dial] != solo[dial]
+    r.set_byte("gCurrentFunction", 3)
+    r.call("UI_DisplayMain")
+    png(figures / "single-rx.png", r.frame())
+    r.set_byte("gCurrentFunction", 0)
     cpu.mem_write(ee + dw, bytes([1]))
     assert home("dual-before", first) == (a, b)
 
@@ -154,6 +165,10 @@ def check(build):
     r.call("RADIO_InitInfo",ee+vfo+size,1,43880000)
     cpu.mem_write(r.sym["profile"]+30, bytes(6))
     cpu.hook_del(watch)
+    cpu.mem_write(ee + dw, bytes(1))
+    r.call("UI_DisplayMain")
+    png(figures / "single-idle.png", r.frame())
+    cpu.mem_write(ee + dw, bytes([1]))
     # S0, S1..S9, then +10..+40. Include thresholds on both sides and saturation.
     for v in (0, 1):
         cpu.mem_write(ee+rx, bytes([v]))
@@ -204,6 +219,14 @@ def check(build):
         assert r.frame()[:middle] == idle[:middle] and r.frame()[middle+128:] == idle[middle+128:]
     assert flushed == [4]*62  # panel page 0 is the status line
 
+    cpu.mem_write(ee + dw, bytes(1))
+    r.set_byte("gCurrentFunction", 1)
+    r.call("UI_DisplayMain")
+    before_mic = r.frame()
+    r.call("UI_DisplayAudioBar")
+    assert flushed[-1] == 7 and r.frame()[:-40] == before_mic[:-40]
+    r.set_byte("gCurrentFunction", 0)
+    cpu.mem_write(ee + dw, bytes([1]))
     power_offset, bandwidth_offset = layout(build, ["offsetof(VFO_Info_t, OUTPUT_POWER)",
                                                     "offsetof(VFO_Info_t, CHANNEL_BANDWIDTH)"])
     for v in (0, 1):
@@ -337,6 +360,26 @@ def check(build):
         r.call("RADIO_InitInfo", addr, vfo_first+2, tuning)
         cpu.mem_write(ee+channel+2*v, struct.pack("<H", vfo_first + 2))
     cpu.mem_write(ee+vfo+size+power_offset, bytes([7]))
+    cpu.mem_write(ee + dw, bytes(1))
+    r.call("UI_DisplayStatus")
+    normal = draw(0)
+    png(figures / "single-vfo.png", normal)
+    cpu.mem_write(ee + vfo + rx_cfg, struct.pack("<I", 123456789))
+    cpu.mem_write(ee + vfo + tx_cfg, struct.pack("<I", 123456789))
+    wide = draw(0)
+    assert wide[dial] != normal[dial] and wide[640:] == normal[640:]
+    assert not any(wide[i] for i in (384, 511, 512, 639))
+    png(figures / "single-wide.png", wide)
+    cpu.mem_write(ee + vfo + rx_cfg, struct.pack("<I", 14550000))
+    cpu.mem_write(ee + vfo + tx_cfg, struct.pack("<I", 14550000))
+    cpu.mem_write(r.sym["gScanRangeStart"], struct.pack("<I", 14500000))
+    cpu.mem_write(r.sym["gScanRangeStop"], struct.pack("<I", 14600000))
+    assert draw(0)[640:] != normal[640:]
+    cpu.mem_write(r.sym["gScanRangeStart"], bytes(4))
+    cpu.mem_write(r.sym["gScanRangeStop"], bytes(4))
+    assert draw(0) == normal
+    cpu.mem_write(ee + dw, bytes([1]))
+    r.call("UI_DisplayStatus")
     vfo_idle = draw(0)
     for v in (0, 1):
         cpu.mem_write(ee+rx, bytes([v]))

@@ -234,8 +234,26 @@ await assert.rejects(writeLCD(radio,data, progress), /扩展资源区/);
 assert.equal(writes,0);
 memory.fill(255);
 memory[0x8000] = 3;
-await assert.rejects(writeLCD(radio, data, progress), /其他固件/);
+await assert.rejects(writeLCD(radio, data, progress), /未识别/);
 assert.equal(writes, 0);
+await assert.rejects(writeLCD(radio, data, progress, () => { throw Error("cancelled"); }), /cancelled/);
+await assert.rejects(writeLCD(radio, data, progress, copy => copy.fill(0)), /不符/);
+await assert.rejects(writeLCD(radio, data, progress, copy => {
+  memory[27] = 0;
+  return copy;
+}), /已变化/);
+assert.equal(writes, 0);
+memory[27] = 255;
+const original = memory.slice();
+await writeLCD(radio, data, progress, (copy, address) => {
+  assert.equal(address, base);
+  assert.deepEqual(copy, original);
+  return copy;
+});
+assert.deepEqual(memory.slice(0, data.length), data);
+assert.ok(erases.every(off => off >= 0 && off < memory.length));
+memory.fill(255);
+writes = erases.length = 0;
 memory[0x8000] = 255;
 const failAfter = {
   ...radio,

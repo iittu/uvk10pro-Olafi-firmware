@@ -132,3 +132,8 @@ footer p { margin: 0; line-height: 1.6 }
 #transfer[data-state="failed"] { border-color: var(--pink) }
 #transfer[data-state="failed"] #transfer-stage { color: var(--pink) }
 #transfer[data-state="failed"] progress, #transfer[data-state="cancelled"] progress { visibility: hidden }
+
+#resource-conflict:not([hidden]) { display: grid; gap: .6rem; margin-top: 1rem }
+#resource-hint { overflow-wrap: anywhere; margin: 0 0 .4rem; line-height: 1.6; color: var(--mint) }
+#resource-replace { background: var(--pink) }
+#resource-cancel { background: transparent; color: var(--paper) }

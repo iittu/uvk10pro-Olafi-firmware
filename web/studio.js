@@ -2,7 +2,7 @@ import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=8';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
 import {readBackup, sha} from './backup.js?studio=8';
-import {attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=3';
+import {bytesEqual, attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=4';
 
 const $ = id => document.getElementById(id);
 const supported = Boolean(navigator.serial);
@@ -138,6 +138,60 @@ $('boot-check').onclick = () => task(async () => {
   report('正常模式已应答，手台运行 ' + version + '。', 1);
 }, '读取开机版本');
 
+async function backupResource(data, base, region) {
+  const range = '0x' + base.toString(16) + '–0x' + (base + data.length - 1).toString(16);
+  const name = 'Olafi-' + range + '-' + (await sha(data)).slice(0, 12) + '.bin';
+  const panel = $('resource-conflict'), file = $('resource-file'), hint = $('resource-hint');
+  const download = $('resource-save'), check = $('resource-check'), replace = $('resource-replace');
+  const cancel = $('resource-cancel');
+  report(region + '有未识别的数据，安装已暂停。覆盖范围为 ' + range + '（' + data.length / 1024 + ' KiB）。');
+  hint.textContent = '请下载原数据，再选回该文件核验。备份只包含字库区，请妥善保管。Studio 暂不支持还原。';
+  panel.hidden = false;
+  $('transfer-close').hidden = true;
+  $('transfer-bar').hidden = true;
+  replace.hidden = check.disabled = true;
+  cancel.disabled = download.disabled = replace.disabled = false;
+  download.focus();
+  let backup;
+  try {
+    return await new Promise((resolve, reject) => {
+      cancel.onclick = () => reject(Error('已取消安装，未写入字库或 App'));
+      download.onclick = () => {
+        save(name, data);
+        check.disabled = false;
+        check.focus();
+      };
+      check.onclick = () => { file.value = ''; file.click(); };
+      file.onchange = async () => {
+        const selected = file.files[0];
+        if (!selected) return;
+        check.disabled = cancel.disabled = download.disabled = true;
+        try {
+          if (selected.size !== data.length) throw Error();
+          backup = new Uint8Array(await selected.arrayBuffer());
+          if (!bytesEqual(data, backup)) throw Error();
+          hint.textContent = '备份逐字节核验通过。继续将覆盖上述区域，原数据可能无法再使用。';
+          check.hidden = download.hidden = true;
+          replace.hidden = false;
+          cancel.disabled = false;
+          cancel.focus();
+        } catch {
+          hint.textContent = '文件不匹配或读取失败，请重新选择 ' + name;
+        } finally {
+          check.disabled = cancel.disabled = download.disabled = false;
+        }
+      };
+      replace.onclick = () => resolve(backup);
+    });
+  } finally {
+    for (const button of [download, check, cancel, replace]) button.onclick = null;
+    file.onchange = null;
+    file.value = '';
+    panel.hidden = true;
+    check.hidden = download.hidden = $('transfer-close').hidden = $('transfer-bar').hidden = false;
+  }
+}
+
 function installResources(mode) {
   const upgrade = mode === 'radio' || mode === 'shortwave';
   const withFont = !upgrade && mode !== 'apps';
@@ -168,7 +222,7 @@ function installResources(mode) {
     if (lcd) {
       const changed = await withOlafi(port, radio => {
         if (radio.version !== version) throw Error('设备运行版本已变更，请重新选择设备');
-        return writeLCD(radio, lcd, (msg, n) => report(msg, n * fontShare));
+        return writeLCD(radio, lcd, (msg, n) => report(msg, n * fontShare), backupResource);
       }, reconnect);
       results.push(changed ? '字库已更新并校验' : '字库一致，已跳过写入');
     }

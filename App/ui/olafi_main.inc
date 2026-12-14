@@ -11,7 +11,8 @@ static void olafi_highlight_frequency(unsigned page, bool under_name)
     uint8_t *lower = under_name ? NULL : gFrameBuffer[page + 1u];
     unsigned left2 = 0, left = 0, current = 0, right = 0;
     /* Read two columns ahead so dilation never samples an inverted pixel. */
-    for (unsigned x = 30; x < LCD_WIDTH; ++x) {
+    // Only the single-watch dial spans the full display width.
+    for (unsigned x = page == 2 && !under_name ? 0 : 30; x < LCD_WIDTH; ++x) {
         unsigned right2 = 0;
         if (x + 2u < LCD_WIDTH) {
             unsigned ink = upper[x + 2u];
@@ -67,9 +68,11 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
     const bool name_freq = gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME_FREQ;
     const bool transmit = active && gCurrentFunction == FUNCTION_TRANSMIT;
     char text[25];
-    memcpy(gFrameBuffer[line] + 1, selected ? olafi_VFO_Default : olafi_VFO_NotDefault,
-           sizeof(olafi_VFO_Default));
-    if (active)
+    const bool solo = olafi_status_page() == 6;
+    if (!solo)
+        memcpy(gFrameBuffer[line] + 1, selected ? olafi_VFO_Default : olafi_VFO_NotDefault,
+               sizeof(olafi_VFO_Default));
+    if (active && !solo)
         memcpy(gFrameBuffer[line] + 14, transmit ? olafi_SEND : olafi_RECV, sizeof(olafi_SEND));
     if (memory) {
         if (gInputBoxIndex && selected)
@@ -81,11 +84,35 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
     } else {
         sprintf(text, "F%u", vfo->Band + 1u);
     }
-    GUI_DrawTiny(text, 1, (line + 1u) * 8u);
+    if (solo) {
+        // Two pages for identity, two for the dial, then rule, settings and live data.
+        UI_PrintStringSmallNormalInverse(text, 1, 0, 0);
+        if (active)
+            memcpy(gFrameBuffer[0] + 108, transmit ? olafi_SEND : olafi_RECV, sizeof(olafi_SEND));
+        else {
+            sprintf(text, "SQL%u", gEeprom.SQUELCH_LEVEL);
+            GUI_DrawTiny(text, 108, 1);
+        }
+        // Align the badges with the middle of the 12-pixel name.
+        for (unsigned x = 0; x < LCD_WIDTH; ++x) {
+            gFrameBuffer[1][x] = gFrameBuffer[0][x] >> 5;
+            gFrameBuffer[0][x] <<= 3;
+        }
+        text[0] = 0;
+        if (memory && gEeprom.CHANNEL_DISPLAY_MODE != MDF_CHANNEL)
+            SETTINGS_FetchChannelName(text, channel);
+        if (!text[0])
+            sprintf(text, "%u.%02u kHz", vfo->StepFrequency / 100, vfo->StepFrequency % 100);
+        ZH_Draw(text, 34, 105, 1, 7);
+        memset(gFrameBuffer[4] + 3, 0x08, 122);
+        line = 2;
+    } else {
+        GUI_DrawTiny(text, 1, (line + 1u) * 8u);
+    }
 
     if (VfoState[v] != VFO_STATE_NORMAL && VfoState[v] < _VFO_STATE_LAST_ELEMENT) {
         UI_LoadText(text, sizeof(text), (UI_Text_t)(UI_TEXT_VFO_NORMAL + VfoState[v]));
-        ZH_Draw(text, 32, 127, line * 8u, 7);
+        ZH_Draw(text, solo ? 0 : 32, 127, line * 8u, 7);
         return;
     }
 
@@ -94,10 +121,16 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
         const char *input = INPUTBOX_GetAscii();
         const unsigned whole = f >= _1GHz_in_KHz ? 4u : 3u;
         sprintf(text, "%.*s.%.3s", whole, input, input + whole);
-        if (f >= _1GHz_in_KHz)
+        if (solo)
+            UI_DisplayFrequency(text, whole == 4 ? 17 : 24, line, false);
+        else if (f >= _1GHz_in_KHz)
             UI_PrintStringSmallNormal(text, 32, 0, line);
         else
             UI_DisplayFrequency(text, 32, line, false);
+    } else if (solo) {
+        int length = olafi_format_mhz(text, f);
+        UI_DisplayFrequency(text, (125 - (length - 1) * 13) / 2, line, false);
+        if (active) olafi_highlight_frequency(line, false);
     } else if (memory && (name_freq || (!transmit && gEeprom.CHANNEL_DISPLAY_MODE != MDF_FREQUENCY))) {
         if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_CHANNEL)
             sprintf(text, "CH-%04u", channel + 1u);
@@ -128,7 +161,7 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
     const char *mod = gModulationStr[MIN((unsigned)vfo->Modulation, MODULATION_USB)];
     const uint32_t rx = vfo->pRX->Frequency, tx = vfo->pTX->Frequency;
     /* Keep a blank row between the frequency border and the tiny labels. */
-    const uint8_t y = (line + 2u) * 8u + 1u;
+    const uint8_t y = solo ? 41 : (line + 2u) * 8u + 1u;
     // The offset has eleven tiny-font cells. Even a cross-band split at
     // 10 Hz precision fits before modulation, power and bandwidth at x=44.
     if (tx != rx) {
@@ -138,11 +171,21 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
             text[--end] = 0;
         GUI_DrawTiny(text, 0, y);
     }
+    if (solo && tx == rx) GUI_DrawTiny("SIMPLEX", 2, y);
+    if (solo && !vfo->pRX->CodeType && !vfo->pTX->CodeType)
+        GUI_DrawTiny("TONE OFF", 94, y);
     sprintf(text, "%s %c %c%c", mod, "LMH"[RADIO_K10PowerLevel(vfo->OUTPUT_POWER)],
             vfo->CHANNEL_BANDWIDTH == BANDWIDTH_WIDE ? 'W' : 'N', vfo->FrequencyReverse ? 'R' : ' ');
-    GUI_DrawTiny(text, 44, y);
+    GUI_DrawTiny(text, solo ? 46 : 44, y);
     olafi_draw_tone(76, y, 'R', vfo->pRX);
     olafi_draw_tone(104, y, 'T', vfo->pTX);
+}
+
+static unsigned olafi_signal_level(int dbm)
+{
+    if (dbm < -141) return 0;
+    if (dbm < -93) return (unsigned)(dbm + 147) / 6u;
+    return 9u + MIN((unsigned)(dbm + 93) / 10u, 4u);
 }
 
 static void olafi_draw_main(void)
@@ -170,25 +213,27 @@ static void olafi_draw_main(void)
         }
     }
 
+    const unsigned page = olafi_status_page();
+    const unsigned y = page * 8;
     center_line = CENTER_LINE_IN_USE;
     if (gEeprom.KEY_LOCK && gKeypadLocked) {
-        ZH_DrawSmall(LCD_STR("Hold # to unlock", "长按井键解锁"), 0, 127, 24, 7);
+        ZH_DrawSmall(LCD_STR("Hold # to unlock", "长按井键解锁"), 0, 127, y, 7);
     } else if (gDTMF_InputMode) {
-        GUI_DrawTiny(gDTMF_InputBox, 2, 25);
+        GUI_DrawTiny(gDTMF_InputBox, 2, y + 1);
     } else if (gSetting_live_DTMF_decoder && gDTMF_RX_live[0]) {
         center_line = CENTER_LINE_DTMF_DEC; // Let the 500 ms expiry timer run.
-        GUI_DrawTiny(gDTMF_RX_live, 2, 25);
+        GUI_DrawTiny(gDTMF_RX_live, 2, y + 1);
     } else if (gCurrentFunction == FUNCTION_TRANSMIT) {
         const unsigned power = RADIO_K10PowerLevel(gCurrentVfo->OUTPUT_POWER);
         sprintf(text, "TX %c", "LMH"[power]);
-        GUI_DrawTiny(text, 1, 25);
+        GUI_DrawTiny(text, 1, y + 1);
         for (unsigned i = 0; i < 3u * (power + 1u); ++i)
-            memset(&gFrameBuffer[3][24u + i*5u], 0x3e, 4);
+            memset(&gFrameBuffer[page][24u + i*5u], 0x3e, 4);
 #ifdef ENABLE_AUDIO_BAR
         if (gSetting_mic_bar) {
             center_line = CENTER_LINE_AUDIO_BAR;
-            GUI_DrawTiny("MIC", 72, 25);
-            olafi_draw_mic_level(3);
+            GUI_DrawTiny("MIC", 72, y + 1);
+            olafi_draw_mic_level(page);
         }
 #endif
     } else if (FUNCTION_IsRx()) {
@@ -196,37 +241,46 @@ static void olafi_draw_main(void)
          * VHF/UHF scale (S9 = -93 dBm, 6 dB/S-unit, 10 dB/over-range bar). */
         const int dbm = gK10VfoRssi[gEeprom.RX_VFO];
         if (dbm > -200) {
-            unsigned s = dbm >= -93 ? 9u : dbm < -141 ? 0u : (unsigned)(dbm + 147) / 6u;
+            unsigned s = olafi_signal_level(dbm);
             unsigned over = dbm > -93 ? (unsigned)(dbm + 93) : 0u;
             sprintf(text, over >= 10 ? "%d +%u" : "%d S%u", dbm, over >= 10 ? over : s);
-            UI_PrintStringSmallNormal(text, 2, 0, 3);
-            DrawLevelBar(62, 3, s + MIN(over / 10, 4u), 13);
+            UI_PrintStringSmallNormal(text, 2, 0, page);
+            DrawLevelBar(62, page, s, 13);
         } else {
-            UI_PrintStringSmallNormal("-- dBm", 2, 0, 3);
+            UI_PrintStringSmallNormal("-- dBm", 2, 0, page);
         }
     } else if (gOlafiMailbox.unread) {
         sprintf(text, "SMS %u", gOlafiMailbox.unread);
-        GUI_DrawTiny(text, 2, 25);
+        GUI_DrawTiny(text, 2, y + 1);
     } else if (gOlafiMdcTime && SCHEDULER_GetTick10ms() - gOlafiMdcTime < 500u) {
         sprintf(text, "MDC %04X", gOlafiMdcHeard);
-        GUI_DrawTiny(text, 2, 25);
+        GUI_DrawTiny(text, 2, y + 1);
     } else if (gScanStateDir != SCAN_OFF) {
-        ZH_DrawSmall(LCD_STR("Scanning", "扫描"), 0, 127, 24, 7);
+        ZH_DrawSmall(LCD_STR("Scanning", "扫描"), 0, 127, y, 7);
     } else {
         const uint32_t beacon = K10_APRS_BeaconFrequency();
-        for (unsigned row = 0; row < rows; ++row) {
-            const unsigned v = selected ^ row;
-            if (gK10VfoRssi[v] > -200)
-                sprintf(text, "%c%d", 'A' + row, gK10VfoRssi[v]);
-            else
-                sprintf(text, "%c---", 'A' + row);
-            GUI_DrawTiny(text, beacon ? row * 20 : (row ? 40 : 2), 25);
+        if (rows == 1) {
+            const int dbm = gK10VfoRssi[selected];
+            if (dbm > -200) {
+                sprintf(text, "%d dBm", dbm);
+                if (!beacon) DrawLevelBar(38, page, olafi_signal_level(dbm), 13);
+            } else strcpy(text, "-- dBm");
+            GUI_DrawTiny(text, 2, y + 1);
+        } else {
+            for (unsigned row = 0; row < rows; ++row) {
+                const unsigned v = selected ^ row;
+                if (gK10VfoRssi[v] > -200)
+                    sprintf(text, "%c%d", 'A' + row, gK10VfoRssi[v]);
+                else
+                    sprintf(text, "%c---", 'A' + row);
+                GUI_DrawTiny(text, beacon ? row * 20 : (row ? 40 : 2), y + 1);
+            }
         }
         if (K10_Clock_Utc()) {
             k10_tm_t local;
             K10_Clock_Split(K10_Clock_Local(), &local);
             sprintf(text, "%02u:%02u", local.hour, local.min);
-            GUI_DrawTiny(text, beacon ? 108 : 106, 25);
+            GUI_DrawTiny(text, beacon ? 108 : 106, y + 1);
         }
         if (beacon) {
             /* A/B are live TX-frequency matches, never the source of the timer. */
@@ -234,7 +288,7 @@ static void olafi_draw_main(void)
             bool b = rows == 2 && gEeprom.VfoInfo[selected ^ 1u].pTX->Frequency == beacon;
             int end = sprintf(text, "APRS %s", a ? (b ? "AB " : "A ") : (b ? "B " : ""));
             olafi_format_mhz(text + end, beacon);
-            GUI_DrawTiny(text, 40, 25);
+            GUI_DrawTiny(text, 40, y + 1);
         }
     }
     ST7565_BlitFullScreen();
