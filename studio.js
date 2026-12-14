@@ -1,7 +1,7 @@
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
-import {choose, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=7';
+import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=8';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
-import {readBackup, sha} from './backup.js?studio=7';
+import {readBackup, sha} from './backup.js?studio=8';
 import {attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=3';
 
 const $ = id => document.getElementById(id);
@@ -116,6 +116,13 @@ $('backup').onclick = () => task(async () => {
     save('K10-Pro-calibration-second.bin', files['calibration-second.bin']);
   report(backup.verified ? '校准备份已下载，两遍一致。' : '校准已下载，未通过双读核验。', 1);
 });
+$('bl-check').onclick = () => task(async () => {
+  const port = await choose(1);
+  report('等待引导程序应答');
+  const version = await detectBL(port);
+  report('检测到引导程序 ' + version + '，版本受支持。本次仅检测，未写入固件。', 1);
+}, '检测引导程序（只读）');
+
 $('flash-button').onclick = () => task(async () => {
   const port = await choose(1);
   report('下载并校验主固件 ' + manifest.version);

@@ -176,6 +176,26 @@ export function readBootVersion(port) {
     return version;
   });
 }
+const supportedBL = '8.01.10';
+async function readBLFrame(link, identity) {
+  const [cmd, data] = await link.frame('dfu', Date.now() + 4500);
+  check(cmd === 0x2c0 && data.length === 32,
+    '引导程序应答异常（命令 ' + hex(cmd) + '，长度 ' + data.length + '）。请确认已按住 PTT 开机进入 BL。');
+  check(!identity || equal(data, identity), '引导程序多次应答不一致，已停止。请重新连接手台再检测。');
+  const version = text(data.slice(16));
+  check(/^\d+\.\d+\.\d+$/.test(version), '无法识别引导程序版本，请重新进入 BL 检测。');
+  check(version === supportedBL, '检测到引导程序 ' + version + '，目前仅支持 ' + supportedBL + '。未写入固件，请反馈此提示和机型。');
+  return data;
+}
+
+// BL announces itself periodically. Never send a handshake or page during detection.
+export function detectBL(port) {
+  return withPort(port, 1, async link => {
+    const first = await readBLFrame(link);
+    await readBLFrame(link, first);
+    return supportedBL;
+  });
+}
 export async function flash(port,image,progress){
   const sp=u32(image,0),reset=u32(image,4);
   check(image.length>=256&&image.length<=122880&&sp>0x20000000&&sp<=0x20004000&&sp%8===0&&reset%2===1&&reset-1>=0x08002000&&reset-1<0x08002000+image.length,'K10 镜像向量表或尺寸无效');
@@ -183,9 +203,8 @@ export async function flash(port,image,progress){
   await withPort(port,1,async l=>{
     let identity;
     for(let i=0;i<8;i++){
-      const [cmd,b]=await l.frame('dfu',Date.now()+4500);
-      check(cmd===0x2c0&&b.length===32&&text(b.slice(16))==='8.01.10'&&(!identity||equal(b,identity)),'需要 UV-K10 Pro 8.01.10 引导程序');
-      identity=b;if(i>=5)await l.send(0x2d8,[56,46,48,49],'dfu');
+      identity=await readBLFrame(l,identity);
+      if(i>=5)await l.send(0x2d8,[56,46,48,49],'dfu');
     }
     for(let i=0;i<pages;i++){
       const page=new Uint8Array(256);page.set(image.subarray(i*256,(i+1)*256));
