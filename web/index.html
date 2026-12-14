@@ -7,7 +7,7 @@
   <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
   <title>Olafi Studio · UV-K10 Pro</title>
   <link rel="stylesheet" href="./style.css?studio=2">
-  <script type="module" src="./studio.js?studio=16"></script>
+  <script type="module" src="./studio.js?studio=17"></script>
 </head>
 <body>
   <header>
@@ -51,10 +51,11 @@
       </section>
       <section class="card">
         <h2>刷写主固件</h2>
-        <p>关机，按住 PTT 开机进入 BL，再选择设备。写完后松开 PTT 并正常开机。已能进主页、只需补装字库的手台可直接使用下方的字库工具。</p>
+        <p>按住 PTT 开机进入 BL，先检测引导程序。原厂固件版本与引导程序版本不同，刷写仅支持 BL 8.01.10。写完后松开 PTT，正常开机后再读取 Olafi 版本。已能进主页、只需补装字库的手台可直接使用下方的字库工具。</p>
         <div class="buttons">
+          <button type="button" id="bl-check" data-serial>检测引导程序（只读）</button>
           <button type="button" id="flash-button" class="primary" data-serial data-build>选择设备并刷写</button>
-          <button type="button" id="boot-check" data-serial>读取开机版本</button>
+          <button type="button" id="boot-check" data-serial>读取开机版本（正常开机）</button>
           <a class="button" id="download-bundle" href="./Olafi-K10-Pro.zip" download>下载固件整包</a>
         </div>
       </section>
