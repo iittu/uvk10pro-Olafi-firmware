@@ -100,6 +100,44 @@ def check(build):
             beacon_labels.append(bytes(cpu.mem_read(cpu.reg_read(REGS[0]),22)).split(bytes(1))[0])
     addr = r.sym["GUI_DisplaySmallest"] & ~1
     watch = cpu.hook_add(UC_HOOK_CODE, capture, begin=addr, end=addr)
+    ab, tx = layout(build, ["KEY_K10_AB", "offsetof(__typeof__(gEeprom), TX_VFO)"])
+    cpu.mem_write(r.sym["gK10VfoRssi"], struct.pack("<hh", -99, -117))
+    cpu.mem_write(r.sym["profile"]+30, struct.pack("<HI", 5, 43880000))
+
+    def home(name, labels):
+        beacon_labels.clear()
+        r.call("UI_DisplayMain")
+        r.call("UI_DisplayStatus")
+        assert beacon_labels == labels, beacon_labels
+        frame = r.frame()
+        png(figures / (name + ".png"), frame)
+        return frame[128:512], frame[640:]
+
+    def switch(selected):
+        for down in (1, 0):
+            r.call("MAIN_ProcessKeys", ab, down, 0)
+        assert cpu.mem_read(ee + tx, 1)[0] == selected
+        r.call("RADIO_SelectVfos")
+
+    first = [b"A-99", b"B-117", b"APRS B 438.80000"]
+    a, b = home("dual-before", first)
+    switch(1)
+    upper, lower = home("dual-after", [b"A-117", b"B-99", b"APRS A 438.80000"])
+    assert upper[14:] == b[14:] and lower[14:] == a[14:] and a[14:] != b[14:]
+    cpu.mem_write(ee + dw, bytes(1))
+    assert home("single", [b"A-117", b"APRS A 438.80000"]) == (upper, bytes(384))
+    # Fixed-side PTT shows only the actual transmitter, then returns to the selection.
+    cpu.mem_write(r.sym["gCurrentVfo"], struct.pack("<I", ee+vfo))
+    r.set_byte("gCurrentFunction", 1)
+    r.call("UI_DisplayMain")
+    assert not any(r.frame()[640:]) and r.frame()[160:256] != upper[32:128]
+    r.set_byte("gCurrentFunction", 0)
+    assert home("single", [b"A-117", b"APRS A 438.80000"]) == (upper, bytes(384))
+    switch(0)
+    assert home("single-switched", [b"A-99", b"APRS 438.80000"]) == (a, bytes(384))
+    cpu.mem_write(ee + dw, bytes([1]))
+    assert home("dual-before", first) == (a, b)
+
     for freq, label in [(14550000,b"APRS A 145.50000"), (43880000,b"APRS B 438.80000"),
                         (14464375,b"APRS 144.64375")]:
         cpu.mem_write(r.sym["profile"]+30, struct.pack("<HI", 5, freq))

@@ -147,12 +147,17 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
 
 static void olafi_draw_main(void)
 {
-    const unsigned selected = gEeprom.TX_VFO;
+    /* A/B on the LCD are screen positions. Keep radio and memory IDs intact. */
+    const unsigned rows = isMainOnly() ? 1u : 2u;
     const VFO_Info_t *active = gCurrentFunction == FUNCTION_TRANSMIT ? gCurrentVfo :
                                FUNCTION_IsRx() ? gRxVfo : NULL;
+    /* A fixed-side PTT can temporarily transmit on the hidden VFO. */
+    const unsigned selected = rows == 1 && gCurrentFunction == FUNCTION_TRANSMIT
+                              ? active == &gEeprom.VfoInfo[1] : gEeprom.TX_VFO;
     char text[22];
-    for (unsigned v = 0; v < 2; ++v) {
-        const unsigned line = v * 4u;
+    for (unsigned row = 0; row < 2; ++row) {
+        const unsigned v = selected ^ row;
+        const unsigned line = row * 4u;
         const bool in_use = active == &gEeprom.VfoInfo[v];
         if (gScanRangeStart && v != selected && !in_use) {
             ZH_DrawSmall(LCD_STR("Scan range", "扫描范围"), 2, 0, line * 8u, 7);
@@ -160,8 +165,8 @@ static void olafi_draw_main(void)
             UI_PrintStringSmallNormal(text, 57, 0, line + 1u);
             olafi_format_mhz(text, gScanRangeStop);
             UI_PrintStringSmallNormal(text, 57, 0, line + 2u);
-        } else {
-            olafi_draw_vfo(v, line, v == selected, in_use);
+        } else if (row < rows) {
+            olafi_draw_vfo(v, line, row == 0, in_use);
         }
     }
 
@@ -209,12 +214,13 @@ static void olafi_draw_main(void)
         ZH_DrawSmall(LCD_STR("Scanning", "扫描"), 0, 127, 24, 7);
     } else {
         const uint32_t beacon = K10_APRS_BeaconFrequency();
-        for (unsigned v = 0; v < 2; ++v) {
+        for (unsigned row = 0; row < rows; ++row) {
+            const unsigned v = selected ^ row;
             if (gK10VfoRssi[v] > -200)
-                sprintf(text, "%c%d", 'A' + v, gK10VfoRssi[v]);
+                sprintf(text, "%c%d", 'A' + row, gK10VfoRssi[v]);
             else
-                sprintf(text, "%c---", 'A' + v);
-            GUI_DrawTiny(text, beacon ? v * 20 : (v ? 40 : 2), 25);
+                sprintf(text, "%c---", 'A' + row);
+            GUI_DrawTiny(text, beacon ? row * 20 : (row ? 40 : 2), 25);
         }
         if (K10_Clock_Utc()) {
             k10_tm_t local;
@@ -224,8 +230,8 @@ static void olafi_draw_main(void)
         }
         if (beacon) {
             /* A/B are live TX-frequency matches, never the source of the timer. */
-            bool a = gEeprom.VfoInfo[0].pTX->Frequency == beacon;
-            bool b = gEeprom.VfoInfo[1].pTX->Frequency == beacon;
+            bool a = gEeprom.VfoInfo[selected].pTX->Frequency == beacon;
+            bool b = rows == 2 && gEeprom.VfoInfo[selected ^ 1u].pTX->Frequency == beacon;
             int end = sprintf(text, "APRS %s", a ? (b ? "AB " : "A ") : (b ? "B " : ""));
             olafi_format_mhz(text + end, beacon);
             GUI_DrawTiny(text, 40, 25);
