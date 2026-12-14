@@ -173,6 +173,7 @@ def check(build, catalogue):
     chosen = []
     stub("APP_LaunchOverlay", lambda slot,*_: chosen.append(slot) or 0)
     screen.set_byte("gScreenToDisplay",0)
+    screen.call("MAIN_ProcessKeys",15,0,0)
     screen.call("MAIN_ProcessKeys",0,1,0)
     screen.call("MAIN_ProcessKeys",0,0,0)
     assert chosen == [1], chosen

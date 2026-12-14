@@ -96,7 +96,7 @@ bool KEYBOARD_ProcessProtocolByte(ParseState_t *state, uint8_t b);
 
 KEY_Code_t KEYBOARD_Poll(void);
 #ifdef ENABLE_K10
-extern bool gK10DialArmed;
+extern uint16_t gK10DialArmed; /* Olafi: remaining prefix time in 10 ms ticks */
 bool       KEYBOARD_K10TxKeyDown(void);
 bool       KEYBOARD_K10BeaconDown(void);
 extern uint8_t  gK10KeyCode;

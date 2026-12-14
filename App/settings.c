@@ -539,6 +539,11 @@ void SETTINGS_InitEEPROM(void)
         gEeprom.KEY_3_LONG_PRESS_ACTION  = (Data[1] < ACTION_OPT_LEN) ? Data[1] : ACTION_OPT_GPS;
         /* K10: bit 7 of this byte = BLE on (the lock mode only uses low bits) */
         gSetting_k10_ble = (Data[2] != 0xFF) && (Data[2] & 0x80);
+#ifdef ENABLE_OLAFI
+        /* Olafi has no selectable font. Reserve a marker outside the old
+         * font indices so erased and pre-1.2 settings start in digit mode. */
+        gSetting_function_first = Data[3] == 0xA5;
+#endif
         gSetting_k10_rgb = Data[2] == 0xff ? 0 : (Data[2] >> 4) & 7;
 #ifndef ENABLE_OLAFI
         if (gSetting_k10_rgb > 6) gSetting_k10_rgb = 0;
@@ -1333,7 +1338,10 @@ void SETTINGS_SaveSettings(void)
     if (gSetting_k10_ble)
         State[2] |= 0x80;
 #endif
-#ifdef ENABLE_FEAT_F4HWN_SET_FNT
+#ifdef ENABLE_OLAFI
+    if (gSetting_function_first) State[3] = 0xA5;
+    else if (State[3] == 0xA5) State[3] = 0xFF;
+#elif defined(ENABLE_FEAT_F4HWN_SET_FNT)
     State[3] = gSetting_set_fnt;
 #endif
     State[5] = ((tmp << 4) | (gSetting_set_ctr & 0x0F));

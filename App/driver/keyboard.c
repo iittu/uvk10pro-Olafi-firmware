@@ -185,7 +185,7 @@ bool KEYBOARD_ProcessProtocolByte(ParseState_t *state, uint8_t b)
 #define K10_EXTRA_VM   KEY_3
 #define K10_EXTRA_BAND KEY_1
 #define K10_EXTRA_FLAG 0x80u     /* marks an extra key in keyboard[][] */
-bool gK10DialArmed;
+uint16_t gK10DialArmed;
 static bool gK10ExtraKey;        /* last KEYBOARD_Poll() result came from an extra key */
 static bool gK10BeaconDown;      /* side key PB13 (stock code 25), from the last poll */
 

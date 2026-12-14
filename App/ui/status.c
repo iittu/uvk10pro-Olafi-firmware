@@ -344,13 +344,17 @@ void UI_DisplayStatus()
         size = sizeof(gFontKeyLock);
     }
 #ifdef ENABLE_K10
-    else if (gK10DialArmed) {
+    else if (gK10DialArmed && gSetting_function_first) {
         static const uint8_t dial[] = {0x7f,0x41,0x41,0x22,0x1c};
         src = dial;
         size = sizeof(dial);
     }
 #endif
-    else if (gWasFKeyPressed) {
+    else if (gWasFKeyPressed
+#ifdef ENABLE_OLAFI
+             || gK10DialArmed
+#endif
+    ) {
         src = gFontF;
         size = sizeof(gFontF);
     }

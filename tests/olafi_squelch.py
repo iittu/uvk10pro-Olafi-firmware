@@ -200,6 +200,7 @@ def check(build):
             verify_slots(4)
             set_menu(9)
             for level in (0, 1):
+                tap(15)  # Fn
                 tap(1)  # Home SQL shortcut, including wraparound.
                 assert r.nor[0xca001] == level
                 verify_slots(level)

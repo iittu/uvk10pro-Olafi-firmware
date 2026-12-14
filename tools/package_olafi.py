@@ -144,7 +144,7 @@ def package(output, screenshot):
         raise ValueError("Invalid K10 vector table or image size")
     labelled = BUILD / "Olafi-K10-Pro.bin"
     shutil.copyfile(image, labelled)
-    manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.1.9", "bundle": "Olafi-K10-Pro.zip",
+    manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.2.0", "bundle": "Olafi-K10-Pro.zip",
                 "commit": git("rev-parse", "HEAD"), "firmware": artifact(labelled, output),
                 "lcd": artifact(BUILD / "OlafiLCD.bin", output), "defaultApps": DEFAULT, "beam": True, "apps": []}
     for info in result:

@@ -2011,6 +2011,10 @@ void APP_TimeSlice10ms(void)
     gNextTimeslice = false;
 
 #ifdef ENABLE_K10
+#ifdef ENABLE_OLAFI
+    if (gK10DialArmed && (gScreenToDisplay != DISPLAY_MAIN || --gK10DialArmed == 0))
+        HideFKeyIcon();
+#endif
     BOARD_K10_PowerPoll10ms();
     K10_GPS_Service10ms();
     K10_APRS_Service();
@@ -2688,6 +2692,10 @@ static void TX1750_Off(void)
 static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
 #ifdef ENABLE_K10
+#ifdef ENABLE_OLAFI
+    if (gK10DialArmed && Key > KEY_9 && Key != KEY_F)
+        HideFKeyIcon();
+#endif
     if (K10_PROTO_CalTxActive() || K10_PROTO_SiActive()) {   /* any key ends 0x02C9 / Si4732 */
         if (bKeyPressed) {
             K10_PROTO_StopTx();

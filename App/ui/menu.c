@@ -593,6 +593,9 @@ static const uint8_t CatScan[]    = {
 #endif
 };
 static const uint8_t CatKeys[]    = {
+#ifdef ENABLE_OLAFI
+    MENU_OLAFI_KEYS,
+#endif
     MENU_F1SHRT, MENU_F1LONG, MENU_F2SHRT, MENU_F2LONG,
 #ifdef ENABLE_K10
     MENU_F3SHRT, MENU_F3LONG,
@@ -1111,7 +1114,11 @@ void UI_DisplayMenu(void)
 
 #ifdef ENABLE_OLAFI
     char name[32];
-    ZH_Label(name, sizeof(name), MenuListName[gMenuIndices[gMenuCursor]], MENU_NAME_SIZE);
+    /* Keep the new label usable with the existing LCD resource pack. */
+    if (UI_MENU_GetCurrentMenuId() == MENU_OLAFI_KEYS)
+        strcpy(name, LCD_STR("Keypad", "键盘模式"));
+    else
+        ZH_Label(name, sizeof(name), MenuListName[gMenuIndices[gMenuCursor]], MENU_NAME_SIZE);
     /* losehu's current-setting view: label and index on the left, value on
      * the right. Wrap the translated name at glyph boundaries. */
     char part[9];
@@ -1282,6 +1289,9 @@ void UI_DisplayMenu(void)
             break;
 
 #ifdef ENABLE_OLAFI
+        case MENU_OLAFI_KEYS:
+            strcpy(String, gSubMenuSelection ? LCD_STR("Fn first", "功能优先") : LCD_STR("Digits", "数字优先"));
+            break;
         case MENU_OLAFI_APPS:
             sprintf(String, LCD_STR("Apps %u", "%u 个"), APP_MenuScanSlots(NULL));
             break;

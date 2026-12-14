@@ -176,6 +176,9 @@
     MENU_ITEM(LCD_LABEL(L_SETFNT, "SetFnt", "字体"),      MENU_SET_FNT       )
 #endif
 #endif
+#ifdef ENABLE_OLAFI
+    MENU_ITEM("Keypad", MENU_OLAFI_KEYS)
+#endif
     // hidden menu items from here on
     // enabled if pressing both the PTT and upper side button at power-on
     MENU_ITEM(LCD_LABEL(L_F_LOCK, "F Lock", "频段锁"),      MENU_F_LOCK        )

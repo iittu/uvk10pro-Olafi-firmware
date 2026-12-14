@@ -1265,7 +1265,7 @@ static void k10_switch_vm(void)
     COMMON_SwitchVFOMode();
 }
 
-/* The dial latch expires with the numeric input timeout. */
+/* A single # reverses the default meaning of the next short digit. */
 static bool k10_main_key(KEY_Code_t key, bool pressed, bool held)
 {
     if (gScreenToDisplay != DISPLAY_MAIN || gDTMF_InputMode)
@@ -1283,8 +1283,12 @@ static bool k10_main_key(KEY_Code_t key, bool pressed, bool held)
             HideFKeyIcon();
             COMMON_KeypadLockToggle();
         } else if (!pressed && !held && !gInputBoxIndex) {
+#ifdef ENABLE_OLAFI
+            gK10DialArmed = gK10DialArmed ? 0 : (gSetting_function_first ? key_input_timeout_500ms * 50 : 300);
+#else
             gK10DialArmed = !gK10DialArmed;
             gKeyInputCountdown = key_input_timeout_500ms;
+#endif
             gUpdateStatus = true;
         }
         return true;
@@ -1292,6 +1296,15 @@ static bool k10_main_key(KEY_Code_t key, bool pressed, bool held)
     if (key > KEY_9 && gK10DialArmed) HideFKeyIcon();
     if (key > KEY_9 || gScanStateDir != SCAN_OFF)
         return false;
+#ifdef ENABLE_OLAFI
+    if (pressed != held) return true; /* key down, or release after hold */
+    const bool prefixed = gK10DialArmed != 0;
+    if (prefixed) HideFKeyIcon();
+    if (!held && (gInputBoxIndex || prefixed == gSetting_function_first))
+        MAIN_Key_DIGITS(key, false, false);
+    else if (!gInputBoxIndex)
+        k10_digit(key, held);
+#else
     if (gK10DialArmed || gInputBoxIndex) {
         if (!pressed && !held) {
             HideFKeyIcon();
@@ -1301,6 +1314,7 @@ static bool k10_main_key(KEY_Code_t key, bool pressed, bool held)
     }
     if (pressed == held) /* short release, or the single long-press event */
         k10_digit(key, held);
+#endif
     return true;
 }
 #endif

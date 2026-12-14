@@ -66,6 +66,7 @@ MENU_SETTING(MENU_K10_PROGRAM, gK10ChannelProgramming, 0, 1)
 MENU_SETTING(MENU_K10_LANGUAGE, gK10EnglishPreference, 0, 1)
 #endif
 #ifdef ENABLE_OLAFI
+MENU_SETTING(MENU_OLAFI_KEYS, gSetting_function_first, 0, 1)
 MENU_SETTING(MENU_K10_RGB, gSetting_k10_rgb, 0, 7)
 #else
 MENU_SETTING(MENU_K10_RGB, gSetting_k10_rgb, 0, 6)

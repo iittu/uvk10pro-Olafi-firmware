@@ -170,7 +170,7 @@ def check(path):
     for declared in (4, 24):
         reply, = receive(0x02bc, declared, hello)
         assert len(reply) == 56 and reply[:4] == struct.pack("<HH", 0x02bd, 52)
-        expected_version = b"Olafi v1.1.9" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
+        expected_version = b"Olafi v1.2.0" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
         assert reply[4:20].rstrip(b"\0") == expected_version
         assert reply[22:24] == bytes(2) and reply[40:56] == bytes(16)
     assert receive(0x02c5,12,body(64,64)+record+bytes(64)) == [struct.pack("<HHI",0x2c6,4,64)]
@@ -195,7 +195,7 @@ def check(path):
     press = lambda key, down, held: r.call("MAIN_ProcessKeys", key, down, held)
     press(15, 1, 0)
     press(15, 0, 0)
-    assert r.byte("gK10DialArmed") == 1
+    assert r.byte("gK10DialArmed")
     assert not r.byte("gWasFKeyPressed")
     press(15, 1, 0)
     press(15, 0, 0)
@@ -203,6 +203,12 @@ def check(path):
     launches = []
     r.hook("K10_APRS_Page", lambda *_: launches.append("APRS"))
     r.hook("APP_MenuOpen", lambda *_: launches.append("Apps"))
+    def shortcut():
+        if "gSetting_function_first" in r.sym:
+            press(15, 1, 0)
+            press(15, 0, 0)
+
+    shortcut()
     press(2, 1, 0)
     assert not launches
     press(2, 0, 0)
@@ -231,9 +237,11 @@ def check(path):
     press(vm_key, 0, 0)
     assert r.cpu.mem_read(eeprom, 2) == struct.pack("<H", 1029)
     r.cpu.mem_write(SCRATCH + saved, struct.pack("<H", 1029))
+    shortcut()
     press(6, 0, 0)
     assert r.cpu.mem_read(eeprom, 2) == struct.pack("<H", 1031)
     r.cpu.mem_write(SCRATCH + saved, struct.pack("<H", 1031))
+    shortcut()
     press(6, 0, 0)
     assert r.cpu.mem_read(eeprom, 2) == struct.pack("<H", 1029)
     assert launches == ["APRS", "Apps"]

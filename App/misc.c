@@ -152,6 +152,9 @@ enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
 #ifdef ENABLE_K10
     bool          gSetting_k10_gps = 0;
     uint8_t       gSetting_k10_rgb;
+#ifdef ENABLE_OLAFI
+    uint8_t       gSetting_function_first;
+#endif
 #ifdef ENABLE_K10_ZH
     uint8_t gK10English;
 #endif

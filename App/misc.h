@@ -223,6 +223,11 @@ extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
 #ifdef ENABLE_K10
     extern bool               gSetting_k10_gps;
     extern uint8_t            gSetting_k10_rgb;
+#ifdef ENABLE_OLAFI
+    extern uint8_t            gSetting_function_first;
+#else
+    #define gSetting_function_first 1
+#endif
 #ifdef ENABLE_K10_ZH
     extern uint8_t gK10English;
 #endif
