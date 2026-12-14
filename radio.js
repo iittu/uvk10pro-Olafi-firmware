@@ -176,7 +176,7 @@ export function readBootVersion(port) {
     return version;
   });
 }
-const supportedBL = '8.01.10';
+const blSeries = new Map([['8.01.10', '8.01'], ['8.02.05', '8.02']]);
 async function readBLFrame(link, identity) {
   const [cmd, data] = await link.frame('dfu', Date.now() + 4500);
   check(cmd === 0x2c0 && data.length === 32,
@@ -184,38 +184,52 @@ async function readBLFrame(link, identity) {
   check(!identity || equal(data, identity), '引导程序多次应答不一致，已停止。请重新连接手台再检测。');
   const version = text(data.slice(16));
   check(/^\d+\.\d+\.\d+$/.test(version), '无法识别引导程序版本，请重新进入 BL 检测。');
-  check(version === supportedBL, '检测到引导程序 ' + version + '，目前仅支持 ' + supportedBL + '。未写入固件，请反馈此提示和机型。');
-  return data;
+  check(blSeries.has(version), '检测到引导程序 ' + version + '，目前仅支持 8.01.10 和 8.02.05。未写入固件，请反馈此提示和机型。');
+  return {data, version};
 }
 
 // BL announces itself periodically. Never send a handshake or page during detection.
 export function detectBL(port) {
   return withPort(port, 1, async link => {
     const first = await readBLFrame(link);
-    await readBLFrame(link, first);
-    return supportedBL;
+    await readBLFrame(link, first.data);
+    return first.version;
   });
 }
-export async function flash(port,image,progress){
+export async function flash(port,image,progress,confirmEnglish){
   const sp=u32(image,0),reset=u32(image,4);
   check(image.length>=256&&image.length<=122880&&sp>0x20000000&&sp<=0x20004000&&sp%8===0&&reset%2===1&&reset-1>=0x08002000&&reset-1<0x08002000+image.length,'K10 镜像向量表或尺寸无效');
   const pages=Math.ceil(image.length/256),cookie=id();
-  await withPort(port,1,async l=>{
-    let identity;
-    for(let i=0;i<8;i++){
-      identity=await readBLFrame(l,identity);
-      if(i>=5)await l.send(0x2d8,[56,46,48,49],'dfu');
+  async function transfer(l,identity,seen){
+    for(let i=seen;i<8;i++){
+      const {version} = await readBLFrame(l,identity);
+      if (i >= 5) await l.send(0x2d8, new TextEncoder().encode(blSeries.get(version)), 'dfu');
     }
     for(let i=0;i<pages;i++){
       const page=new Uint8Array(256);page.set(image.subarray(i*256,(i+1)*256));
       await l.send(0x2c1,bytes(uint(cookie),word(i),word(pages),uint(0),page),'dfu');
       const until=Date.now()+8000;let reply;
-      do{reply=await l.frame('dfu',until);}while(reply[0]===0x2c0);
+      do {
+        reply = await l.frame('dfu',until);
+        if (reply[0] === 0x2c0) check(equal(reply[1], identity), '引导程序身份发生变化，已停止写入。');
+      } while (reply[0] === 0x2c0);
       const [cmd,b]=reply;
       check(cmd===0x2c2&&b.length===8&&u32(b,0)===cookie&&u16(b,4)===i&&u16(b,6)===0,'固件页 '+i+' 未确认，请重新进入 DFU');
       progress('写入主固件 '+(i+1)+' / '+pages,(i+1)/pages);
     }
+  }
+  const pending = await withPort(port,1,async link=>{
+    const {data,version} = await readBLFrame(link);
+    await readBLFrame(link,data);
+    if (version === '8.02.05') return data;
+    await transfer(link,data,2);
   });
+  if (pending) {
+    // Close before prompting so queued beacons cannot pace the handshake.
+    // Reopen the same port and verify every fresh beacon against the probe.
+    check(confirmEnglish?.() === true, '已取消英文版测试，未写入固件。');
+    await withPort(port,1,link=>transfer(link,pending,0));
+  }
 }
 async function appSession(port, work) {
   const ts = id();
