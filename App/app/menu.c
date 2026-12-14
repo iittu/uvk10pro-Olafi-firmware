@@ -608,7 +608,7 @@ void MENU_AcceptSetting(void)
 
         case MENU_SQL:
             gEeprom.SQUELCH_LEVEL = gSubMenuSelection;
-            gVfoConfigureMode     = VFO_CONFIGURE;
+            RADIO_ApplySquelch();
             #ifdef ENABLE_FEAT_F4HWN
                 gSquelchLevelOriginal = 10;
             #endif

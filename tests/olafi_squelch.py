@@ -48,12 +48,12 @@ def check(build):
     calibration = bytes(r.nor[0x20000:0x21000])
     r.call("RADIO_SelectVfos")
 
-    def tune(v, band, level):
+    def tune(v, band, level, frequency=None):
         addr = ee + vfo + v * size
         r.cpu.mem_write(ee + rx, bytes([v]))
         r.cpu.mem_write(ee + sql, bytes([level]))
         r.cpu.mem_write(r.sym["gRxVfo"], struct.pack("<I", addr))
-        r.call("RADIO_InitInfo", addr, v, 14550000 if band == 2 else 43880000)
+        r.call("RADIO_InitInfo", addr, v, frequency or (14550000 if band == 2 else 43880000))
         r.call("RADIO_SetupRegisters", 1)
 
     tune(1, 5, 4)
@@ -138,6 +138,73 @@ def check(build):
     assert not r.byte("g_SquelchLost")
     assert bytes(r.nor[0x20000:0x21000]) == calibration and not r.writes
     print("ARM: SQL 0-9, A/B RX, coalesced/stale/missing edges, carrier release, CTCSS, retune and invalid reads passed")
+
+    # The menu edits a global level, but dual watch reuses each side's
+    # cached thresholds without going through RADIO_ConfigureChannel.
+    tx, channels, ab, menu, category, item = layout(build, [
+        "offsetof(__typeof__(gEeprom), TX_VFO)", "offsetof(__typeof__(gEeprom), ScreenChannel)",
+        "KEY_K10_AB", "KEY_MENU", "CAT_RADIO", "MENU_SQL"])
+    for name in ("AUDIO_PlayBeep", "GUI_DisplayScreen"):
+        r.hook(name, lambda *_: None)
+
+    def tap(key):
+        r.call("ProcessKey", key, 1, 0)
+        r.call("ProcessKey", key, 0, 0)
+
+    def set_menu(level):
+        put("gScreenToDisplay", 1)
+        put("gMenuLevel", 1)
+        put("gMenuCategory", category)
+        r.call("UI_MENU_BuildView")
+        put("gMenuCursor", r.call("UI_MENU_GetViewPos", item))
+        assert r.call("UI_MENU_GetCurrentMenuId") == item
+        put("gIsInSubMenu", 1)
+        r.cpu.mem_write(r.sym["gSubMenuSelection"], struct.pack("<I", level))
+        tap(menu)
+        assert r.cpu.mem_read(ee + sql, 1)[0] == level
+        assert r.nor[0xca001] == level
+        put("gScreenToDisplay", 0)
+
+    for first in (0, 1):
+        for bands in ((5, 5), (2, 5)):
+            frequencies = (43850000 if bands[0] == 5 else 14550000, 43880000)
+            for side, band in enumerate(bands):
+                attr = r.call("MR_GetChannelAttributes", side)
+                r.cpu.mem_write(attr, struct.pack("<H", band))
+                tune(side, band, 4, frequencies[side])
+            r.cpu.mem_write(ee + channels, struct.pack("<HH", 0, 1))
+            r.cpu.mem_write(ee + tx, bytes([first]))
+            r.cpu.mem_write(ee + dual, bytes([first + 1]))
+            r.call("RADIO_SelectVfos")
+            set_menu(0)
+            assert regs[0x78] == 0
+            poll(2, 4)
+            r.call("CheckForIncoming")
+            r.call("HandleIncoming")
+            assert r.byte("gEnableSpeaker")
+            tap(ab)
+            assert r.cpu.mem_read(ee + tx, 1)[0] == 1-first
+            status = 0
+            set_menu(4)
+            assert not r.byte("gEnableSpeaker") and not r.byte("g_SquelchLost")
+
+            def verify_slots(level):
+                for side in (first, 1 - first):
+                    r.call("DualwatchAlternate")
+                    assert r.cpu.mem_read(ee + rx, 1)[0] == side
+                    assert regs[0x39] << 16 | regs[0x38] == frequencies[side]
+                    opening = 80 + bands[side] + 2 * (level - 1)
+                    expected = opening * 256 + opening - 3 if level else 0
+                    assert regs[0x78] == expected, (first, bands, side, hex(regs[0x78]), hex(expected))
+                    assert not r.byte("gEnableSpeaker")
+            verify_slots(4)
+            set_menu(9)
+            for level in (0, 1):
+                tap(1)  # Home SQL shortcut, including wraparound.
+                assert r.nor[0xca001] == level
+                verify_slots(level)
+    assert bytes(r.nor[0x20000:0x21000]) == calibration
+    print("Global SQL: A/B and B/A, same/cross-band dual watch, menu, shortcut and persistence passed")
 
 
 if __name__ == "__main__":

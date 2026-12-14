@@ -361,7 +361,7 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
                     } else {
                         if (gEeprom.SQUELCH_LEVEL > 0) gEeprom.SQUELCH_LEVEL--;
                     }
-                    gVfoConfigureMode = VFO_CONFIGURE;
+                    RADIO_ApplySquelch();
                 }
 
                 gWasFKeyPressed = false;
@@ -1128,7 +1128,7 @@ static void k10_digit(KEY_Code_t Key, bool longPress)
         if (!longPress) {                          /* squelch 0..9 */
             gEeprom.SQUELCH_LEVEL = (gEeprom.SQUELCH_LEVEL + 1) % 10;
             gRequestSaveSettings = 1;
-            gVfoConfigureMode = VFO_CONFIGURE;
+            RADIO_ApplySquelch();
         } else {                                   /* frequency step */
             uint8_t idx = FREQUENCY_GetSortedIdxFromStepIdx(gTxVfo->STEP_SETTING);
             idx = (idx + 1 < STEP_N_ELEM) ? idx + 1 : 0;

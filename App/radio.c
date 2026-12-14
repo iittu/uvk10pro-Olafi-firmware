@@ -565,23 +565,12 @@ uint8_t RADIO_K10PowerLevel(uint8_t setting)
 }
 #endif
 
-void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
+static void configure_squelch(VFO_Info_t *pInfo, FREQUENCY_Band_t Band)
 {
-
-
-    // *******************************
-    // squelch
-
-    FREQUENCY_Band_t Band = FREQUENCY_GetBand(pInfo->pRX->Frequency);
 #ifdef ENABLE_K10
     /* K10: per-band (base, slope) squelch records at stock 0x20000 + band*24 */
     uint8_t k10_sq[12];
     PY25Q16_ReadBuffer(0x020000u + (uint32_t)Band * 24u, k10_sq, sizeof(k10_sq));
-    {   /* factory RSSI offset of all 7 bands (stock: dBm = raw/2 - offset, 0x20010 + band*24) */
-        int16_t off;
-        PY25Q16_ReadBuffer(0x020010u + (uint32_t)(Band < 7 ? Band : 6) * 24u, &off, sizeof(off));
-        gK10RssiOffset = (off >= 140 && off <= 200) ? off : 160;
-    }
 #else
     // 0x1E60 : 0x1E00
     uint32_t Base = (Band < BAND4_174MHz) ? 0x010060 : 0x010000;
@@ -651,8 +640,36 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
         pInfo->SquelchOpenNoiseThresh   = MIN(noise_open,   127);
         pInfo->SquelchCloseNoiseThresh  = MIN(noise_close,  127);
     }
+}
 
-    // *******************************
+void RADIO_ApplySquelch(void)
+{
+#ifdef ENABLE_OLAFI
+    // SQL is global. Dual watch programs either cached VFO without a reload.
+    // Keep live tuning and channel edits intact, even on the unselected side.
+    for (unsigned i = 0; i < 2; ++i) {
+        VFO_Info_t *vfo = &gEeprom.VfoInfo[i];
+        if (vfo->pRX)
+            configure_squelch(vfo, FREQUENCY_GetBand(vfo->pRX->Frequency));
+    }
+    gFlagReconfigureVfos = true;
+#else
+    gVfoConfigureMode = VFO_CONFIGURE;
+#endif
+}
+
+void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
+{
+    FREQUENCY_Band_t Band = FREQUENCY_GetBand(pInfo->pRX->Frequency);
+    configure_squelch(pInfo, Band);
+#ifdef ENABLE_K10
+    {   /* factory RSSI offset of all 7 bands (stock: dBm = raw/2 - offset, 0x20010 + band*24) */
+        int16_t off;
+        PY25Q16_ReadBuffer(0x020010u + (uint32_t)(Band < 7 ? Band : 6) * 24u, &off, sizeof(off));
+        gK10RssiOffset = (off >= 140 && off <= 200) ? off : 160;
+    }
+#endif
+
     // output power
 
     Band = FREQUENCY_GetBand(pInfo->pTX->Frequency);
