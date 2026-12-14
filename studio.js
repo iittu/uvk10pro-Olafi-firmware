@@ -1,6 +1,6 @@
 import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=2';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
-import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=9';
+import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=10';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
 import {readBackup, sha} from './backup.js?studio=9';
 import {bytesEqual, attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=4';
@@ -121,7 +121,7 @@ $('bl-check').onclick = () => task(async () => {
   const port = await choose(1);
   report('等待引导程序应答');
   const version = await detectBL(port);
-  const mode = version === '8.02.05' ? '英文版，刷写适配测试中' : '中文版，版本受支持';
+  const mode = version === '8.02.05' ? '英文版，版本受支持' : '中文版，版本受支持';
   report('检测到引导程序 ' + version + '（' + mode + '）。本次仅检测，未写入固件。', 1);
 }, '检测引导程序（只读）');
 
@@ -131,7 +131,7 @@ $('flash-button').onclick = () => task(async () => {
   const image = await releaseFile(manifest, manifest.firmware);
   report('等待引导程序握手');
   await flash(port, image, report, () => window.confirm(
-    '检测到英文版 BL 8.02.05。此路径已通过模拟测试，尚待实机验证，刷写失败可能无法正常开机。\n' +
+    '检测到英文版 BL 8.02.05。刷写失败可能导致无法正常开机，英文原厂恢复流程尚未验证。\n' +
     '仅限 UV-K10 Pro GPS + Si4732。请确认原机能正常启动、已备份校准和信道，并备有对应英文原厂恢复包。\n' +
     '确定继续刷写 Olafi 中文固件吗？取消不会写入。'));
   report(manifest.version + ' 主固件各页写入已确认。松开 PTT，正常开机。' +

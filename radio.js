@@ -227,7 +227,7 @@ export async function flash(port,image,progress,confirmEnglish){
   if (pending) {
     // Close before prompting so queued beacons cannot pace the handshake.
     // Reopen the same port and verify every fresh beacon against the probe.
-    check(confirmEnglish?.() === true, '已取消英文版测试，未写入固件。');
+    check(confirmEnglish?.() === true, '已取消英文版刷写，未写入固件。');
     await withPort(port,1,link=>transfer(link,pending,0));
   }
 }
