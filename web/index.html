@@ -7,7 +7,7 @@
   <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
   <title>Olafi Studio · UV-K10 Pro</title>
   <link rel="stylesheet" href="./style.css?studio=4">
-  <script type="module" src="./studio.js?studio=19"></script>
+  <script type="module" src="./studio.js?studio=20"></script>
 </head>
 <body>
   <header>
@@ -24,7 +24,7 @@
       <div class="hero-copy">
         <p class="model">UV-K10 PRO <span>/</span> GPS + SW</p>
         <h1 id="main-title"><b>Olafi</b><span>固件工作台</span></h1>
-        <p>为 UV-K10 Pro 刷写固件、安装应用，制作自己的开机画面。适用于 GPS＋短波版，支持 8.01.10 引导程序。</p>
+        <p>为 UV-K10 Pro 刷写固件、安装应用，制作自己的开机画面。适用于 GPS＋短波版，自动识别中文 BL 8.01.10 和英文 BL 8.02.05（测试中）。</p>
         <p class="build" id="build-info">正在读取构建信息</p>
         <div class="hero-actions"><a href="#flash">刷写固件 <span aria-hidden="true">↘</span></a><a href="#custom">定制开机图 <span aria-hidden="true">↗</span></a></div>
       </div>
@@ -59,7 +59,7 @@
       </section>
       <section class="card">
         <h2>刷写主固件</h2>
-        <p>按住 PTT 开机进入 BL，先检测引导程序。原厂固件版本与引导程序版本不同，刷写仅支持 BL 8.01.10。写完后松开 PTT，正常开机后再读取 Olafi 版本。已能进主页、只需补装字库的手台可直接使用下方的字库工具。</p>
+        <p>按住 PTT 开机进入 BL，先检测引导程序。刷写时自动匹配 BL，无需切换语言。英文 BL 8.02.05 尚待实机验证，请先备份校准和信道，准备好英文原厂恢复包。写完后松开 PTT，正常开机后再读取 Olafi 版本。已能进主页、只需补装字库的手台可直接使用下方的字库工具。</p>
         <div class="buttons">
           <button type="button" id="bl-check" data-serial>检测引导程序（只读）</button>
           <button type="button" id="flash-button" class="primary" data-serial data-build>选择设备并刷写</button>

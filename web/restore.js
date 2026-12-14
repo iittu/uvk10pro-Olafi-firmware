@@ -1,5 +1,5 @@
 // Only fixed, named Olafi fields can be restored. Files never supply write addresses.
-import {sha, CAL, SECTOR} from './backup.js?studio=8';
+import {sha, CAL, SECTOR} from './backup.js?studio=9';
 import {bytesEqual} from './olafi.js?studio=4';
 
 const encoder = new TextEncoder();

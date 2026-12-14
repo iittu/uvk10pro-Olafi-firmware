@@ -1,6 +1,6 @@
 # Olafi · UV-K10 Pro
 
-Olafi 适用于带 GPS 与 Si4732 的泉盛 UV-K10 Pro 和 8.01.10 引导程序。使用 K10 Pro 的 PY32F071 / BK4829 驱动与配置格式。各组件的来源和许可见项目 NOTICE。
+Olafi 适用于带 GPS 与 Si4732 的泉盛 UV-K10 Pro，Studio 自动识别中文 BL 8.01.10 和英文 BL 8.02.05（实机验证中）。使用 K10 Pro 的 PY32F071 / BK4829 驱动与配置格式。各组件的来源和许可见项目 NOTICE。
 
 ## 备份与分项还原
 
@@ -23,7 +23,7 @@ Olafi 适用于带 GPS 与 Si4732 的泉盛 UV-K10 Pro 和 8.01.10 引导程序�
 从 v1.1.0、v1.0.3、v1.0.2、v1.0.1、v1.0.0 或 v0.3.5 升级无需重刷字库。主固件升到 v1.2.1 后正常开机，在「管理已装 App」点 **更新 APRS 与导航**，安装 APRS TX 1.12、APRS Edit 1.4、APRS RX 1.6 和 GeoNav 0.6。只刷主固件会保留旧 App。上次关机停在 APRS RX 或 GeoNav 时，本版开机回主页。Studio 连接 APRS RX、GeoNav 或 APRS TX 时会让手台回主页，临时接收记录会清空。APRS TX 正在发包时会先结束本包。首次安装请先点「安装资源与所选 App」。短波另点「更新短波广播」。从 v1.0.0 或更早升级时，可另选 BroadcastFM 更新调频广播。
 
 1. 正常开机并接 USB-C，在 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/) 读取、保存已比对的出厂校准。
-2. 关机后按住 PTT 开机进入 DFU。在「刷写主固件」先点「检测引导程序（只读）」。原厂固件版本（如 8.02.16）不能用于判断 BL 版本。若检测失败，请在 Issue 中提供机型、原厂版本和完整提示，无需上传校准文件。确认 BL 为 8.01.10 后核对刷写按钮上的版本，选择 BL 设备并刷写，再正常开机。
+2. 关机后按住 PTT 开机进入 DFU。在「刷写主固件」先点「检测引导程序（只读）」。原厂固件版本（如 8.02.16）不能用于判断 BL 版本。若检测失败，请在 Issue 中提供机型、原厂版本和完整提示，无需上传校准文件。英文 BL 8.02.05 仅通过模拟测试，继续前需确认原机正常启动、已备份校准与信道，备有对应的英文原厂恢复包。请勿跨语言刷原厂包。核对刷写按钮上的版本，选择 BL 设备并刷写，再正常开机。
 3. 主固件升级会保留片外字库。正常开机后可点「检查并更新字库」。Studio 识别机内固件版本，逐块比对中文字库、拼音、菜单译文和卫星运算表，内容一致时跳过写入。首次安装或更换资源时只更新有差异的扇区。也要更新应用时，点「安装资源与所选 App」。刷写阶段和结果显示在进度弹窗中。
 4. 在「定制」选原图并点「写入并启用图片」。100% 已按 K10 Pro 校准照补偿矩形像素，预览与写入使用同一幅 128 × 64 点阵。旧网页生成的点阵已经丢弃原图细节，升级后请从原始图片重新导入。照片默认使用灰阶网点，黑白图标可关闭。「载入校准图」可写入校正后的方框和四角标记。
 
@@ -214,6 +214,7 @@ python3 tests/olafi_usb_idle.py build/Olafi
 python3 tests/olafi_aprs_ptt.py build/Olafi/f4hwn.k10.elf
 python3 tests/olafi_gps_position.py build/Olafi
 python3 tests/k10_panel_elf.py build/Olafi/f4hwn.k10.elf
+node tests/olafi_bl.mjs build/Olafi/Olafi-K10-Pro.bin
 node tests/olafi_web.mjs build/Olafi/OlafiLCD.bin build/Olafi/apps/olafi_mdc.app build/Olafi/test-tle.bin build/Olafi/test-boot.json
 python3 tests/olafi_boot_upload.py build/Olafi build/Olafi/test-boot.json
 python3 tests/olafi_features.py build/Olafi build/Olafi/test-tle.bin
@@ -223,3 +224,8 @@ python3 -m http.server 8765 --directory build/Olafi/studio
 ```
 
 更新公开页面时，在现有 gh-pages 检出目录上打包，保留 `releases/` 和 `releases.json`。每份清单按 SHA-256 归档，同名旧版字库和 App 仍可由对应手台下载。
+
+
+### Studio 的 BL 兼容性验证
+
+仅接受完整版本 8.01.10 和 8.02.05，分别发送 8.01 和 8.02。系列选择参考 [K10 Pro Flasher 的握手实现](https://github.com/f0c/uv-k10-pro-flasher/blob/778c9f0d3828f34f0ffffb2656db80fefff1e49d/index.html#L1142-L1158)。[英文版设备报告](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/2#issuecomment-7687087428) 验证了只读识别。英文版在确认前关闭串口，确认后重新打开同一端口并核对设备身份，避免将等待期间积压的应答用于握手。两种版本使用同一份 Olafi 应用镜像，不更新 BL。模拟测试覆盖分包、应答和拒绝路径，英文版的写入、重启和原厂恢复仍待实机验证。
