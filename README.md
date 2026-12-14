@@ -1,8 +1,8 @@
 # Olafi · UV-K10 Pro
 
-[在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121#flash) · [下载 v1.2.1](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/v1.2.1) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
+[在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121bl#flash) · [下载 v1.2.1](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/v1.2.1) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
 
-Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 8.02.05〔适配测试中〕）** 开发的中文固件。单守只显示当前信道，双守时上方固定为 A，按 A/B 交换上下两路。除了日常对讲，还可以在机上输入中文、收短信、发 APRS 信标、跟踪队友和卫星、查看频谱、收听 FM 和短波。用浏览器连接 USB-C 就能更新固件、备份校准和安装 App。
+Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 8.02.05）** 开发的中文固件。单守只显示当前信道，双守时上方固定为 A，按 A/B 交换上下两路。除了日常对讲，还可以在机上输入中文、收短信、发 APRS 信标、跟踪队友和卫星、查看频谱、收听 FM 和短波。用浏览器连接 USB-C 就能更新固件、备份校准和安装 App。
 
 **从 v1.1.5 至 v1.2.0 升级到 v1.2.1 只需刷主固件。** 主页默认直接输入数字，短按 `#` 再按数字使用快捷功能。修复双守时切换 A/B 后调高静噪，另一路仍持续出底噪的问题。USB-C 充电时的接收效果待实机验证。[首次安装和升级步骤](#安装与升级)
 
@@ -106,7 +106,7 @@ Studio 提供 **83 个 App，45 个通用安装槽**，也支持本地兼容的 
 
 ## 安装与升级
 
-1. **备份本机校准。** 确认机型和引导版本，正常开机，用桌面 Chrome 或 Edge 打开 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121#flash)。连接 USB-C，点「读取校准」，保存两次读取比对一致的文件。
+1. **备份本机校准。** 确认机型和引导版本，正常开机，用桌面 Chrome 或 Edge 打开 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121bl#flash)。连接 USB-C，点「读取校准」，保存两次读取比对一致的文件。
 2. **刷主固件。** 关机后按住 PTT 开机进入 BL，选择「刷写主固件」中的设备。写完后松开 PTT，正常开机，点「读取开机版本」确认 v1.2.1。
 3. **按需安装资源。** 首次安装点「安装资源与所选 App」。仍在用旧版短波 App 时，点「更新短波广播」即可保留原设置并安装 SW Radio 3.2。从 v1.1.0 升级还需点「更新 APRS 与导航」更新 APRS TX。
 
