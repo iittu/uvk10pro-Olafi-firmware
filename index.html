@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#201334">
   <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
   <title>Olafi Studio · UV-K10 Pro</title>
-  <link rel="stylesheet" href="./style.css?studio=2">
-  <script type="module" src="./studio.js?studio=17"></script>
+  <link rel="stylesheet" href="./style.css?studio=4">
+  <script type="module" src="./studio.js?studio=19"></script>
 </head>
 <body>
   <header>
     <div class="top">
       <a href="./" class="brand"><i class="brand-bars" aria-hidden="true"></i> Olafi <span>Studio</span></a>
       <nav aria-label="工具">
-        <a href="#flash">刷写</a><a href="#apps">应用</a><a href="#custom">定制</a>
+        <a href="#flash">刷写</a><a href="#restore">还原</a><a href="#apps">应用</a><a href="#custom">定制</a>
         <a href="https://github.com/iittu/uvk10pro-Olafi-firmware">源码</a>
       </nav>
     </div>
@@ -41,6 +41,14 @@
       <h2 id="transfer-title"></h2>
       <div class="transfer-line"><p id="transfer-stage" role="status"></p><output id="transfer-percent" aria-hidden="true"></output></div>
       <progress id="transfer-bar" aria-labelledby="transfer-title" max="1"></progress>
+      <div id="resource-conflict" hidden>
+        <p id="resource-hint"></p>
+        <button type="button" id="resource-save">下载原数据</button>
+        <button type="button" id="resource-check">选择备份文件核验</button>
+        <input type="file" id="resource-file" accept=".bin" hidden>
+        <button type="button" id="resource-replace" hidden>覆盖字库区并继续安装</button>
+        <button type="button" id="resource-cancel">取消安装</button>
+      </div>
       <button type="button" id="transfer-close">关闭</button>
     </dialog>
     <div class="grid workflow" id="flash">
@@ -69,8 +77,8 @@
       </section>
       <section class="card">
         <h2>管理已装 App</h2>
-        <p><strong>v1.2.0 主页按键</strong>　直接输入频率或信道号。短按 # 显示 F，再按数字使用快捷功能，3 秒后自动取消。原键位可在「按键 → 键盘模式 → 功能优先」恢复。本版也修复了双守时另一通道静噪未同步的问题。</p>
-        <p>从 v1.1.5 至 v1.1.9 升级只需刷主固件，字库和 App 均未改变。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
+        <p><strong>v1.2.1 主页</strong>　单守只显示当前信道。双守按 A/B 交换上下两路，上方始终为 A。直接输入频率或信道号。短按 # 显示 F，再按数字使用快捷功能，3 秒后自动取消。原键位可在「按键 → 键盘模式 → 功能优先」恢复。</p>
+        <p>从 v1.1.5 至 v1.2.0 升级只需刷主固件，字库和 App 均未改变。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
         <div class="buttons">
           <button type="button" id="sw-upgrade" data-serial data-build>更新短波广播</button>
           <button type="button" id="radio-upgrade" data-serial data-build>更新 APRS 与导航</button>
@@ -81,6 +89,28 @@
         <ul id="installed" class="installed" aria-label="已安装应用"></ul>
       </section>
     </div>
+    <section class="card library" id="restore">
+      <h2>备份与分项还原</h2>
+      <p>正常开机连接 USB-C。配置需要 Olafi v1.2.1，可分别还原信道、扫描列表、按键、显示、开机图文、MDC 和 APRS 等。备份含呼号与位置等个人信息，请妥善保管。</p>
+      <div class="buttons">
+        <button id="save-config" data-serial>备份配置</button>
+        <button id="save-region" data-serial>备份字库区</button>
+      </div>
+      <h3>选择备份文件</h3>
+      <p>支持 Studio 配置 JSON、原文件名的字库区 BIN，以及仅供比对的 4 KiB 原厂校准 BIN。所有数据在本地处理。</p>
+      <input id="restore-file" type="file" accept=".json,.bin" aria-label="选择备份文件">
+      <div class="buttons">
+        <button id="restore-preview" data-serial>连接手台并比对</button>
+        <label>信道范围 <input id="first-channel" type="number" min="1" max="1024" value="1" aria-label="起始信道"> 到
+          <input id="last-channel" type="number" min="1" max="1024" value="1024" aria-label="结束信道"></label>
+      </div>
+      <p id="restore-info" role="status">只显示有差异的字段，默认全部不选。信道范围只影响参数、名称和列表归属。</p>
+      <div id="restore-fields"></div>
+      <div id="restore-actions" hidden>
+        <p>选中信道范围内的空记录也会覆盖现有记录。恢复旧字库区可能导致中文无法显示。请勿断电或操作手台。</p>
+        <button id="restore-apply" data-serial>备份当前数据并还原所选项</button>
+      </div>
+    </section>
     <section class="card library" id="apps">
       <div class="library-title">
         <div><h2>应用目录</h2><p id="app-count">正在读取应用</p></div>

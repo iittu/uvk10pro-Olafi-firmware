@@ -132,3 +132,27 @@ footer p { margin: 0; line-height: 1.6 }
 #transfer[data-state="failed"] { border-color: var(--pink) }
 #transfer[data-state="failed"] #transfer-stage { color: var(--pink) }
 #transfer[data-state="failed"] progress, #transfer[data-state="cancelled"] progress { visibility: hidden }
+
+#resource-conflict:not([hidden]) { display: grid; gap: .6rem; margin-top: 1rem }
+#resource-hint { overflow-wrap: anywhere; margin: 0 0 .4rem; line-height: 1.6; color: var(--mint) }
+#resource-replace { background: var(--pink) }
+#resource-cancel { background: transparent; color: var(--paper) }
+#restore { margin-block: 18px }
+#restore input[type=file] { width: 100%; margin: 0 0 16px }
+#restore input[type=number] { width: 5.5rem; padding: 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--ink); color: var(--paper) }
+#restore-info { color: var(--mint); margin-block: 16px }
+#restore-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 8px }
+#restore-fields label { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); padding: 10px; border-radius: 8px; cursor: pointer }
+#restore-fields label:has(:checked) { border-color: var(--mint) }
+#restore-fields small { margin-left: auto; color: var(--mint); font-variant-numeric: tabular-nums }
+#restore-actions { margin-top: 16px }
+#restore .buttons { align-items: center }
+#restore .buttons label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+#restore input[type=number] { margin: 0 }
+#restore-fields label { flex-wrap: wrap }
+@media (max-width: 520px) {
+  .top { flex-wrap: wrap; padding-block: 8px; gap: 5px }
+  .top nav { width: 100%; justify-content: space-between }
+  #restore .buttons { flex-direction: column; align-items: stretch }
+  #restore .buttons label { margin-block: 8px }
+}
