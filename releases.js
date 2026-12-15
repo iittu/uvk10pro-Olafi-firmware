@@ -1,4 +1,4 @@
-import {appPacks} from './app-packs.js?studio=1';
+import {appPacks} from './app-packs.js?studio=2';
 import {sha} from './backup.js';
 
 async function download(url) {
@@ -15,10 +15,18 @@ export async function loadRelease(digest, version) {
   const release = JSON.parse(new TextDecoder().decode(raw));
   if (release.version !== version) throw Error('版本清单与所选固件不一致');
   // Use the same pinned selection for the catalogue and for a connected radio.
-  // A pack can add applications, but never replace an archived slot identity.
-  for (const item of appPacks[digest] || []) {
-    if (release.apps.some(app => app.id === item.id || app.name === item.name)) continue;
-    release.apps.push({...item, file: new URL(item.file, document.baseURI).href});
+  // A same-slot update must also pin the archived app it supersedes.
+  for (const {replaces, ...item} of appPacks[digest] || []) {
+    const index = release.apps.findIndex(app => app.id === item.id || app.name === item.name);
+    const file = new URL(item.file, document.baseURI).href;
+    if (replaces) {
+      const prior = release.apps[index];
+      if (!prior || prior.id !== item.id || prior.name !== item.name || prior.sha256 !== replaces)
+        throw Error('应用更新与原版不匹配，请刷新后重试');
+      release.apps[index] = {...prior, ...item, file};
+    } else if (index < 0) {
+      release.apps.push({...item, file});
+    }
   }
   return {...release, base};
 }

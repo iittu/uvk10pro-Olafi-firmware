@@ -1,6 +1,19 @@
 // Optional add-ons keyed by the SHA-256 of the tested firmware manifest.
 // Paths are relative to Studio. Keep published paths immutable for older tabs.
 export const appPacks = {
+  "0e699cf67b0a598637e4d79f7670811fca6d3ae6add5f87e5c93ed89a237a430": [
+    {
+      "id": "pager_rx",
+      "name": "BB Pager RX",
+      "label": "BB Pager RX 1.1 · 中文传呼接收",
+      "file": "apps/pager-rx-v1.1/PagerRX.app",
+      "code": 4080,
+      "assets": 2554,
+      "bytes": 6698,
+      "sha256": "aa544dcb15f3872cc5e5128ffbc991bb1ed454de3c80fe952bd25447e8e5eb04",
+      "replaces": "a09581f5a692c99a36ed8d315b7fdf630e6f5c88e0a7741c6020953665271d93"
+    }
+  ],
   "693d15ee9f408e4fe50162ae3000f59418cc801d8492724203598cf0669b0aab": [
     {
       "id": "pager_tx",

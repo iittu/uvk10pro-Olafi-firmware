@@ -1,7 +1,7 @@
 import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=5';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=12';
-import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=5';
+import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=6';
 import {readBackup, sha} from './backup.js?studio=9';
 import {bytesEqual, attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=4';
 
@@ -539,11 +539,12 @@ try {
   for (const [mode, button] of [['shortwave', 'sw-upgrade'], ['radio', 'radio-upgrade']]) {
     $(button).hidden = recovery || !groups[mode].every(id => manifest.apps.some(app => app.id === id));
   }
-  // A shared link selects only the pair. The user still chooses the device and starts installation.
-  if (!recovery && new URL(location.href).searchParams.get('apps') === 'pager') {
-    $('filter').value = 'pager';
+  // Select the pair or just the receiver. Installation still requires a click.
+  const preset = new URL(location.href).searchParams.get('apps');
+  if (!recovery && (preset === 'pager' || preset === 'pager_rx')) {
+    $('filter').value = preset;
     for (const item of manifest.apps) {
-      if (item.id === 'pager_tx' || item.id === 'pager_rx') selected.add(item.id);
+      if (item.id === 'pager_rx' || (preset === 'pager' && item.id === 'pager_tx')) selected.add(item.id);
     }
     renderApps();
   } else resetSelection(true);
