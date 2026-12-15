@@ -1977,10 +1977,12 @@ void UI_DisplayMenu(void)
             static const char *const en[] = {"GPS off", "Starting", "Searching"};
             static const char *const zh[] = {"已关闭", "启动中", "搜星中"};
             const K10_GpsState state = K10_GPS_State();
-            if (state == GPS_LOCKED && K10_GPS_AprsPos(String, String + 9))
-                String[8] = '\n';  // ddmm.mmN on the first line, dddmm.mmE on the second
-            else
-                strcpy(String, LCD_STR(en, zh)[state == GPS_LOCKED ? GPS_SEARCHING : state]);
+            if (state == GPS_LOCKED) {
+                K10_GPS_DrawDMS(true);
+                already_printed = true;
+            } else {
+                strcpy(String, LCD_STR(en, zh)[state]);
+            }
             break;
         }
 #endif

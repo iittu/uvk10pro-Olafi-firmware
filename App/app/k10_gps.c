@@ -97,7 +97,12 @@ static bool coordinate(unsigned n, unsigned deg, char *out)
     if (degrees > limit || (degrees == limit && minutes)) return false;
     if (len > dot + 6) len = dot + 6;
     memcpy(out, f, len);
+#ifdef ENABLE_OLAFI
+    /* Fixed-width minutes keep the hemisphere at a known offset. */
+    while (len < dot + 6) out[len++] = '0';
+#else
     if (len == dot + 2) out[len++] = '0';
+#endif
     out[len++] = ' ';
     out[len++] = h[0];
     out[len] = 0;
@@ -171,13 +176,45 @@ static void feed(uint8_t c)
 static bool details_page;
 #endif
 
+#ifdef ENABLE_OLAFI
+/* Keep all five fractional minute digits for the LCD. Only APRS truncates
+ * to hundredths of a minute. Rounding the total carries 60 seconds into
+ * the next minute or degree, including at the poles and the date line. */
+static void draw_angle(const char *p, unsigned digits, unsigned y)
+{
+    char line[16];  /* DDD°MM'SS.ss" H, using the LCD degree glyph at 0x7f */
+    if (p) {
+        unsigned deg = 0, minutes = 0;
+        for (unsigned i = 0; i < digits; ++i)
+            deg = deg * 10 + *p++ - '0';
+        for (unsigned i = 0; i < 8; ++i) {
+            if (i == 2) { ++p; continue; }  /* decimal point */
+            minutes = minutes * 10 + *p++ - '0';
+        }
+        /* Each 0.00001 minute contributes 0.06 centiseconds. */
+        unsigned cs = deg * 360000 + (minutes * 6 + 50) / 100;
+        unsigned seconds = cs / 100;
+        unsigned mins = seconds / 60;
+        sprintf(line, "%3u\x7f%02u'%02u.%02u\" %c", mins / 60, mins % 60,
+                seconds % 60, cs % 100, p[1]);
+    }
+    ZH_Draw(p ? line : " --", LCD_WIDTH - 15 * 6 - 4, 0, y, 6);
+}
+
+void K10_GPS_DrawDMS(bool fix)
+{
+    draw_angle(fix ? gGps.lat : NULL, 2, 14);
+    draw_angle(fix ? gGps.lon : NULL, 3, 28);
+}
+#endif
+
 static void draw(void)
 {
     char s[36];
     UI_DisplayClear();
 #ifdef ENABLE_K10_ZH
     UI_StatusClear();
-    sprintf(s, "GPS %s   < >   %s", gSetting_k10_gps ? "ON" : "PAGE", details_page ? "2/2" : "1/2");
+    sprintf(s, "GPS %s   < >   %u/2", gSetting_k10_gps ? "ON" : "PAGE", details_page + 1u);
     GUI_DisplaySmallest(s, 2, 1, true, true);
     ST7565_BlitStatusLine();
     const bool fix = K10_GPS_HasFix();
@@ -191,17 +228,22 @@ static void draw(void)
                                  K10_TEXT("Searching %us", "搜星 %u秒"),
                 (unsigned)((firstFixSeen ? firstFixTicks : SCHEDULER_GetTick10ms() - powerTick) / 100));
         ZH_Draw(s, 1, 0, 31, 6);
-        ZH_Draw(gSetting_k10_gps ? K10_TEXT("* GPS OFF   EXIT", "*关闭定位  EXIT") : K10_TEXT("* GPS ON   EXIT", "*开启定位  EXIT"), 0, 127, 44, 6);
+        ZH_Draw(K10_TEXT("* GPS ON/OFF  EXIT", "*开关定位  EXIT"), 0, 127, 44, 6);
     } else {
         ZH_Draw(fix ? K10_TEXT("GPS fix", "已定位") : K10_TEXT("No GPS fix", "未定位"), 0, 127, 0, 6);
+#ifdef ENABLE_OLAFI
+        ZH_Draw(K10_TEXT("Lat", "纬度"), 4, 0, 14, 6);
+        ZH_Draw(K10_TEXT("Lon", "经度"), 4, 0, 28, 6);
+        K10_GPS_DrawDMS(fix);
+#else
         sprintf(s, K10_TEXT("Lat  %s", "纬度  %s"), fix ? gGps.lat : "-");
         ZH_Draw(s, 2, 0, 14, 6);
         sprintf(s, K10_TEXT("Lon  %s", "经度  %s"), fix ? gGps.lon : "-");
         ZH_Draw(s, 2, 0, 28, 6);
-        sprintf(s, K10_TEXT("Alt %sm", "海拔 %sm"), gGps.alt[0] ? gGps.alt : "-");
-        ZH_Draw(s, 2, 0, 43, 6);
-        sprintf(s, K10_TEXT("S %s", "星 %s"), gGps.sats[0] ? gGps.sats : "-");
-        ZH_Draw(s, 95, 0, 43, 6);
+#endif
+        sprintf(s, K10_TEXT("Alt %sm  Sat %s", "海拔 %sm  星 %s"),
+                fix && gGps.alt[0] ? gGps.alt : "--", fix && gGps.sats[0] ? gGps.sats : "--");
+        ZH_Draw(s, 0, 127, 43, 6);
     }
 #else
     sprintf(s, "GPS %s  %s", gSetting_k10_gps ? K10_TEXT("ON", "开") : K10_TEXT("PAGE", "查看"),
@@ -275,9 +317,17 @@ bool K10_GPS_AprsPos(char lat[9], char lon[10])
 {
     if (!K10_GPS_HasFix())
         return false;
-    /* gGps.lat = "ddmm.mmmm N", gGps.lon = "dddmm.mmmm E" */
-    memcpy(lat, gGps.lat, 7);  lat[7] = gGps.lat[strlen(gGps.lat) - 1];  lat[8] = 0;
-    memcpy(lon, gGps.lon, 8);  lon[8] = gGps.lon[strlen(gGps.lon) - 1];  lon[9] = 0;
+    /* Preserve APRS minute truncation even if the LCD rounds up. */
+    memcpy(lat, gGps.lat, 7);
+    memcpy(lon, gGps.lon, 8);
+#ifdef ENABLE_OLAFI
+    lat[7] = gGps.lat[sizeof(gGps.lat) - 2];
+    lon[8] = gGps.lon[sizeof(gGps.lon) - 2];
+#else
+    lat[7] = gGps.lat[strlen(gGps.lat) - 1];
+    lon[8] = gGps.lon[strlen(gGps.lon) - 1];
+#endif
+    lat[8] = lon[9] = 0;
     return true;
 }
 

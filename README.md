@@ -1,6 +1,6 @@
 # Olafi · UV-K10 Pro
 
-**v1.2.3 共享 APRS 配置**　先更新主固件，正常开机后在 [Studio 应用管理](https://iittu.github.io/uvk10pro-Olafi-firmware/#apps) 点「更新 APRS 与导航」，安装 APRS TX 1.13 和 APRS Edit 1.5。从 v1.2.1 或 v1.2.2 升级无需更新字库。
+**v1.2.4 GPS 度分秒显示**　「定位蓝牙 → 位置」的菜单预览和定位页都显示度、分、秒与方向，秒保留两位小数。从 v1.2.3 升级只需在 [Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/#flash) 更新主固件，字库和 App 无需重装。
 
 [在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/#flash) · [下载最新版](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/latest) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
 
@@ -74,9 +74,9 @@ Studio 提供 **83 个 App，45 个通用安装槽**，也支持本地兼容的 
 
 ## GPS、蓝牙与 APRS
 
-| 定位蓝牙菜单 | GPS 定位详情 |
+| GPS 菜单预览 | GPS 位置页 |
 | :---: | :---: |
-| ![位置项直接显示有效经纬度](docs/screenshots/olafi-position-menu.png) | ![定位详情显示 UTC 与首次定位用时](docs/screenshots/olafi-gps-details.png) |
+| ![位置项直接显示有效经纬度](docs/screenshots/olafi-position-menu.png) | ![GPS 位置页显示纬度、经度、海拔和卫星数](docs/screenshots/olafi-gps-position.png) |
 | 主页信标频率 | 内置信标间隔 |
 | ![主页中央显示 APRS 信标绑定的发射频率及对应 B 路](docs/screenshots/olafi-beacon.png) | ![输入 5 到 3600 秒的信标间隔，0 表示关闭](docs/screenshots/olafi-aprs-timer.png) |
 | APRS RX 报文 | GeoNav 实时方位 |
@@ -86,7 +86,7 @@ Studio 提供 **83 个 App，45 个通用安装槽**，也支持本地兼容的 
 | --- | --- |
 | ![内置 APRS 的设置、呼号、来源和位置快捷键](docs/screenshots/aprs-station.png) | ![在 Source 用左右键切换 GPS 和 MEM](docs/screenshots/aprs-source.png) |
 
-在「定位蓝牙 → 位置」查看坐标，进入详情可看 UTC 和首次定位用时。支持内置 GPS、蓝牙定位与 BLE 写频。内置 APRS 按 `6` 保存当前定位，按 `3` 查看或编辑。内置 APRS 和独立 APRS TX 都可按 `0` 打开 APRS Edit，统一设置呼号、SSID、坐标、路径、图标、信标备注和设备标识。
+在「定位蓝牙 → 位置」按 `MENU` 查看度分秒坐标。左右键切到详情页，查看 UTC 和首次定位用时。支持内置 GPS、蓝牙定位与 BLE 写频。内置 APRS 按 `6` 保存当前定位，按 `3` 查看或编辑。内置 APRS 和独立 APRS TX 都可按 `0` 打开 APRS Edit，统一设置呼号、SSID、坐标、路径、图标、信标备注和设备标识。
 
 `Source` 选 `GPS` 会自动开启定位，未定位或失锁时暂停位置发包。选 `MEM` 固定使用保存的坐标。先按 `MENU` 确认，再按 `EXIT` 退出编辑器保存。
 

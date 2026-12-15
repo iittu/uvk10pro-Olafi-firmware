@@ -209,10 +209,11 @@ static void draw_text(const char *text, unsigned x, unsigned end, unsigned y,
             x += chinese_pitch;
         } else {
             if (x + ascii_width > limit) break;
-            if (*p > ' ' && *p < 127) {
 #ifdef ENABLE_OLAFI
+            if (*p > ' ' && *p <= 127) {
                 const uint8_t *g = gOlafiAscii[*p - 33];
 #else
+            if (*p > ' ' && *p < 127) {
                 const uint8_t *g = gFontSmallK10[*p - 33];
 #endif
                 for (unsigned col = 0; col < ascii_width; col++)

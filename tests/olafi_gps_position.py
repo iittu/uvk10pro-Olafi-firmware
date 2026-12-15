@@ -7,7 +7,7 @@ import sys
 
 from unicorn import UC_HOOK_CODE
 from k10_panel_elf import REGS, SCRATCH, layout
-from olafi_lcd import OlafiDisplay, RESOURCE, png
+from olafi_lcd import OlafiDisplay, RESOURCE, pixel, png
 
 
 def check(build):
@@ -96,19 +96,31 @@ def check(build):
     r.call("MENU_ShowCurrentSetting")
     rendered = {}
     def capture(cpu, addr, size, _):
-        if cpu.reg_read(REGS[1]) >= 50:
+        if cpu.reg_read(REGS[1]) >= 34:
             raw = bytes(cpu.mem_read(cpu.reg_read(REGS[0]), 40)).split(bytes(1))[0]
-            rendered[raw.decode("gb2312")] = cpu.reg_read(REGS[3])
+            rendered[raw.decode("gb2312").replace("\x7f","°").lstrip()] = cpu.reg_read(REGS[3])
     draw = r.sym["ZH_Draw"] & ~1
     r.cpu.hook_add(UC_HOOK_CODE, capture, begin=draw, end=draw)
+
+    def check_dms(*lines):
+        assert all(line in rendered for line in lines), (lines,rendered)
+        assert rendered[lines[0]] < rendered[lines[1]] and "已定位" not in rendered
+        # The LCD uses a private degree glyph in ASCII slot 127. Verify ink
+        # for all marks and the last hemisphere character on both lines.
+        frame = r.frame()
+        for line in lines:
+            y = 8 + rendered[line] + 2
+            for col in (3,6,12,14):
+                x = 34 + 6 * col
+                assert any(pixel(frame,x+i,y+j) for i in range(5) for j in range(7)),(line,col)
+
     def preview(*lines):
         rendered.clear()
         r.call("UI_DisplayMenu")
-        assert all(line in rendered for line in lines), (lines, rendered)
         if len(lines) == 2:
-            assert rendered[lines[0]] < rendered[lines[1]]
-            assert "已定位" not in rendered
+            check_dms(*lines)
         else:
+            assert lines[0] in rendered, rendered
             assert not any(text.endswith(("N", "S", "W", "E")) for text in rendered)
 
     tick(625)
@@ -116,13 +128,26 @@ def check(build):
     r.set_byte("gUpdateDisplay", 0)
     nmea(gga)
     assert r.byte("gUpdateDisplay")
-    preview("3823.12N", "10454.56W")
+    nw = ("38°23'07.41\" N", "104°54'34.07\" W")
+    preview(*nw)
     png(screens / "olafi-position-menu.png", r.frame())
     # A new position arrives while the user stays on this item and keeps a fix.
     r.set_byte("gUpdateDisplay", 0)
     nmea(gga.replace("3823.12345,N,10454.56789,W", "3456.78900,S,01823.45678,E"))
     assert r.byte("gUpdateDisplay")
-    preview("3456.78S", "01823.45E")
+    preview("34°56'47.34\" S", "18°23'27.41\" E")
+    # Round into the next minute, across a degree and up to the extrema.
+    for raw, lat, lon in [
+        ("1259.99992,N,00708.99991,W", "13°00'00.00\" N", "7°08'59.99\" W"),
+        ("8959.99999,S,17959.99999,E", "90°00'00.00\" S", "180°00'00.00\" E"),
+        ("9000.00,N,18000.00,W", "90°00'00.00\" N", "180°00'00.00\" W"),
+        ("0000.0,S,00000.00000,W", "0°00'00.00\" S", "0°00'00.00\" W"),
+        ("0101.123456,N,01212.99999,E", "1°01'07.41\" N", "12°13'00.00\" E"),
+    ]:
+        nmea(gga.replace("3823.12345,N,10454.56789,W", raw))
+        preview(lat,lon)
+        if raw.startswith("8959"):
+            assert position() == b"8959.99S\x0017959.99E\0"
     nmea(gga)
     r.set_byte("gScreenToDisplay", 0)
     loc = b"3823.12N\x0010454.56W\0"
@@ -146,8 +171,27 @@ def check(build):
         result(1)
     r.hook("SI4732_Detect", detect)
     r.hook("KEYBOARD_Poll", lambda *_: result(next(gps_keys)))
-    gps_keys = iter([19, 13, 19])
-    r.call("K10_GPS_Page")
+
+    def location(*lines):
+        nonlocal gps_keys
+        rendered.clear()
+        gps_keys = iter([19, 13, 19])
+        r.call("K10_GPS_Page")
+        if lines:
+            check_dms(*lines)
+        else:
+            assert "--" in rendered and not any("°" in text for text in rendered), rendered
+
+    location("34°56'42.00\" S", "18°23'24.00\" E")
+    r.set_byte("gK10English",1)
+    preview("34°56'42.00\" S", "18°23'24.00\" E")
+    location("34°56'42.00\" S", "18°23'24.00\" E")
+    png(screens / "olafi-gps-position-en.png", r.frame())
+    r.set_byte("gK10English",0)
+    nmea(gga)
+    location(*nw)
+    png(screens / "olafi-gps-position.png", r.frame())
+    nmea("GPRMC,120003,A,3456.7,S,01823.4,E,0,0,121226")
     assert not probe
     gps_keys = iter([19, 12, 19, 13, 19])
     r.call("K10_GPS_Page")
@@ -164,6 +208,8 @@ def check(build):
     r.call(service)
     assert r.byte("gUpdateDisplay")
     preview("搜星中")
+    location()
+    png(screens / "olafi-gps-search.png", r.frame())
     r.set_byte("gScreenToDisplay", 0)
     panel(6, 19)
     assert not position() and r.nor[address:address + 36] == stored and len(r.writes) == 2
