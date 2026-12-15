@@ -1733,6 +1733,29 @@ static void app_sysinfo_collect(struct sysinfo_state *state, unsigned operation)
 #ifdef ENABLE_OLAFI
 #include "apps/siradio/receiver.inc"
 #endif
+#ifdef ENABLE_K10
+#include "pager/tx_policy.h"
+static bool pager_active;
+
+static uint8_t pager_status(void)
+{
+#ifndef ENABLE_K10_TX
+    return PAGER_DENIED;
+#else
+    const uint32_t f = gTxVfo->pTX->Frequency;
+    const uint8_t band = pager_band(f);
+    if (band == PAGER_PROTECTED) return band;
+    if (!pager_active || gTxVfo->Modulation != MODULATION_FM ||
+        gBatteryDisplayLevel == 0 || gBatteryDisplayLevel > 6 ||
+        SerialConfigInProgress() ||
+        (gTxVfo->BUSY_CHANNEL_LOCK && gCurrentFunction == FUNCTION_RECEIVE) ||
+        (gSetting_F_LOCK != F_LOCK_DEF && TX_freq_check(f)))
+        return PAGER_DENIED;
+    return band;
+#endif
+}
+#endif
+
 static const app_api_t app_api = {
     .abi_major        = APP_ABI_MAJOR,
     .api_level        = APP_API_LEVEL,
@@ -1854,6 +1877,7 @@ static const app_api_t app_api = {
     .tx_power            = app_tx_power,
     .gps_position        = app_gps_position,
 #ifdef ENABLE_K10
+    .pager_status     = pager_status,
     .fm_shortcut      = &fm_shortcut,
 #ifdef ENABLE_OLAFI
     .si_control = app_si_control,
@@ -2049,7 +2073,13 @@ static uint8_t app_launch(uint8_t slot, const app_header_t *h)
 #ifdef ENABLE_OLAFI
     studio_can_exit=app_is_receiver(h) || app_name_is(h->name,"APRS TX");
 #endif
+#ifdef ENABLE_K10
+    pager_active = app_name_is(h->name, "Pager TX");
+#endif
     entry(&app_api);
+#ifdef ENABLE_K10
+    pager_active = false;
+#endif
 #ifdef ENABLE_OLAFI
     studio_can_exit=false;
     if (broadcast) {

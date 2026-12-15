@@ -1,4 +1,4 @@
-/* Differential checks of the four binary32 helpers against native hardware. */
+/* Differential checks of the binary32 helpers against native hardware. */
 #include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -8,6 +8,12 @@ uint32_t __aeabi_fadd(uint32_t, uint32_t);
 uint32_t __aeabi_fsub(uint32_t, uint32_t);
 uint32_t __aeabi_fmul(uint32_t, uint32_t);
 uint32_t __aeabi_fdiv(uint32_t, uint32_t);
+
+int __aeabi_fcmpeq(uint32_t, uint32_t);
+int __aeabi_fcmplt(uint32_t, uint32_t);
+int __aeabi_fcmple(uint32_t, uint32_t);
+int __aeabi_fcmpgt(uint32_t, uint32_t);
+int __aeabi_fcmpge(uint32_t, uint32_t);
 
 typedef union {uint32_t bits; float value;} word;
 
@@ -19,6 +25,11 @@ static int nan_bits(uint32_t x)
 static void check(uint32_t x, uint32_t y)
 {
     word a = {.bits=x}, b = {.bits=y};
+    assert(__aeabi_fcmpeq(x,y) == (a.value == b.value));
+    assert(__aeabi_fcmplt(x,y) == (a.value < b.value));
+    assert(__aeabi_fcmple(x,y) == (a.value <= b.value));
+    assert(__aeabi_fcmpgt(x,y) == (a.value > b.value));
+    assert(__aeabi_fcmpge(x,y) == (a.value >= b.value));
     const word native[] = {{.value=a.value+b.value}, {.value=a.value-b.value},
                            {.value=a.value*b.value}, {.value=a.value/b.value}};
     const uint32_t actual[] = {__aeabi_fadd(x,y), __aeabi_fsub(x,y),
@@ -49,5 +60,5 @@ int main(void)
         uint32_t a=random_word(), b=random_word();
         check(a,b);
     }
-    puts("binary32 matched native add/sub/mul/div for 1,001,444 operand pairs");
+    puts("binary32 matched native arithmetic and comparisons for 1,001,444 operand pairs");
 }

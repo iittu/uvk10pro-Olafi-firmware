@@ -1,6 +1,7 @@
 /* Olafi Pager TX. SPDX-License-Identifier: Apache-2.0 */
 #include "pager_assets.h"
 #include "../pager/pager.h"
+#include "../pager/tx_policy.h"
 #include "../olafi_fsk.h"
 #include "../../ui/olafi_ime.h"
 
@@ -59,8 +60,6 @@ static int transmit(const app_api_t *a, const Settings *s, const char *text, uns
 {
     uint32_t words[PREAMBLE + 2 * BATCH];
     unsigned n = page(words, s, text, len);
-    a->battery_sample();
-    if (!a->tx_frequency_allowed(a->tx_freq())) return T_DENIED;
     // Same direct FSK mode, baud divisors and polarity choices as POCSAG TX 3.7.
     // Preserve all changed audio, modulation and tone settings across a page.
     static const uint8_t regs[] = {0x51, 0x71, 0x31, 0x7e, 0x2b, 0x4b, 0x43, 0x40, 0x72};
@@ -121,7 +120,7 @@ typedef struct {
     char msg[4][LIMIT + 1], ui[BANK];
     char preset[STRIDE];
     uint8_t lengths[4], state, phrase, last, tap, tail;
-    uint32_t notice, draft, tapped;
+    uint32_t notice, draft, tapped, preview_freq;
 } Editor;
 
 static void draw(const app_api_t *a, Editor *e)
@@ -138,7 +137,7 @@ static void draw(const app_api_t *a, Editor *e)
         *a->append_u32(buf, e->phrase + 1) = 0;
         a->print_normal(buf, 0, 127, 0);
         a->ui_text_at(e->preset, 0, 127, 16, 6);
-        a->print_tiny("0 NEXT   < > SELECT   EXIT", 12, 37, false, true);
+        a->print_tiny("0 NEXT <> SELECT EXIT", 12, 37, false, true);
         a->ui_text_at(ui + T_INSERT, 0, 127, 44, 6);
     } else if (e->ime.digits[0]) {
         unsigned pos = n - e->tail;
@@ -171,12 +170,12 @@ static void draw(const app_api_t *a, Editor *e)
                     a->fb[line][x + i] ^= mask;
             }
         }
-        const char *hint = check     ? "< RATE    > POL    EXIT BACK"
-                           : m == CN ? "* MODE  0 PHRASES  2-9 PINYIN"
-                           : n       ? "* MODE    < > MOVE    # DEL"
-                                     : "* MODE     < RATE     > POL";
-        a->print_tiny(hint, 8, 37, false, true);
-        a->ui_text_at(ui + (e->notice ? e->notice : check ? T_CHECK : T_HELP), 0, 127, 44, 6);
+        const char *hint = check     ? "< RATE > POL EXIT"
+                           : m == CN ? "*MODE 0TEXT 2-9PY"
+                           : n       ? "*MODE <>MOVE #DEL"
+                                     : "*MODE <RATE >POL";
+        a->print_tiny(hint, 30, 37, false, true);
+        a->ui_text_at(ui + (e->notice ? e->notice : T_HELP), 0, 127, 44, 6);
     }
     blit(a);
 }
@@ -215,7 +214,7 @@ static bool handle(const app_api_t *a, Editor *e, unsigned key)
     uint8_t *len = &e->lengths[m];
     uint8_t last = e->last;
     e->last = APP_KEY_INVALID;
-    e->notice = 0;
+    if (e->state != REVIEW) e->notice = 0;
     unsigned step = m == CN ? 2 : 1;
     if (e->state == PICK) {
         if (key == APP_KEY_MENU || key == APP_KEY_EXIT) {
@@ -232,19 +231,27 @@ static bool handle(const app_api_t *a, Editor *e, unsigned key)
     } else if (e->state == ADDRESS) {
         if (!edit_id(a, key, &e->draft, s)) e->state = WRITE;
     } else if (e->state == REVIEW) {
-        if (key == APP_KEY_UP || key == APP_KEY_DOWN) {
+        if (key == APP_KEY_MENU && e->notice == T_PERMIT) {
+            e->notice = T_ONCE;
+        } else if (key == APP_KEY_UP || key == APP_KEY_DOWN) {
             if (key == APP_KEY_UP)
                 s->slow ^= 1;
             else
                 s->invert ^= 1;
             save(a, s);
-        } else if (key == APP_KEY_PTT && a->ticks_ms() - e->tapped >= 150) {
+        } else if (key == APP_KEY_EXIT) {
+            e->state = WRITE;
+            e->notice = 0;
+        } else if (key == APP_KEY_PTT && e->notice != T_PERMIT && a->ticks_ms() - e->tapped >= 150) {
+            // Consume this review on every attempt, including a failed safety check.
+            unsigned expected = e->notice == T_ONCE ? PAGER_CONFIRM : PAGER_NORMAL;
             e->notice = T_SENDING;
             draw(a, e);
-            e->notice = transmit(a, s, text, *len);
             e->state = WRITE;
-        } else if (key == APP_KEY_EXIT)
-            e->state = WRITE;
+            a->battery_sample();
+            e->notice = e->preview_freq == a->tx_freq() && a->pager_status() == expected
+                          ? transmit(a, s, text, *len) : T_DENIED;
+        }
     } else if (m == CN && (e->ime.digits[0] || (key >= 2 && key <= 9))) {
         int ch = a->ime_key(&e->ime, key);
         if (ch > 0) {
@@ -258,10 +265,19 @@ static bool handle(const app_api_t *a, Editor *e, unsigned key)
         e->draft = 0;
     } else if (key == APP_KEY_PTT) {
         e->tapped = a->ticks_ms();
-        if (*len || m == TONE)
-            e->state = REVIEW;
-        else
-            e->notice = T_EMPTY;
+        if (!*len && m != TONE) e->notice = T_EMPTY;
+        else if (a->api_size < sizeof(*a) || !a->pager_status) e->notice = T_UPDATE;
+        else {
+            e->preview_freq = a->tx_freq();
+            a->battery_sample();
+            unsigned status = a->pager_status();
+            if (status <= PAGER_CONFIRM) {
+                e->notice = status == PAGER_CONFIRM ? T_PERMIT : T_CHECK;
+                e->state = REVIEW;
+            } else {
+                e->notice = status == PAGER_PROTECTED ? T_GUARD : T_DENIED;
+            }
+        }
     } else if (*len && (key == APP_KEY_UP || key == APP_KEY_DOWN)) {
         if (key == APP_KEY_UP && e->tail < *len) e->tail += step;
         if (key == APP_KEY_DOWN && e->tail) e->tail -= step;
@@ -309,6 +325,7 @@ __attribute__((section(".text.entry"))) void app_main(const app_api_t *a)
         unsigned key = a->get_key();
         if (e.state == REVIEW && a->ticks_ms() - e.tapped > 10000) {
             e.state = WRITE;
+            e.notice = 0;
             refresh = 0;
         }
         if (key < APP_KEY_INVALID && prev == APP_KEY_INVALID) {

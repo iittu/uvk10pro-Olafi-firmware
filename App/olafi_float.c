@@ -107,3 +107,22 @@ uint32_t __aeabi_fdiv(uint32_t a, uint32_t b)
     }
     return pack(sign, exp, quotient | (x != 0));
 }
+
+/* Share a single ordered comparison across the five ARM soft-float predicates.
+ * Return a mask so unordered operands make all five predicates false.
+ * For like signs, binary32 magnitudes sort lexicographically. */
+enum { LESS = 1, EQUAL = 2, GREATER = 4 };
+static unsigned compare(uint32_t a, uint32_t b)
+{
+    const uint32_t x = a & ~SIGN, y = b & ~SIGN;
+    if (x > INF || y > INF) return 0;
+    if (a == b || !(x | y)) return EQUAL;
+    if ((a ^ b) & SIGN) return a & SIGN ? LESS : GREATER;
+    return ((x < y) ^ (a >> 31)) ? LESS : GREATER;
+}
+
+int __aeabi_fcmpeq(uint32_t a, uint32_t b) { return compare(a,b) == EQUAL; }
+int __aeabi_fcmplt(uint32_t a, uint32_t b) { return compare(a,b) == LESS; }
+int __aeabi_fcmple(uint32_t a, uint32_t b) { return (compare(a,b) & (LESS | EQUAL)) != 0; }
+int __aeabi_fcmpgt(uint32_t a, uint32_t b) { return compare(a,b) == GREATER; }
+int __aeabi_fcmpge(uint32_t a, uint32_t b) { return (compare(a,b) & (GREATER | EQUAL)) != 0; }

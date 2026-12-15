@@ -3,6 +3,8 @@
 set -euo pipefail
 name=$1
 label=$2
+version=1.0
+if [[ "$name" == PagerTX ]]; then version=1.1; fi
 python3 ../pager/assets.py "$name"
 arm-none-eabi-gcc -mcpu=cortex-m0plus -mthumb -Oz -fno-inline-functions-called-once -fno-jump-tables -std=c11 \
     -DAPP_K10 -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
@@ -11,5 +13,5 @@ arm-none-eabi-gcc -mcpu=cortex-m0plus -mthumb -Oz -fno-inline-functions-called-o
     "$name.c" ../olafi_runtime.c -lgcc -o "$name.elf"
 arm-none-eabi-objcopy -O binary "$name.elf" "$name.bin"
 python3 ../pack_app.py "$name.bin" "$name.app" --assets pager_assets.bin \
-    --name "$label" --ver 1.0 --api-min 4 --require k10-zh --require ui-language \
+    --name "$label" --ver "$version" --api-min 4 --require k10-zh --require ui-language \
     --exit-main --vma "${APP_VMA:-0x20000280}"

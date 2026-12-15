@@ -27,12 +27,16 @@ def digits(s):
 
 
 class Pager:
-    def __init__(self, build, tx, cfg=None, english=False, done=True, allowed=True):
+    def __init__(self, build, tx, cfg=None, english=False, done=True, allowed=True,
+                 frequency=43365000, old_api=False, lock=0):
         self.build = build
         self.audio, self.keys, self.tones = deque(), deque(), []
         r, cpu, word, stub, _ = setup(build, ("pager_tx" if tx else "pager_rx",), self.audio)
         self.radio = r
-        r.call("RADIO_InitInfo", word(r.sym["gRxVfo"]), 1000, 43365000)
+        r.call("RADIO_InitInfo", word(r.sym["gRxVfo"]), 1000, frequency)
+        r.set_byte("gSetting_F_LOCK", lock)
+        if old_api:
+            cpu.mem_write(r.sym["app_api"] + 2, struct.pack("<H", 516))
         sample_battery(r)
         if not english:
             pack = (build / "OlafiLCD.bin").read_bytes()
@@ -106,7 +110,13 @@ class Pager:
                 return UP
             while self.keys:
                 k = self.keys.popleft()
-                if isinstance(k, str):
+                if isinstance(k, tuple):
+                    # VFO contains the RX and TX frequency records, both initialized above.
+                    vfo = word(r.sym["gTxVfo"])
+                    data = bytes(cpu.mem_read(vfo, 128))
+                    offset = data.rindex(struct.pack("<I", frequency))
+                    cpu.mem_write(vfo + offset, struct.pack("<I", k[0]))
+                elif isinstance(k, str):
                     self.shots[k] = self.frames[-1]
                 elif isinstance(k, list):
                     self.audio.extend(k)
@@ -181,6 +191,39 @@ def signal(bits, baud=1200):
 
 def check(build):
     (build / "screens").mkdir(exist_ok=True)
+    # Off-band preview alone, including repeated PTT, must not touch the modem.
+    extra = 15262500
+    t = Pager(build, True, frequency=extra).run(5, PTT, PTT, "permit", EXIT)
+    t.shows("permit", "有授权按MENU")
+    assert not t.events and not t.writes
+    t = Pager(build, True, frequency=extra).run(
+        5, 2, 0, PTT, M, "once", PTT, "paged", PTT, PTT, "again", EXIT
+    )
+    t.shows("once", "按PTT单发")
+    t.shows("paged", "已发射")
+    t.shows("again", "有授权按MENU")
+    t.wire(ID, 0, "520")
+    for seq in ([EXIT], [UP] * 110):
+        t = Pager(build, True, frequency=extra).run(1, PTT, M, *seq, PTT, PTT, EXIT)
+        assert not t.events and not t.writes
+    for f in (12150000, 13702499, 15597501, 15680000, 16349999, 17397501,
+              24300000, 40602500, 44997501, 45750000):
+        t = Pager(build, True, frequency=f).run(5, PTT, PTT, "protected")
+        t.shows("protected", "保护频段禁发")
+        assert not t.events and not t.writes
+    for f in (13702500, 14399999, 14800000, 15597500, 16350000, 17397500, 44000000, 44997500):
+        t = Pager(build, True, frequency=f).run(1, PTT, PTT, "edge", EXIT)
+        t.shows("edge", "有授权按MENU")
+        assert not t.events and not t.writes
+    for kwargs in ({"lock": 1}, {"allowed": False}, {"old_api": True}):
+        t = Pager(build, True, frequency=extra, **kwargs).run(1, PTT, PTT, "restricted")
+        t.shows("restricted", "请更新固件" if "old_api" in kwargs else "发射受限")
+        assert not t.events and not t.writes
+    t = Pager(build, True, frequency=extra).run(5, PTT, M, (extra + 1250,), PTT, "retuned")
+    t.shows("retuned", "发射受限")
+    assert not t.events and not t.writes
+    print("Pager TX: one-shot consent, guards, locks, old firmware, retune and expiry passed")
+
     tx = Pager(build, True).run(UP, "tx", *digits("5201314"), PTT, "review", PTT, "sent")
     bits = tx.wire(ID, 0, "5201314")
     tx.shows("sent", "已发射")

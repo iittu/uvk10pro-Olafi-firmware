@@ -1,5 +1,7 @@
 # Olafi · UV-K10 Pro
 
+**Pager TX 1.1 本地测试版**　需同时更新 Olafi v1.2.5 主固件和 Pager TX。扩展频点需要单次确认，详见[使用说明](docs/pager.md)。下方在线链接对应已发布版本。
+
 **[在线安装传呼机](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)** · [按键与截图](docs/pager.md) · [下载独立包](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/pager-v1.0.0)　v1.2.4 正常开机连 USB，点「仅安装所选 App」，无需重刷固件。长按 `6` 打开应用列表。
 
 **v1.2.4 GPS 度分秒显示**　「定位蓝牙 → 位置」的菜单预览和定位页都显示度、分、秒与方向，秒保留两位小数。从 v1.2.3 升级只需在 [Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/#flash) 更新主固件，字库和 App 无需重装。
