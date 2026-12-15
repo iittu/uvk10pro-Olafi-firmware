@@ -6,7 +6,7 @@ Olafi 适用于带 GPS 与 Si4732 的泉盛 UV-K10 Pro，Studio 自动识别中�
 
 ## 备份与分项还原
 
-在桌面 Chrome 或 Edge 打开 [Studio 分项还原](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121#restore)，手台正常开机，连接 USB-C。配置功能要求正式版 Olafi v1.2.1。早期同版本测试包若提示缺少配置标记，请更新正式版。
+在桌面 Chrome 或 Edge 打开 [Studio 分项还原](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=122#restore)，手台正常开机，连接 USB-C。配置功能支持正式版 Olafi v1.2.1 和 v1.2.2。早期同版本测试包若提示缺少配置标记，请更新正式版。
 
 1. 「备份配置」生成带 SHA-256 的 JSON，含 70 项配置。「备份字库区」单独保存 132 KiB BIN。两种备份均双读比对，保存在本机。文件可能含呼号、坐标、信道与信令，请勿公开。仅使用自己保存且可信的文件。
 2. 选择文件，点「连接手台并比对」。仅显示差异，默认不选。信道参数、信道名称、信道属性与列表归属可以单独勾选，范围 1–1024，含首尾。完整恢复信道时三项一起选，空记录会覆盖已有记录。单独恢复开机图文时可另选「开机显示方式」。
@@ -20,7 +20,7 @@ Olafi 适用于带 GPS 与 Si4732 的泉盛 UV-K10 Pro，Studio 自动识别中�
 
 **v1.2.2 多人导航**　先更新主固件，正常开机后在同版 Studio 点「更新 APRS 与导航」，安装 APRS RX 1.8 和 GeoNav 0.8。从 v1.2.1 升级无需更新字库。
 
-从 v1.1.1 至 v1.1.4 升级到 v1.2.2 时，刷完主固件后正常开机，在「管理已装 App」点 **更新短波广播**。只更新 SW Radio，保留原设置，无需重刷字库。只刷主固件会保留旧 App 的按键和提示。
+从 v1.1.1 至 v1.1.4 升级到 v1.2.2 时，完成上述步骤后，在「管理已装 App」另点 **更新短波广播**，保留原设置，无需重刷字库。只刷主固件会保留旧 App 的按键和提示。
 
 从 v1.1.0、v1.0.3、v1.0.2、v1.0.1、v1.0.0 或 v0.3.5 升级无需重刷字库。主固件升到 v1.2.2 后正常开机，在「管理已装 App」点 **更新 APRS 与导航**，安装 APRS TX 1.12、APRS Edit 1.4、APRS RX 1.8 和 GeoNav 0.8。只刷主固件会保留旧 App。上次关机停在 APRS RX 或 GeoNav 时，本版开机回主页。Studio 连接 APRS RX、GeoNav 或 APRS TX 时会让手台回主页，临时接收记录会清空。APRS TX 正在发包时会先结束本包。首次安装请先点「安装资源与所选 App」。短波另点「更新短波广播」。从 v1.0.0 或更早升级时，可另选 BroadcastFM 更新调频广播。
 
@@ -216,6 +216,7 @@ python3 tests/olafi_lcd.py build/Olafi --frames build/Olafi/screens
 python3 tests/olafi_home_status.py build/Olafi
 python3 tests/k10_aprs_beacon.py build/Olafi
 python3 tests/olafi_geo.py build/Olafi
+python3 tests/olafi_team.py build/Olafi
 python3 tests/olafi_usb_idle.py build/Olafi
 python3 tests/olafi_aprs_ptt.py build/Olafi/f4hwn.k10.elf
 python3 tests/olafi_gps_position.py build/Olafi

@@ -2,17 +2,17 @@
 
 **v1.2.2 多人导航**　先更新主固件，正常开机后在同版 Studio 点「更新 APRS 与导航」，安装 APRS RX 1.8 和 GeoNav 0.8。从 v1.2.1 升级无需更新字库。
 
-[在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121bl#flash) · [下载 v1.2.1](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/v1.2.1) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
+[在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=122#flash) · [下载 v1.2.2](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/v1.2.2) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
 
 Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 8.02.05）** 开发的中文固件。单守只显示当前信道，双守时上方固定为 A，按 A/B 交换上下两路。除了日常对讲，还可以在机上输入中文、收短信、发 APRS 信标、跟踪队友和卫星、查看频谱、收听 FM 和短波。用浏览器连接 USB-C 就能更新固件、备份校准和安装 App。
 
-**v1.2.2 需同时更新主固件和导航 App。** 主页默认直接输入数字，短按 `#` 再按数字使用快捷功能。修复双守时切换 A/B 后调高静噪，另一路仍持续出底噪的问题。USB-C 充电时的接收效果待实机验证。[首次安装和升级步骤](#安装与升级)
+内置 APRS 收到位置后按 `MENU` 进入 GeoNav，按 `1` 查看最多 5 个台站的编号和呼号。新版已通过 ARM 回放，尚待实机验证。[首次安装和升级步骤](#安装与升级)
 
 ## 备份与还原
 
-[打开 Studio 分项还原](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121#restore) · [操作说明](docs/olafi.md#备份与分项还原)
+[打开 Studio 分项还原](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=122#restore) · [操作说明](docs/olafi.md#备份与分项还原)
 
-正式版 v1.2.1 可双读备份 70 项配置，按字段和信道范围比对、勾选与还原。安装字库时下载的原资源区 BIN 也可还原，请保留文件名。校准 BIN 仅比对。请保管好含信道、位置和呼号的本地文件。
+正式版 v1.2.1 和 v1.2.2 可双读备份 70 项配置，按字段和信道范围比对、勾选与还原。安装字库时下载的原资源区 BIN 也可还原，请保留文件名。校准 BIN 仅比对。请保管好含信道、位置和呼号的本地文件。
 
 ## 单守主页
 
@@ -116,7 +116,7 @@ Studio 提供 **83 个 App，45 个通用安装槽**，也支持本地兼容的 
 
 ## 安装与升级
 
-1. **备份本机校准。** 确认机型和引导版本，正常开机，用桌面 Chrome 或 Edge 打开 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121bl#flash)。连接 USB-C，点「读取校准」，保存两次读取比对一致的文件。
+1. **备份本机校准。** 确认机型和引导版本，正常开机，用桌面 Chrome 或 Edge 打开 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=122#flash)。连接 USB-C，点「读取校准」，保存两次读取比对一致的文件。
 2. **刷主固件。** 关机后按住 PTT 开机进入 BL，选择「刷写主固件」中的设备。写完后松开 PTT，正常开机，点「读取开机版本」确认 v1.2.2。
 3. **按需安装资源。** 首次安装点「安装资源与所选 App」。仍在用旧版短波 App 时，点「更新短波广播」即可保留原设置并安装 SW Radio 3.2。使用多人导航请点「更新 APRS 与导航」。
 
