@@ -28,6 +28,7 @@ const radio={version:'Olafi v1.2.1',
 await assert.rejects(snapshot(radio,'config',progress),/配置标记/);
 ram[0xa17f]=0x51;
 const original=await snapshot(radio,'config',progress);
+assert.deepEqual(await snapshot({...radio,version:'Olafi v1.2.2'},'config',progress),original);
 const backup=await encodeConfig(original);
 const source=await parseBackup('test.json',backup);
 assert.equal(source.data[0xa138],0);assert.equal(source.data[0xa0b0],0);

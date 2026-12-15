@@ -7,10 +7,11 @@
  * The GPS setting, an open position page, or a live APRS timer can own power.
  * With no owner, restore 38400 baud for K-port programming. */
 
-#include "ui/language.h"
+#include "app/k10_text.h"
 #include <string.h>
 #include "app/k10_gps.h"
 #include "app/k10_aprs.h"
+#include "app/k10_aprs_modem.h"
 #include "driver/bk4819.h"
 #include "driver/keyboard.h"
 #include "driver/st7565.h"
@@ -181,42 +182,42 @@ static void draw(void)
     ST7565_BlitStatusLine();
     const bool fix = K10_GPS_HasFix();
     if (details_page) {
-        ZH_Draw(LCD_STR("GPS details", "定位详情"), 0, 127, 0, 6);
+        ZH_Draw(K10_TEXT("GPS details", "定位详情"), 0, 127, 0, 6);
         sprintf(s, "UTC %s %s", gGps.time[0] ? gGps.time : "--:--:--", gGps.date);
         ZH_DrawSmall(s, 1, 0, 13, 6);
         sprintf(s, "NMEA %u", (unsigned)gGps.sentences);
         ZH_DrawSmall(s, 1, 0, 22, 6);
-        sprintf(s, firstFixSeen ? LCD_STR("First fix %us", "首次定位 %u秒") :
-                                 LCD_STR("Searching %us", "搜星 %u秒"),
+        sprintf(s, firstFixSeen ? K10_TEXT("First fix %us", "首次定位 %u秒") :
+                                 K10_TEXT("Searching %us", "搜星 %u秒"),
                 (unsigned)((firstFixSeen ? firstFixTicks : SCHEDULER_GetTick10ms() - powerTick) / 100));
         ZH_Draw(s, 1, 0, 31, 6);
-        ZH_Draw(gSetting_k10_gps ? LCD_STR("* GPS OFF   EXIT", "*关闭定位  EXIT") : LCD_STR("* GPS ON   EXIT", "*开启定位  EXIT"), 0, 127, 44, 6);
+        ZH_Draw(gSetting_k10_gps ? K10_TEXT("* GPS OFF   EXIT", "*关闭定位  EXIT") : K10_TEXT("* GPS ON   EXIT", "*开启定位  EXIT"), 0, 127, 44, 6);
     } else {
-        ZH_Draw(fix ? LCD_STR("GPS fix", "已定位") : LCD_STR("No GPS fix", "未定位"), 0, 127, 0, 6);
-        sprintf(s, LCD_STR("Lat  %s", "纬度  %s"), fix ? gGps.lat : "-");
+        ZH_Draw(fix ? K10_TEXT("GPS fix", "已定位") : K10_TEXT("No GPS fix", "未定位"), 0, 127, 0, 6);
+        sprintf(s, K10_TEXT("Lat  %s", "纬度  %s"), fix ? gGps.lat : "-");
         ZH_Draw(s, 2, 0, 14, 6);
-        sprintf(s, LCD_STR("Lon  %s", "经度  %s"), fix ? gGps.lon : "-");
+        sprintf(s, K10_TEXT("Lon  %s", "经度  %s"), fix ? gGps.lon : "-");
         ZH_Draw(s, 2, 0, 28, 6);
-        sprintf(s, LCD_STR("Alt %sm", "海拔 %sm"), gGps.alt[0] ? gGps.alt : "-");
+        sprintf(s, K10_TEXT("Alt %sm", "海拔 %sm"), gGps.alt[0] ? gGps.alt : "-");
         ZH_Draw(s, 2, 0, 43, 6);
-        sprintf(s, LCD_STR("S %s", "星 %s"), gGps.sats[0] ? gGps.sats : "-");
+        sprintf(s, K10_TEXT("S %s", "星 %s"), gGps.sats[0] ? gGps.sats : "-");
         ZH_Draw(s, 95, 0, 43, 6);
     }
 #else
-    sprintf(s, "GPS %s  %s", gSetting_k10_gps ? LCD_STR("ON", "开") : LCD_STR("PAGE", "查看"),
-            K10_GPS_HasFix() ? LCD_STR("FIX", "已定位") : (gGps.sentences ? LCD_STR("NO FIX", "未定位") : "--"));
+    sprintf(s, "GPS %s  %s", gSetting_k10_gps ? K10_TEXT("ON", "开") : K10_TEXT("PAGE", "查看"),
+            K10_GPS_HasFix() ? K10_TEXT("FIX", "已定位") : (gGps.sentences ? K10_TEXT("NO FIX", "未定位") : "--"));
     UI_PrintStringSmallBold(s, 0, 0, 0);
     sprintf(s, "UTC %s %s", gGps.time[0] ? gGps.time : "--:--:--", gGps.date);
     UI_PrintStringSmallNormal(s, 0, 0, 1);
-    sprintf(s, LCD_STR("LAT %s", "纬度 %s"), K10_GPS_HasFix() && gGps.lat[0] ? gGps.lat : "-");
+    sprintf(s, K10_TEXT("LAT %s", "纬度 %s"), K10_GPS_HasFix() && gGps.lat[0] ? gGps.lat : "-");
     UI_PrintStringSmallNormal(s, 0, 0, 2);
-    sprintf(s, LCD_STR("LON %s", "经度 %s"), K10_GPS_HasFix() && gGps.lon[0] ? gGps.lon : "-");
+    sprintf(s, K10_TEXT("LON %s", "经度 %s"), K10_GPS_HasFix() && gGps.lon[0] ? gGps.lon : "-");
     UI_PrintStringSmallNormal(s, 0, 0, 3);
-    sprintf(s, LCD_STR("ALT %sm SAT %s", "海拔 %sm 星数 %s"), gGps.alt[0] ? gGps.alt : "-", gGps.sats[0] ? gGps.sats : "-");
+    sprintf(s, K10_TEXT("ALT %sm SAT %s", "海拔 %sm 星数 %s"), gGps.alt[0] ? gGps.alt : "-", gGps.sats[0] ? gGps.sats : "-");
     UI_PrintStringSmallNormal(s, 0, 0, 4);
     sprintf(s, "NMEA %u", (unsigned)gGps.sentences);
     UI_PrintStringSmallNormal(s, 0, 0, 5);
-    UI_PrintStringSmallNormal(gSetting_k10_gps ? LCD_STR("* GPS OFF  EXIT", "* 关闭定位 EXIT") : LCD_STR("* GPS ON   EXIT", "* 开启定位 EXIT"), 0, 0, 6);
+    UI_PrintStringSmallNormal(gSetting_k10_gps ? K10_TEXT("* GPS OFF  EXIT", "* 关闭定位 EXIT") : K10_TEXT("* GPS ON   EXIT", "* 开启定位 EXIT"), 0, 0, 6);
 
 #endif
     ST7565_BlitFullScreen();
@@ -289,42 +290,17 @@ bool K10_GPS_Pos(int32_t *lat_ude, int32_t *lon_ude)
     return K10_GPS_ParseAprs(la, lo, lat_ude, lon_ude);
 }
 
-/* Parse one APRS coordinate. Keep the fixed-width degrees and minutes
- * separate so the integer calculation also fits at 180 degrees. */
-static bool parse_aprs_coordinate(const char *s, unsigned degree_digits, int32_t *value)
-{
-    unsigned degrees = 0, minutes = 0;
-    for (unsigned i = 0; i < degree_digits; ++i) {
-        unsigned digit = (unsigned)(*s++ - '0');
-        if (digit > 9) return false;
-        degrees = 10 * degrees + digit;
-    }
-    for (unsigned i = 0; i < 5; ++i) {
-        char c = *s++;
-        if (i == 2) {
-            if (c != '.') return false;
-        } else {
-            unsigned digit = (unsigned)(c - '0');
-            if (digit > 9) return false;
-            minutes = 10 * minutes + digit;
-        }
-    }
-    bool latitude = degree_digits == 2;
-    unsigned limit = latitude ? 90 : 180;
-    if (minutes >= 6000 || degrees > limit || (degrees == limit && minutes)) return false;
-    int32_t magnitude = degrees * 1000000 + minutes * 10000 / 60;
-    if (*s == (latitude ? 'N' : 'E')) *value = magnitude;
-    else if (*s == (latitude ? 'S' : 'W')) *value = -magnitude;
-    else return false;
-    return true;
-}
-
+/* Convert the common decoder's centi-arcseconds to microdegrees.
+ * Divide by 60 first: input precision is 0.01 minute, even at 180°. */
 bool K10_GPS_ParseAprs(const char *la, const char *lo, int32_t *lat_ude, int32_t *lon_ude)
 {
-    int32_t latitude;
-    if (!parse_aprs_coordinate(la, 2, &latitude) || !parse_aprs_coordinate(lo, 3, lon_ude))
-        return false;
-    *lat_ude = latitude;
+    char q[18];
+    memcpy(q,la,8);
+    memcpy(q+9,lo,9);
+    int32_t lat,lon;
+    if (!aprs_point(q,&lat,&lon)) return false;
+    *lat_ude=lat/60*500/3;
+    *lon_ude=lon/60*500/3;
     return true;
 }
 

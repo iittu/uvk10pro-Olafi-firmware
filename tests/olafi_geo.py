@@ -158,7 +158,8 @@ def check(build, fix, ambiguous=False):
         cpu.emu_start(r.sym["APP_LaunchOverlay"] | 1, RETURN, count=10000000)
         assert cpu.reg_read(UC_ARM_REG_PC) == RETURN and cpu.reg_read(REGS[0]) == 0
         assert launches == [0,1,0,1,0], launches
-        assert screens[0]==screens[1]==screens[2]
+        # Auto source can change after a fix is lost. Only the RX source field changes.
+        assert len({x[:940]+x[976:] for x in screens})==1
         if fix=="fix" and not ambiguous:
             png(build/"screens"/"olafi-aprs-rx.png",screens[0])
         assert len(messages)==4 and len(set(messages))==1 and messages[0].startswith(b"TEST01")
@@ -254,9 +255,9 @@ def tracking(build):
     def frame(call=b"TEST01",ssid=9,info=b"!3115.10N/12130.50E>New",dest=b"APRS"):
         return addr(dest)+addr(call,ssid,True)+b"\x03\xf0"+info
     first=frame(info=b"!3113.82N/12128.42E>Old")+b"\x00\x00"
-    frames=[frame(b"OTHER"),frame(ssid=1),frame(info=b"!3161.00N/12130.00E>Bad"),
+    frames=[frame(b"OTHER",info=b"!3114.30N/12128.70E>W"),frame(ssid=1,info=b"!3113.10N/12129.50E>S"),frame(info=b"!3161.00N/12130.00E>Bad"),
             frame(info=b">text"),frame(),frame(info=b"=3117.00N/12132.00E>BadCRC"),
-            frame(dest=b"311TP0",info=bytes([96,49,58,78,29,30,31,62,47])),frame(b"ABC123",15),
+            frame(dest=b"311TP0",info=bytes([96,49,58,78,29,30,31,62,47])),frame(b"ABC123",15,info=b"!3115.10N/12129.90E>N"),
             frame(dest=b"311TP0",info=bytes([96,49,58,78,29,30,31,62,47]))]
     with Path("App/apps/aprsrx/aprsrx.elf").open("rb") as stream:
         state=ELFFile(stream).get_section_by_name(".symtab").get_symbol_by_name("g")[0]["st_value"]
@@ -266,10 +267,10 @@ def tracking(build):
             x=cpu.reg_read(REGS[1])
             label=bytes(cpu.mem_read(cpu.reg_read(REGS[0]),12)).split(b"\0")[0]
             labels[x]=label
-            assert x+len(label)*4 <= {0:10,10:48,48:62,62:83}[x],(x,label)
+            assert x+len(label)*4 <= {0:10,10:48,48:62,62:83,83:111}[x],(x,label)
     a=r.sym["GUI_DisplaySmallest"]&~1
     cpu.hook_add(UC_HOOK_CODE,tiny,begin=a,end=a)
-    key_steps=iter([(11,b"TEST01-9"),(11,b"ABC123-15"),(19,b"ABC123-15"),
+    key_steps=iter([(1,b"TEST01-9"),(19,b"TEST01-9"),(1,b"TEST01-9"),(19,b"TEST01-9"),(11,b"TEST01-9"),(11,b"ABC123-15"),(19,b"ABC123-15"),
                     (12,b"ABC123-15"),(19,b"TEST01-9"),(12,b"TEST01-9"),
                     (19,b"OTHER-9"),(12,b"OTHER-9"),(19,b"TEST01-1"),
                     (12,b"TEST01-1"),(19,b"ABC123-15"),(12,b"ABC123-15"),
@@ -312,6 +313,8 @@ def tracking(build):
                 assert labels[62]==b"0s", labels
                 screens.append(r.frame())
                 now+=9999000
+            elif k==1:
+                png(build/"screens"/"geo-team.png",r.frame())
             elif expected==b"ABC123-15" and k==11:
                 assert labels[62]==b"9999s",labels
                 png(build/"screens"/"geo-max.png",r.frame())
@@ -330,10 +333,10 @@ def tracking(build):
     cpu.reg_write(UC_ARM_REG_LR,RETURN|1)
     cpu.emu_start(r.sym["APP_LaunchOverlay"]|1,RETURN,count=50000000)
     assert cpu.reg_read(UC_ARM_REG_PC)==RETURN and returned==2,(step,returned,hex(cpu.reg_read(UC_ARM_REG_PC)))
-    png(build/"screens"/"geo-live.png",screens[7])
+    png(build/"screens"/"geo-live.png",screens[8])
     screens=[s[128:] for s in screens]
-    assert len(screens)==10 and all(x==screens[0] for x in screens[1:5])
-    assert screens[4]!=screens[5]==screens[6]!=screens[7]==screens[8]==screens[9]
+    assert len(screens)==10 and screens[0]!=screens[1]!=screens[2]==screens[3]==screens[4]
+    assert screens[4]!=screens[5]==screens[6]!=screens[7]!=screens[8]==screens[9]
     assert len(handoffs)==2 and all(m.startswith(b"TEST01-9\0") for m in handoffs)
     assert struct.unpack_from("<ii",handoffs[1],12)==(31*360000+1400*60,121*360000+3050*60)
     assert not r.writes

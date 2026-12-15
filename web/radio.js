@@ -294,6 +294,11 @@ export async function install(port, components, progress, expectedVersion) {
       const size=u32(blob,8), name=text(blob.slice(20,36));
       let res=u16(blob,60);
       check(blob.length>=64&&text(blob.slice(0,4))==='FAP1'&&u16(blob,4)===1&&blob[6]===1&&size>=2&&size<=4096&&res<=3840&&64+size+res===blob.length&&u32(blob,52)===0x20000280,'App 文件结构无效');
+      if (u32(blob,56)&0x4000) {
+        const release = /^Olafi v(\d+)\.(\d+)\.(\d+)$/.exec(version);
+        check(release && (+release[1]>1 || (+release[1]===1 && (+release[2]>2 ||
+          (+release[2]===2 && +release[3]>=2)))), '多人导航需要 Olafi v1.2.2 或更新的主固件');
+      }
       const matches=[];slots.forEach((h,i)=>{if(i<45&&equal(h.slice(0,4),blob.slice(0,4))&&equal(h.slice(20,36),blob.slice(20,36)))matches.push(i);});
       check(matches.length<=1,'设备上存在同名 App '+name);
       const candidates=item.font?[45]:matches.length?matches:slots.flatMap((h,i)=>i<45&&!used.has(i)&&h.every(b=>b===255)?[i]:[]);

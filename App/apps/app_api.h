@@ -586,7 +586,7 @@ typedef struct app_api {
 #define APP_API_SIZE_OLAFI_APRS 492u
 #define APP_API_SIZE_OLAFI_MODEM 496u
 #define APP_API_SIZE_OLAFI_TRACK 508u
-#define APP_RX_SESSION_BYTES 816u
+#define APP_RX_SESSION_BYTES 1032u
 
 /* Serial ports and serial_ctl state bits (API level 3). */
 enum { APP_SERIAL_USB = 0, APP_SERIAL_KPLUG = 1 };

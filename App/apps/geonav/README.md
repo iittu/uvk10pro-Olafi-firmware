@@ -1,7 +1,9 @@
 # GeoNav
 
+Olafi v1.2.2 requires APRS RX 1.8 and GeoNav 0.8 for team mode. Press 1 to match numbered positions to callsigns, 0 to select Auto, MEM or GPS. Manual modes wait for the selected source.
+
 GeoNav shows the bearing and approximate distance to a received position.
-It checks the on-board GPS once a second. Without a fix it uses the position
+It checks the on-board GPS once a second. In Auto mode without a fix it uses the position
 saved in the built-in APRS profile (MEM), even if APRS TX is not installed.
 
 The left half is an azimuth dial, north up: a radial from home ends in an
@@ -19,7 +21,9 @@ altitude.
 1. Save a fallback point in the built-in APRS screen or APRS Edit.
 2. Decode a position in **Sonde RS41**, **Sonde M10**, **Sonde M20** or
    **Sonde MRZ**, or receive a Mic-E or uncompressed position in **APRS RX**.
-   Opened from the menu, GeoNav shows `NO TARGET` / `From Sonde/APRS RX`.
+   Opened from the menu, Olafi v1.2.2 requires APRS RX 1.8 and GeoNav 0.8 for team mode. Press 1 to match numbered positions to callsigns, 0 to select Auto, MEM or GPS. Manual modes wait for the selected source.
+
+GeoNav shows `NO TARGET` / `From Sonde/APRS RX`.
 3. Press `MENU` in the receiver application to open GeoNav.
 4. Press `EXIT` in GeoNav to return to that receiver application.
 

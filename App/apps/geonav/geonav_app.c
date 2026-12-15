@@ -7,13 +7,13 @@
 #include "../app_api.h"
 #include "../aprs_history.h"
 #include "../../app/k10_aprs_modem.h"
-#include "../aprs_mice.h"
+#include "../geonav_handoff.h"
 #include "geonav_assets.h"
 
 #define LAT_MAX_CAS  32400000L
 #define LON_MAX_CAS  64800000L
 #define CIRCLE_CAS  129600000L
-#define BATTERY_MS       5000u
+#define BATTERY_MS       1000u
 #define LOOP_MS            20u
 #define CX     ((int16_t)DIAL_R)    /* dial centre, both axes */
 #define COL_X              58u     /* right column, beside the dial */
@@ -26,6 +26,7 @@
 #define UI(off) (ui + (off) - T_TITLE)
 
 static const app_api_t *A;
+static bool roster;
 
 uint64_t __aeabi_uidivmod(uint32_t n, uint32_t d) { return A->uidivmod(n, d); }
 uint64_t __aeabi_uidiv(uint32_t n, uint32_t d) __attribute__((alias("__aeabi_uidivmod")));
@@ -75,10 +76,10 @@ static uint16_t bearing(int32_t east, int32_t north)
     return (uint16_t)(angle >= 360u ? 0u : angle);
 }
 
-static unsigned home_position(int32_t *lat, int32_t *lon)
+static unsigned home_position(unsigned mode,int32_t *lat, int32_t *lon)
 {
     char raw[19];
-    unsigned source=A->aprs_read(raw,true);
+    unsigned source=team_home(A,mode,raw);
     return source && A->aprs_point(raw,lat,lon) ? source : 0;
 }
 
@@ -138,13 +139,7 @@ static uint32_t navigation(int32_t home_lat, int32_t home_lon,
 
 /* Keep x=83..127 free for resident voltage and battery. An AX.25 call
  * including SSID is at most nine characters. No age for sonde snapshots. */
-struct station {
-    geonav_handoff_t msg;
-    uint32_t received;
-    uint8_t index; /* HISTORY once the raw packet is no longer in the log */
-};
-
-static void status(const char *ui, const struct station *st, unsigned source, bool live)
+static void status(const char *ui, const struct station *st, unsigned source, const struct aprs_session *live)
 {
     A->status_clear();
     if (live) {
@@ -163,8 +158,21 @@ static void status(const char *ui, const struct station *st, unsigned source, bo
     } else {
         A->print_tiny(st->msg.label[0] ? st->msg.label : UI(T_TITLE), 0, 1, true, true);
     }
-    if (source) A->print_tiny(source == 2 ? "GPS" : "MEM", 48, 1, true, true);
+    if (live && live->source)
+        A->print_inverse(live->source==2?"GPS":"MEM",48,0,true,true,60);
+    else if (source) A->print_tiny(source == 2 ? "GPS" : "MEM", 48, 1, true, true);
     A->draw_battery();
+    char text[12];
+    unsigned v=*A->sys_battery_voltage;
+    char *o=A->append_u32(text,A->sys_battery_percent(v));
+    *o++='%';
+    if (o-text<4) *o++=' ';
+    *o++='0'+v/100%10;
+    *o++='.';
+    *o++='0'+v/10%10;
+    *o=0;
+    memset(A->status_line+83,0,28);
+    A->print_tiny(text,83,1,true,true);
     A->blit_status();
 }
 
@@ -206,7 +214,7 @@ static void segment(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
 }
 
 /* The static compass geometry is generated alongside the dial bitmap. */
-static void arrow(int8_t p[8], unsigned heading)
+static void arrow(int8_t p[8], unsigned heading, bool selected)
 {
     unsigned angle=heading>180 ? 360-heading : heading;
     A->asset_read(ARROWS + (angle>90 ? 180-angle : angle)*8u, p, 8);
@@ -216,6 +224,7 @@ static void arrow(int8_t p[8], unsigned heading)
             p[6+axis]=-p[6+axis];
         }
     }
+    if (!selected) return;
     segment(CX, CX, p[0], p[1]);
     for (unsigned i=2; i<=4; i+=2)
         segment(p[0], p[1], p[i], p[i+1]);
@@ -232,38 +241,62 @@ static void degree_ring(uint8_t x, uint8_t y)
     A->draw_rect(A->fb, x, y, (int16_t)(x + 2u), (int16_t)(y + 2u), true);
 }
 
-static void draw_navigation(const char *ui, const geonav_handoff_t *target,
+static void draw_navigation(const char *ui, const struct tracks *t,
                             int32_t home_lat, int32_t home_lon)
 {
     char line[24], table[T_DIR_STRIDE];
     char *out;
     int8_t p[8];
-    uint16_t heading;
-    const uint32_t distance_m = navigation(home_lat, home_lon,
-                                           target->lat_cas, target->lon_cas, &heading);
+    unsigned sel=t->selected;
+    const geonav_handoff_t *target=&t->list[sel].msg;
+    uint16_t headings[HISTORY];
+    uint32_t distances[HISTORY], farthest=0;
+    for (unsigned i=0;i<t->count;i++) {
+        const geonav_handoff_t *m=&t->list[i].msg;
+        distances[i]=navigation(home_lat,home_lon,m->lat_cas,m->lon_cas,&headings[i]);
+        if (distances[i]>farthest) farthest=distances[i];
+    }
+    uint32_t distance_m=distances[sel];
+    uint16_t heading=headings[sel];
     A->display_clear();
 
     /* Fixed dial, then the azimuth: a radial from home to the rim, ended by
      * an arrow tip on the graduation. */
     for (uint8_t page = 0u; page < DIAL_PAGES; page++)
         A->asset_read((uint16_t)(DIAL + page * DIAL_W), A->fb[page], DIAL_W);
-    arrow(p, heading);
+    arrow(p, heading,true);
 
     /* 1-2-5 range ring: twice the ring covers at least 1.25 x the distance,
      * so the target never reaches the arrow tip. */
     uint32_t ring_m = 100u;
-    for (uint8_t k = 0u; ring_m * 8u < distance_m * 5u; k = k == 2u ? 0u : (uint8_t)(k + 1u))
+    for (uint8_t k = 0u; ring_m * 8u < farthest * 5u; k = k == 2u ? 0u : (uint8_t)(k + 1u))
         ring_m = k == 1u ? ring_m * 5u / 2u : ring_m * 2u;
-    const int radius = (int)(distance_m * DIAL_RING / ring_m);
-    p[0] = CX + ((p[6]*radius + 32) >> 6);
-    p[1] = CX + ((p[7]*radius + 32) >> 6);
-    for (int16_t dy = -3; dy <= 3; dy++)
-        for (int16_t dx = -3; dx <= 3; dx++) {
-            const int16_t d = (int16_t)((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy));
-            if (d <= 3) plot(p[0] + dx, p[1] + dy, d < 3);   /* blip in a white halo */
-        }
+    /* Roster has no labelled ring. Spread the group across the available
+     * pixels while keeping a single linear distance scale for all IDs. */
+    if (roster && farthest) ring_m=farthest*DIAL_RING/20+1;
+    /* Shared scale across all IDs. Draw the selected marker last. */
+    for (unsigned j=t->count;j--;) {
+        unsigned i=(sel+j)%t->count;
+        arrow(p,headings[i],false);
+        int radius=(int)(distances[i]*DIAL_RING/ring_m);
+        int x=CX+((p[6]*radius+32)>>6), y=CX+((p[7]*radius+32)>>6);
+        if (roster) {
+            char id[3]={'1'+i,0,0};
+            for (int dy=-3;dy<=3;dy++)
+                for (int dx=-2;dx<=2;dx++) plot(x+dx,y+dy,true);
+            A->print_tiny(id,x-1,y-2,false,false);
+            id[1]=i==sel ? '>' : ' ';
+            A->print_tiny(id,COL_X,3+10*i,false,true);
+            A->print_tiny(t->list[i].msg.label,COL_X+10,3+10*i,false,true);
+        } else if (j) A->draw_rect(A->fb,x-2,y-2,x+2,y+2,true);
+        else for (int dy=-3;dy<=3;dy++)
+            for (int dx=-3;dx<=3;dx++) {
+                int d=abs32(dx)+abs32(dy);
+                if (d<=3) plot(x+dx,y+dy,d<3);
+            }
+    }
+    if (roster) return;
     A->draw_rect(A->fb, CX - 1, CX - 1, CX + 1, CX + 1, true);
-
     /* Distance in big digits, its unit beside them. */
     const char *unit = UI(T_KM) + 1;
     out = line;
@@ -332,42 +365,6 @@ void *memcpy(void *d, const void *s, size_t n)
     return d;
 }
 
-static bool position(geonav_handoff_t *msg, const frame_t *frame)
-{
-    const uint8_t *f=frame->buf;
-    unsigned n=frame->len;
-    unsigned i=13;
-    while (i<n && !(f[i]&1)) i+=7;
-    i+=3;
-    if (i+2>=n || !A->aprs_sender(msg->label,f)) return false;
-    const uint8_t *q=f+i;
-    int32_t la,lo,alt=0;
-    uint8_t flags=GEONAV_HAS_POS;
-    if (*q=='!' || *q=='=' || *q=='/' || *q=='@') {
-        unsigned off=(*q=='/' || *q=='@') ? 8 : 1;
-        if (i+off+19+2>n || !A->aprs_point((const char *)q+off,&la,&lo)) return false;
-    } else if (i+9+2>n || !(*q=='\'' || *q=='`' || *q==28 || *q==29) ||
-               !(flags=mice_point(A,f,q,&la,&lo))) return false;
-    else {
-        unsigned j=i+9;
-        if (j<n-2 && (f[j]=='\'' || f[j]=='\x60' || f[j]=='>' || f[j]==']')) j++;
-        if (j+4<=n-2 && f[j+3]=='}') {
-            for (unsigned k=0; k<3; k++) {
-                unsigned digit=f[j+k]-33u;
-                if (digit>=91) { alt=0; break; }
-                alt=alt*91+digit;
-                if (k==2) { alt-=10000; flags|=GEONAV_HAS_ALT; }
-            }
-        }
-    }
-    if (!(la|lo)) return false;
-    msg->lat_cas=la;
-    msg->lon_cas=lo;
-    msg->alt_m=alt;
-    msg->flags=flags;
-    return true;
-}
-
 /* While the dial owns the overlay, use the resident Bell 202 modem.
  * Yield between frames for keys/GPS. Never block EXIT on a noisy signal. */
 struct listener {
@@ -375,42 +372,7 @@ struct listener {
     int32_t dc;
 };
 
-/* Keep one latest valid point per call/SSID even when a run of text
- * messages displaces it from the raw log. Never evict the selected call. */
-struct tracks {
-    struct station list[HISTORY];
-    unsigned count, selected;
-};
-
-static bool remember(struct tracks *t, struct aprs_session *s, unsigned index)
-{
-    geonav_handoff_t msg={0};
-    if (!position(&msg,s->history[index])) return false;
-    unsigned i=0;
-    while (i<t->count) {
-        unsigned k=0;
-        while (msg.label[k] && msg.label[k]==t->list[i].msg.label[k]) k++;
-        if (msg.label[k]==t->list[i].msg.label[k]) break;
-        i++;
-    }
-    if (i==t->count) {
-        if (i<HISTORY) t->count++;
-        else {
-            unsigned oldest=0;
-            for (unsigned j=0;j<HISTORY;j++) {
-                unsigned age=s->received[index]-t->list[j].received;
-                if (j!=t->selected && age>=oldest) { oldest=age; i=j; }
-            }
-        }
-    }
-    struct station *st=&t->list[i];
-    st->received=s->received[index];
-    st->index=index;
-    st->msg=msg;
-    return i==t->selected;
-}
-
-static bool listen(struct listener *rx, struct aprs_session *s, struct tracks *t)
+static bool listen(struct listener *rx, struct aprs_session *s)
 {
     struct aprs_packet pkt;
     uint32_t next=A->cycles_48mhz();
@@ -424,9 +386,7 @@ static bool listen(struct listener *rx, struct aprs_session *s, struct tracks *t
             s->count=A->aprs_push(s,s->count,rx->demod.frame,n);
             s->nOk++;
             if (++s->cur>=s->count) { s->cur=0; s->top=0; }
-            for (unsigned j=0;j<t->count;j++)
-                if (t->list[j].index<HISTORY) t->list[j].index++;
-            return remember(t,s,0);
+            return true;
         }
         if (i>=400 && (!rx->demod.active || !rx->demod.length || i>=20000)) return false;
     }
@@ -436,8 +396,9 @@ __attribute__((section(".text.entry"), used))
 void app_main(const app_api_t *api)
 {
     /* Sonde handoffs remain snapshots. APRS sessions follow the selected source. */
-    struct tracks t={.count=1};
-    geonav_handoff_t *msg=&t.list[0].msg;
+    struct tracks snapshot={.count=1};
+    struct tracks *t=&snapshot;
+    geonav_handoff_t *msg=&t->list[0].msg;
     char from[APP_NAME_LEN + 1];
     char ui[UI_SIZE];
     int32_t home_lat=0, home_lon=0;
@@ -451,9 +412,22 @@ void app_main(const app_api_t *api)
     char saved=msg->label[n];
     msg->label[n]=0;
     if (s) {
-        t.list[0].index=s->cur;
-        t.list[0].received=s->received[s->cur];
-        for (unsigned i=s->count;i;i--) remember(&t,s,i-1);
+        s->tracking=1;
+        t=&s->team;
+        unsigned i=0;
+        for (;i<t->count;i++) {
+            unsigned k=0;
+            while (msg->label[k] && msg->label[k]==t->list[i].msg.label[k]) k++;
+            if (msg->label[k]==t->list[i].msg.label[k]) break;
+        }
+        if (i==t->count) {
+            if (i==HISTORY) i=t->selected;
+            else t->count++;
+            t->list[i]=snapshot.list[0];
+            t->list[i].index=s->cur;
+            t->list[i].received=s->received[s->cur];
+        }
+        t->selected=i;
     }
     A->asset_read(T_TITLE, ui, UI_SIZE);
     A->backlight_on();
@@ -467,29 +441,30 @@ void app_main(const app_api_t *api)
     bool refresh=true;
     unsigned source=0;
     for (;;) {
-        struct station *st=&t.list[t.selected];
+        struct station *st=&t->list[t->selected];
         uint32_t now=A->ticks_ms();
         bool battery=now-battery_at>=BATTERY_MS;
         if (battery) { battery_at=now; A->battery_sample(); }
         if (refresh || battery || now-check_at>=1000) {
             check_at=now;
             int32_t lat=0,lon=0;
-            unsigned next=home_position(&lat,&lon);
+            unsigned next=home_position(s?s->source:0,&lat,&lon);
             if (refresh || next!=source || lat!=home_lat || lon!=home_lon) {
                 source=next;
                 home_lat=lat;
                 home_lon=lon;
                 if (!have_target) message_screen(ui,T_NO_TARGET,T_OPEN_SOURCE,T_BACK);
                 else if (!source) message_screen(ui,T_QTH_MISSING,T_SET_HOME,T_BACK);
-                else draw_navigation(ui,&st->msg,lat,lon);
+                else draw_navigation(ui,t,lat,lon);
                 A->blit_full();
             }
-            status(ui,st,source,s!=NULL);
+            status(ui,st,source,s);
         }
-        refresh=s && listen(&rx,s,&t);
+        refresh=s && listen(&rx,s);
         uint8_t key=A->get_key();
         if (key!=previous && key==APP_KEY_EXIT) {
             if (s) {
+                s->tracking=0;
                 A->af_capture_close();
                 A->set_af(APP_AF_MUTE);
                 unsigned index=st->index<s->count ? st->index : 0;
@@ -500,9 +475,17 @@ void app_main(const app_api_t *api)
             return;
         }
         if (s && previous!=key && (key==APP_KEY_UP || key==APP_KEY_DOWN)) {
-            t.selected=(t.selected+(key==APP_KEY_UP ? t.count-1 : 1))%t.count;
+            t->selected=(t->selected+(key==APP_KEY_UP ? t->count-1 : 1))%t->count;
             refresh=true;
             A->backlight_on();
+        }
+        if (s && previous!=key && key==APP_KEY_0) {
+            if (++s->source>2) s->source=0;
+            refresh=true;
+        }
+        if (s && previous!=key && key==APP_KEY_1) {
+            roster=!roster;
+            refresh=true;
         }
         previous=key;
         A->backlight_update();

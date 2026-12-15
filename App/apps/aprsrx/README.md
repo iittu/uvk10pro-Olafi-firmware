@@ -1,6 +1,6 @@
 # APRS RX: on-radio APRS receiver (work in progress)
 
-On Olafi v1.1.0, install APRS RX 1.7 with GeoNav 0.7. The shared volatile
+On Olafi v1.2.2, install APRS RX 1.8 with GeoNav 0.8. Press 0 for Auto, MEM or GPS and 3 for the team dial. The shared volatile
 history timestamps each packet when it is received. In GeoNav, LEFT/RIGHT
 switch stations and EXIT returns to the selected packet if retained.
 A Studio handshake exits both apps before accessing NOR.

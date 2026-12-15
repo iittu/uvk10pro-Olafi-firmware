@@ -7,7 +7,7 @@
   <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
   <title>Olafi Studio · UV-K10 Pro</title>
   <link rel="stylesheet" href="./style.css?studio=4">
-  <script type="module" src="./studio.js?studio=21"></script>
+  <script type="module" src="./studio.js?studio=22"></script>
 </head>
 <body>
   <header>
@@ -77,8 +77,8 @@
       </section>
       <section class="card" id="manage">
         <h2>管理已装 App</h2>
-        <p><strong>v1.2.1 主页</strong>　单守只显示当前信道。双守按 A/B 交换上下两路，上方始终为 A。直接输入频率或信道号。短按 # 显示 F，再按数字使用快捷功能，3 秒后自动取消。原键位可在「按键 → 键盘模式 → 功能优先」恢复。</p>
-        <p>v1.2.1 正常开机点「更新 APRS 与导航」，安装 APRS RX 1.7 和 GeoNav 0.7，无需重刷主固件或字库。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
+        <p><strong>v1.2.2 主页</strong>　单守只显示当前信道。双守按 A/B 交换上下两路，上方始终为 A。直接输入频率或信道号。短按 # 显示 F，再按数字使用快捷功能，3 秒后自动取消。原键位可在「按键 → 键盘模式 → 功能优先」恢复。</p>
+        <p>先刷 v1.2.2 主固件，正常开机点「更新 APRS 与导航」，安装 APRS RX 1.8 和 GeoNav 0.8。原 v1.2.1 字库无需更新。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
         <div class="buttons">
           <button type="button" id="sw-upgrade" data-serial data-build>更新短波广播</button>
           <button type="button" id="radio-upgrade" data-serial data-build>更新 APRS 与导航</button>
@@ -91,7 +91,7 @@
     </div>
     <section class="card library" id="restore">
       <h2>备份与分项还原</h2>
-      <p>正常开机连接 USB-C。配置需要 Olafi v1.2.1，可分别还原信道、扫描列表、按键、显示、开机图文、MDC 和 APRS 等。备份含呼号与位置等个人信息，请妥善保管。</p>
+      <p>正常开机连接 USB-C。配置需要 Olafi v1.2.1 或 v1.2.2，可分别还原信道、扫描列表、按键、显示、开机图文、MDC 和 APRS 等。备份含呼号与位置等个人信息，请妥善保管。</p>
       <div class="buttons">
         <button id="save-config" data-serial>备份配置</button>
         <button id="save-region" data-serial>备份字库区</button>
@@ -128,8 +128,9 @@
         <figure><img src="./olafi-ime-readings.png" alt="输入 7426，六个拼音同屏，pian 反白" width="384" height="192"><figcaption>短信和信道命名共用九键输入。反白是当前读音，按 MENU 后用左右键换音。</figcaption></figure>
         <figure><img src="./olafi-categories.png" alt="设置分类中选中了应用" width="384" height="192"><figcaption>主页右键选下一信道，左键选上一信道。MENU 打开分类，「全部」保留原编号。</figcaption></figure>
         <figure><img src="./olafi-beacon.png?v=120" alt="主页显示信标匹配 B 路发射频率 438.80000 MHz" width="384" height="192"><figcaption>APRS 后面是固定发射频率（MHz）。A、B 或 AB 表示当前同频的发射通道。换台不改变信标，语音 PTT 优先。</figcaption></figure>
-        <figure><img src="./geo-live.png?v=120" alt="GeoNav 跟踪 TEST01-9，距离 794 米，方位 90 度" width="384" height="192"><figcaption>在 APRS RX 选中位置包按 MENU。左右键切换有位置的呼号，左上角 ~ 表示 Mic-E 模糊位置，距离和方向按区域中心估算。RX 和 ~ 都会继续收包。秒数表示距上次收到该台有效位置的时间，坐标相同也会归零。EXIT 返回消息列表。</figcaption></figure>
-        <figure><img src="./geo-saved.png?v=120" alt="GeoNav 使用保存坐标，标记为 MEM" width="384" height="192"><figcaption>GPS 表示实时定位，失锁后自动用内置 APRS 保存的坐标（MEM）。在 APRS TX 按 0 也能编辑这组坐标，按 3 可选 3、5、10、30 秒和分钟档。</figcaption></figure>
+        <figure><img src="./geo-five.png?v=122" alt="五个台站同屏，编号对应右侧队友呼号" width="384" height="192"><figcaption>内置 APRS 收到位置后按 MENU，或在 RX 按 3 打开队友罗盘。按 1 切换编号和呼号，左右键切换队友。最多暂存 5 台。两款 App 按 0 切换自动、MEM、GPS。</figcaption></figure>
+        <figure><img src="./geo-live.png?v=122" alt="GeoNav 跟踪 TEST01-9，距离 794 米，方位 90 度" width="384" height="192"><figcaption>在 APRS RX 选中位置包按 MENU。左右键切换有位置的呼号，左上角 ~ 表示 Mic-E 模糊位置，距离和方向按区域中心估算。RX 和 ~ 都会继续收包。秒数表示距上次收到该台有效位置的时间，坐标相同也会归零。EXIT 返回消息列表。</figcaption></figure>
+        <figure><img src="./geo-saved.png?v=120" alt="GeoNav 使用保存坐标，标记为 MEM" width="384" height="192"><figcaption>自动模式优先使用 GPS，失锁后用内置 APRS 保存的坐标（MEM）。在 APRS TX 按 0 也能编辑这组坐标，按 3 可选 3、5、10、30 秒和分钟档。</figcaption></figure>
         <figure><img src="./olafi-aprs-timer.png?v=120" alt="APRS 信标间隔及发送频率" width="384" height="192"><figcaption>在所需 FM 频率按 # 2 进入 APRS，设置呼号和位置。按 5 输入 5–3600 秒，MENU 保存，0 关闭。退出或换信道后继续定时。</figcaption></figure>
         <figure><img src="./olafi-aprs-position.png" alt="APRS 位置已存，6 存定位和 3 改坐标快捷键" width="384" height="192"><figcaption>在内置 APRS 按 6 保存当前 GPS 定位。MEM 表示使用已存坐标，按 3 查看或修改，按 2 切回实时 GPS。</figcaption></figure>
         <figure><img src="./olafi-position-menu.png?v=033" alt="位置菜单直接显示纬度 3823.12N 和经度 10454.56W" width="384" height="192"><figcaption>「定位蓝牙 → 位置」定位后实时显示两行坐标。上行为纬度，下行为经度，格式为度、分和方向。</figcaption></figure>

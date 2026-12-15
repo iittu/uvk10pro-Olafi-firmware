@@ -144,7 +144,7 @@ _Static_assert(APP_SLOT_COUNT <= APP_SLOT_CEILING &&
 enum {
     APP_AVAILABLE_CAPS = APP_CAP_CFG_PROXY
 #ifdef ENABLE_OLAFI
-                       | APP_CAP_OLAFI_APRS | APP_CAP_RX_SESSION | APP_CAP_APRS_MODEM | APP_CAP_APRS_TRACK
+                       | APP_CAP_OLAFI_APRS | APP_CAP_RX_SESSION | APP_CAP_APRS_MODEM | APP_CAP_APRS_TRACK | APP_CAP_APRS_TEAM
 #endif
 #ifdef ENABLE_K10_ZH
                        | APP_CAP_K10_ZH | APP_CAP_UI_LANGUAGE | APP_CAP_SYSINFO_COLLECT
@@ -954,8 +954,73 @@ static uint32_t app_ticks_ms(void)
 }
 
 #ifdef ENABLE_OLAFI
-/* Both demodulators supply complete FCS-checked UI frames, 18..330 bytes. */
-static unsigned aprs_push(void *session, unsigned count, const uint8_t *body, uint16_t n)
+#include "apps/aprs_mice.h"
+static bool position(geonav_handoff_t *msg, const frame_t *frame)
+{
+    const uint8_t *f=frame->buf;
+    unsigned n=frame->len;
+    unsigned i=13;
+    while (i<n && !(f[i]&1)) i+=7;
+    i+=3;
+    if (i+2>=n || !aprs_sender(msg->label,f)) return false;
+    const uint8_t *q=f+i;
+    int32_t la,lo,alt=0;
+    uint8_t flags=GEONAV_HAS_POS;
+    if (*q=='!' || *q=='=' || *q=='/' || *q=='@') {
+        unsigned off=(*q=='/' || *q=='@') ? 8 : 1;
+        if (i+off+19+2>n || !aprs_point((const char *)q+off,&la,&lo)) return false;
+    } else if (i+9+2>n || !(*q=='\'' || *q=='`' || *q==28 || *q==29) ||
+               !(flags=mice_point(f,q,&la,&lo))) return false;
+    else {
+        unsigned j=i+9;
+        if (j<n-2 && (f[j]=='\'' || f[j]=='\x60' || f[j]=='>' || f[j]==']')) j++;
+        if (j+4<=n-2 && f[j+3]=='}') {
+            for (unsigned k=0; k<3; k++) {
+                unsigned digit=f[j+k]-33u;
+                if (digit>=91) { alt=0; break; }
+                alt=alt*91+digit;
+                if (k==2) { alt-=10000; flags|=GEONAV_HAS_ALT; }
+            }
+        }
+    }
+    if (!(la|lo)) return false;
+    msg->lat_cas=la;
+    msg->lon_cas=lo;
+    msg->alt_m=alt;
+    msg->flags=flags;
+    return true;
+}
+
+static void remember(struct tracks *t, struct aprs_session *s, unsigned index)
+{
+    geonav_handoff_t msg={0};
+    if (!position(&msg,s->history[index])) return;
+    unsigned i=0;
+    while (i<t->count) {
+        unsigned k=0;
+        while (msg.label[k] && msg.label[k]==t->list[i].msg.label[k]) k++;
+        if (msg.label[k]==t->list[i].msg.label[k]) break;
+        i++;
+    }
+    if (i==t->count) {
+        if (i<HISTORY) t->count++;
+        else {
+            unsigned oldest=0;
+            for (unsigned j=0;j<HISTORY;j++) {
+                unsigned age=s->received[index]-t->list[j].received;
+                if ((!s->tracking || j!=t->selected) && age>=oldest) { oldest=age; i=j; }
+            }
+        }
+    }
+    struct station *st=&t->list[i];
+    st->received=s->received[index];
+    st->index=index;
+    st->msg=msg;
+    if (!s->tracking) t->selected=i;
+}
+
+/* All three receivers supply complete FCS-checked UI frames, 18..330 bytes. */
+unsigned aprs_push(void *session, unsigned count, const uint8_t *body, uint16_t n)
 {
     struct aprs_session *s=session;
     frame_t **history=s->history;
@@ -986,7 +1051,10 @@ static unsigned aprs_push(void *session, unsigned count, const uint8_t *body, ui
     history[0]=f;
     memcpy(f->buf,body,n);
     f->len=n;
-    f->rssi=app_rssi_dbm();              /* capture while the carrier is still up */
+    for (unsigned j=0;j<s->team.count;j++)
+        if (s->team.list[j].index<HISTORY) s->team.list[j].index++;
+    remember(&s->team,s,0);
+    f->rssi=app_rssi_dbm();
     return count;
 }
 
@@ -2061,24 +2129,26 @@ uint8_t gAppLastSlot;
  * stack growth).  Returns the result of the last app of the chain, which
  * gAppLastSlot names: the one that ended it, or a hand-off target
  * that failed to launch.  A runaway-chain guard returns APP_CHAIN_ABORTED. */
-uint8_t APP_LaunchOverlay(uint8_t slot)
+static uint8_t launch_chain(uint8_t slot, void *seed)
 {
     gAppVfoExit = false;   /* result belongs only to this top-level launch */
     uint8_t fast_hops = 0;
 #ifdef ENABLE_OLAFI
-    rx_session = NULL;
+    bool gps=seed!=NULL;
+    rx_session = seed;
 #endif
     /* A menu or shortcut launch carries no message; a power-on resume gives
      * its app back the one it was launched with (APP_ResumeOverlay). */
     app_state.handoff_unread = app_state.handoff_resume == slot + 1u;
     app_state.handoff_resume = 0u;
+    uint8_t rc;
     for (;;) {
         gAppLastSlot = slot;
         app_state.handoff_next = 0;
         const uint32_t started = SCHEDULER_GetTick10ms();
         app_header_t h;
-        uint8_t rc = app_read_validated_header(slot, &h);
-        if (rc != APP_OK) return rc;
+        rc = app_read_validated_header(slot, &h);
+        if (rc != APP_OK) break;
 #ifdef ENABLE_OLAFI
         /* Allocate at most once per chain. Moving the RX ring here from
          * app_main keeps it alive across GeoNav without writing it to NOR. */
@@ -2086,18 +2156,53 @@ uint8_t APP_LaunchOverlay(uint8_t slot)
             rx_session = __builtin_alloca(APP_RX_SESSION_BYTES);
             memset(rx_session, 0, APP_RX_SESSION_BYTES);
         }
+        if (!gps && (h.required_caps & APP_CAP_APRS_TEAM)) {
+            gps=true;
+            K10_GPS_PagePower(true);
+        }
+        if (rx_session) ((struct aprs_session *)rx_session)->decode=position;
 #endif
         rc = app_launch(slot, &h);
         if (rc != APP_OK || gAppVfoExit || !app_state.handoff_next)
-            return rc;
+            break;
         slot = app_state.handoff_next - 1u;
         fast_hops = SCHEDULER_GetTick10ms() - started < APP_HANDOFF_FAST_10MS ? fast_hops + 1u : 0u;
         /* The key that ended the sender must not reach the target as a press. */
         if (APP_WaitKeyRelease() || fast_hops >= APP_HANDOFF_FAST_HOPS)
-            return APP_CHAIN_ABORTED;
+            { rc=APP_CHAIN_ABORTED; break; }
         app_state.handoff_unread = true;   /* until read, or the target's own handoff() */
     }
+#ifdef ENABLE_OLAFI
+    if (gps) K10_GPS_PagePower(false);
+    rx_session=NULL;
+#endif
+    return rc;
 }
+
+__attribute__((noinline)) uint8_t APP_LaunchOverlay(uint8_t slot)
+{
+    return launch_chain(slot,NULL);
+}
+
+#ifdef ENABLE_OLAFI
+bool APP_TeamReady(void)
+{
+    /* Resolve both updated overlays before leaving the resident receiver. */
+    app_header_t h;
+    for (unsigned i=0;i<2;i++) {
+        if (!app_handoff(i ? "APRS RX" : GEONAV_APP_NAME,NULL,0) ||
+            app_read_validated_header(app_state.handoff_next-1,&h)!=APP_OK ||
+            !(h.required_caps & APP_CAP_APRS_TEAM)) return false;
+    }
+    return true;
+}
+
+void APP_OpenTeam(struct aprs_session *s)
+{
+    s->open_geo=1;
+    launch_chain(app_state.handoff_next-1,s);
+}
+#endif
 
 uint8_t APP_ResumeOverlay(void)
 {

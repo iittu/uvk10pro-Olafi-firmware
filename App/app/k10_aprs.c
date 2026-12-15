@@ -1,11 +1,14 @@
 /* Resident K10 position beacon and AX.25 monitor. RF audio is on PB1 / ADC9. */
-#include "ui/language.h"
+#include "app/k10_text.h"
 #ifdef ENABLE_K10_ZH
 #include "ui/k10_zh.h"
 #endif
 #include "font.h"
 #include <string.h>
 #include "app/k10_aprs.h"
+#ifdef ENABLE_OLAFI
+#include "apps/aprs_history.h"
+#endif
 #include "app/k10_aprs_modem.h"
 #include "app/k10_gps.h"
 #include "driver/bk4819.h"
@@ -127,7 +130,7 @@ static bool settle(unsigned ms, bool automatic)
 static const char *transmit(const uint8_t *frame, unsigned len, bool automatic)
 {
 #ifndef ENABLE_K10_TX
-    return LCD_STR("TX disabled", "发射禁用");
+    return K10_TEXT("TX disabled", "发射禁用");
 #else
     uint32_t ranks = ADC1->SQR3, sampling = ADC1->SMPR3;
     LL_ADC_REG_SetSequencerRanks(ADC1, LL_ADC_REG_RANK_1, LL_ADC_CHANNEL_8);
@@ -137,7 +140,7 @@ static const char *transmit(const uint8_t *frame, unsigned len, bool automatic)
     if ((automatic && KEYBOARD_K10TxKeyDown()) || gTxVfo->Modulation != MODULATION_FM || TX_freq_check(gTxVfo->pTX->Frequency) ||
         SerialConfigInProgress() || !gBatteryDisplayLevel || gBatteryDisplayLevel > 6 ||
         (gTxVfo->BUSY_CHANNEL_LOCK && (BK4819_ReadRegister(BK4819_REG_0C) & 2)))
-        return LCD_STR("TX denied", "发射受限");
+        return K10_TEXT("TX denied", "发射受限");
 
     struct aprs_modulator tx;
     aprs_modulator_start(&tx, frame, len, 300);
@@ -163,7 +166,7 @@ static const char *transmit(const uint8_t *frame, unsigned len, bool automatic)
     BK4819_EnterTxMute();
     BK4819_ToggleGpioOut(BK4819_GPIO1_PIN29_PA_ENABLE, false);
     BK4819_WriteRegister(BK4819_REG_70, 0);  /* release the AFSK tone generator */
-    return cancelled ? LCD_STR("Listening", "接收中") : NULL;
+    return cancelled ? K10_TEXT("Listening", "接收中") : NULL;
 #endif
 }
 
@@ -172,14 +175,14 @@ static const char *send_position(const struct profile *p, bool automatic)
     char lat[9], lon[10];
     int32_t la, lo;
     if (!p->call[0])
-        return LCD_STR("Set callsign (1)", "按1设置呼号");
+        return K10_TEXT("Set callsign (1)", "按1设置呼号");
     if (p->saved) {
         memcpy(lat, p->lat, sizeof(lat));
         memcpy(lon, p->lon, sizeof(lon));
     } else if (!K10_GPS_AprsPos(lat, lon))
-        return LCD_STR("No GPS fix", "尚未定位");
+        return K10_TEXT("No GPS fix", "尚未定位");
     if (!K10_GPS_ParseAprs(lat, lon, &la, &lo))
-        return LCD_STR("No valid position", "位置无效");
+        return K10_TEXT("Invalid position", "位置无效");
     uint8_t frame[38];
     aprs_position_frame(frame, p->call, lat, lon);
     return transmit(frame, sizeof(frame), automatic);
@@ -237,7 +240,7 @@ static const char *beacon_due(bool in_page)
         status = send_position(&profile, true);
         if (!status) {
             last_beacon = SCHEDULER_GetTick10ms();
-            status = LCD_STR("Packet sent", "已发送");
+            status = K10_TEXT("Packet sent", "已发送");
         }
     }
     gRxVfo = rx;
@@ -275,21 +278,21 @@ static __attribute__((noinline)) const char *edit_interval(void)
     for (;;) {
         char line[24];
         UI_DisplayClear();
-        UI_PrintStringSmallBold(LCD_STR("Beacon seconds", "信标间隔"), 0, 127, 0);
+        UI_PrintStringSmallBold(K10_TEXT("Beacon seconds", "信标间隔"), 0, 127, 0);
         sprintf(line, "%u s", seconds);
         UI_PrintStringSmallNormal(line, 1, 0, 2);
         sprintf(line, "TX %u.%05u", gTxVfo->pTX->Frequency / 100000u,
                 gTxVfo->pTX->Frequency % 100000u);
         GUI_DrawTiny(line, 59, 18);
-        UI_PrintStringSmallNormal(LCD_STR("0=OFF  5-3600 s", "0关闭 5-3600秒"), 0, 127, 4);
-        UI_PrintStringSmallNormal(LCD_STR("MENU:OK  *:DEL", "MENU保存 *删除"), 0, 127, 6);
+        UI_PrintStringSmallNormal(K10_TEXT("0=OFF  5-3600 s", "0关闭 5-3600秒"), 0, 127, 4);
+        UI_PrintStringSmallNormal(K10_TEXT("MENU:OK  *:DEL", "MENU保存 *删除"), 0, 127, 6);
         ST7565_BlitFullScreen();
         KEY_Code_t key = editor_key(&last);
-        if (key == KEY_EXIT) return LCD_STR("Listening", "接收中");
+        if (key == KEY_EXIT) return K10_TEXT("Listening", "接收中");
         if (key == KEY_MENU && (!seconds || (seconds >= 5 && seconds <= 3600))) {
-            if (seconds && !profile.call[0]) return LCD_STR("Set callsign (1)", "按1设置呼号");
+            if (seconds && !profile.call[0]) return K10_TEXT("Set callsign (1)", "按1设置呼号");
             if (seconds && (TX_freq_check(gTxVfo->pTX->Frequency) ||
-                            gTxVfo->Modulation != MODULATION_FM)) return LCD_STR("TX denied", "发射受限");
+                            gTxVfo->Modulation != MODULATION_FM)) return K10_TEXT("TX denied", "发射受限");
             profile.seconds = seconds;
             profile.frequency = gTxVfo->pTX->Frequency;
             profile.power = gTxVfo->OUTPUT_POWER;
@@ -299,7 +302,7 @@ static __attribute__((noinline)) const char *edit_interval(void)
             profile.bandwidth = gTxVfo->CHANNEL_BANDWIDTH;
             last_attempt = last_beacon = SCHEDULER_GetTick10ms();
             save_profile();
-            return seconds ? LCD_STR("Beacon timer on", "定时发送") : LCD_STR("Beacon timer off", "定时关闭");
+            return seconds ? K10_TEXT("Beacon timer on", "定时发送") : K10_TEXT("Beacon timer off", "定时关闭");
         }
         if (key <= KEY_9 && (replace || seconds < 1000)) {
             seconds = (replace ? 0 : seconds * 10) + key;
@@ -317,7 +320,7 @@ static const char *save_position(const char *lat, const char *lon)
     memcpy(profile.lon, lon, sizeof(profile.lon));
     profile.saved = 1;
     save_profile();
-    return LCD_STR("Position saved", "位置已存");
+    return K10_TEXT("Position saved", "位置已存");
 }
 
 static const char *save_current_position(void)
@@ -325,7 +328,7 @@ static const char *save_current_position(void)
     char lat[9], lon[10];
     if (K10_GPS_AprsPos(lat, lon))
         return save_position(lat, lon);
-    return LCD_STR("No GPS fix", "尚未定位");
+    return K10_TEXT("No GPS fix", "尚未定位");
 }
 
 static const char *edit_position(void)
@@ -339,14 +342,14 @@ static const char *edit_position(void)
         ready = K10_GPS_AprsPos(lat, lon);
     }
     unsigned cursor = 0;
-    const char *hint = LCD_STR("MENU Save  EXIT", "MENU保存 EXIT返回");
+    const char *hint = K10_TEXT("MENU Save  EXIT", "MENU保存 EXIT返回");
     KEY_Code_t previous = KEYBOARD_GetKey();
     for (;;) {
         unsigned column = cursor < 6 ? cursor : cursor - 6;
         if (column >= (cursor < 6 ? 4u : 5u)) column++;
         char *field = cursor < 6 ? lat : lon;
         UI_DisplayClear();
-        UI_PrintStringSmallBold(LCD_STR("Saved position", "保存位置"), 0, 127, 0);
+        UI_PrintStringSmallBold(K10_TEXT("Saved position", "保存位置"), 0, 127, 0);
         /* Use native ASCII glyphs and a separate caret row at the active digit. */
         unsigned pitch = FONT_SMALL_PITCH;
         UI_PrintStringSmallNormal(lat, 2, 0, 2);
@@ -356,17 +359,17 @@ static const char *edit_position(void)
         UI_PrintStringSmallNormal(hint, 0, 127, 6);
         ST7565_BlitFullScreen();
         KEY_Code_t key = editor_key(&previous);
-        if (key == KEY_EXIT) return LCD_STR("Listening", "接收中");
+        if (key == KEY_EXIT) return K10_TEXT("Listening", "接收中");
         if (key == KEY_MENU) {
             int32_t la, lo;
             if (ready && K10_GPS_ParseAprs(lat, lon, &la, &lo))
                 return save_position(lat, lon);
-            hint = LCD_STR("Invalid position", "位置无效");
+            hint = K10_TEXT("Invalid position", "位置无效");
         } else if (key == KEY_STAR) {
             if (K10_GPS_AprsPos(lat, lon)) {
                 ready = true;
-                hint = LCD_STR("MENU Save  EXIT", "MENU保存 EXIT返回");
-            } else hint = LCD_STR("No GPS fix", "尚未定位");
+                hint = K10_TEXT("MENU Save  EXIT", "MENU保存 EXIT返回");
+            } else hint = K10_TEXT("No GPS fix", "尚未定位");
         } else if (key == KEY_F) {
             if (cursor < 6) lat[7] = lat[7] == 'N' ? 'S' : 'N';
             else lon[8] = lon[8] == 'E' ? 'W' : 'E';
@@ -387,10 +390,13 @@ static void show(const struct profile *p, const struct aprs_packet *pkt, unsigne
     UI_DisplayClear();
 #ifdef ENABLE_K10_ZH
     UI_StatusClear();
-    sprintf(line, "APRS %s  %s", p->saved ? "MEM" : "GPS", p->call);
-    GUI_DisplaySmallest(line, 2, 1, true, true);
+    sprintf(line, "APRS %s %s", p->saved ? "MEM" : "GPS", p->call);
+    GUI_DisplaySmallest(line, 0, 1, true, true);
     sprintf(line, "5:%us", p->seconds);
-    GUI_DisplaySmallest(line, 89, 1, true, true);
+    GUI_DisplaySmallest(line, 94, 1, true, true);
+#ifdef ENABLE_OLAFI
+    GUI_DisplaySmallest("MENU Geo", 61, 1, true, true);
+#endif
     ST7565_BlitStatusLine();
     ZH_Draw(status, 2, 0, 0, 6);
     ZH_DrawSmall(pkt->sender, 2, 0, 13, 6);
@@ -398,10 +404,10 @@ static void show(const struct profile *p, const struct aprs_packet *pkt, unsigne
     memcpy(line, pkt->text + offset, take);
     line[take] = 0;
     ZH_DrawSmall(line, 2, 0, 23, 6);
-    ZH_Draw(LCD_STR("1Call 2Source 3Edit", "1呼号 2来源 3改坐标"), 1, 0, 31, 6);
-    ZH_Draw(LCD_STR("4Msg 5Timer 6Save GPS", "4消息 5周期 6存定位"), 1, 0, 44, 6);
+    ZH_Draw(K10_TEXT("1Call 2Source 3Edit", "1呼号 2来源 3改坐标"), 1, 0, 31, 6);
+    ZH_Draw(K10_TEXT("4Msg 5Timer 6Save GPS", "4消息 5周期 6存定位"), 1, 0, 44, 6);
 #else
-    sprintf(line, "%s %s", p->saved ? "SAVED" : "GPS", p->call);
+    sprintf(line, "APRS %s %s", p->saved ? "SAVED" : "GPS", p->call);
     UI_PrintStringSmallBold(line, 0, 0, 0);
     sprintf(line, "5:%us", p->seconds);
     GUI_DrawTiny(line, 89, 1);
@@ -416,87 +422,70 @@ static void show(const struct profile *p, const struct aprs_packet *pkt, unsigne
         line[take] = 0;
         UI_PrintStringSmallNormal(line, 0, 127, 3 + i);
     }
-    UI_PrintStringSmallNormal(LCD_STR("1 Call 2 Src 3 Pos", "1呼号 2来源 3存位置"), 0, 127, 5);
-    UI_PrintStringSmallNormal(LCD_STR("4Msg 5Time 6GPS", "4消息 PTT发位置 EXIT"), 0, 127, 6);
+    UI_PrintStringSmallNormal(K10_TEXT("1 Call 2 Src 3 Pos", "1呼号 2来源 3存位置"), 0, 127, 5);
+    UI_PrintStringSmallNormal(K10_TEXT("4Msg 5Time 6GPS", "4消息 PTT发位置 EXIT"), 0, 127, 6);
 #endif
     ST7565_BlitFullScreen();
 }
 
-/* Multi-tap follows the letters printed on the K10 keys. A different key,
- * right arrow or an 800 ms pause commits the current letter. */
+/* APRS Edit keys. Keep the draft local until MENU confirms. */
 static bool edit_text(const char *title, char *text, unsigned limit, const char *action)
 {
-    static const char *const groups[] = {" 0",   ".,?-1", "ABC2",  "DEF3", "GHI4",
-                                         "JKL5", "MNO6",  "PQRS7", "TUV8", "WXYZ9"};
-    unsigned n = strlen(text), letter = 0;
-    uint32_t at = 0;
-    KEY_Code_t previous = KEY_INVALID;
-    KEY_Code_t last = KEYBOARD_GetKey();
-#ifndef ENABLE_OLAFI
-    UI_StatusClear();
-    GUI_DisplaySmallest("APRS", 2, 1, true, true);
-    ST7565_BlitStatusLine();
-#endif
+    static const char *const groups[] = {" 0", ".,?-1", "ABC2", "DEF3", "GHI4",
+                                         "JKL5", "MNO6", "PQRS7", "TUV8", "WXYZ9"};
+    unsigned n=strlen(text), cursor=n, letter=0, mode=0;
+    uint32_t at=0;
+    KEY_Code_t last=KEYBOARD_GetKey(), previous=KEY_INVALID;
     for (;;) {
+        char hint[36];
+        sprintf(hint,"%s *MODE #DEL <> %u/%u", mode==2?"123":mode?"abc":"ABC",n,limit);
+        UI_StatusClear();
+        GUI_DisplaySmallest(hint, 1, 1, true, true);
+        ST7565_BlitStatusLine();
         UI_DisplayClear();
         UI_PrintStringSmallBold(title, 0, 127, 0);
-        unsigned first_row = 0;
-#ifdef ENABLE_K10_ZH
-        if (n >= 54)
-            first_row = n / 18 - 2;
-        char hint[32];
-        sprintf(hint, "APRS  *:DEL  >:NEXT   %u/%u", n, limit);
-        UI_StatusClear();
-        GUI_DisplaySmallest(hint, 2, 1, true, true);
-        ST7565_BlitStatusLine();
-#endif
-        for (unsigned start = first_row * 18; start < n; start += 18) {
+        unsigned first=cursor>=54 ? 18 : 0;
+        for (unsigned i=first;i<n && i<first+54;i+=18) {
             char line[19];
-            unsigned take = n - start > 18 ? 18 : n - start;
-            memcpy(line, text + start, take);
-            line[take] = 0;
-#ifdef ENABLE_K10_ZH
-            ZH_Draw(line, 2, 0, 12 + (start / 18 - first_row) * 10, 6);
-#else
-            UI_PrintStringSmallNormal(line, 2, 0, 1 + start / 18);
-#endif
+            unsigned take=MIN(n-i,18u);
+            memcpy(line,text+i,take);
+            line[take]=0;
+            UI_PrintStringSmallNormal(line,1,0,1+(i-first)/18);
         }
-        /* Keep the insertion point visible even on an empty field. */
-#ifdef ENABLE_K10_ZH
-        unsigned cursor_y = 21 + (n / 18 - first_row) * 10;
-        for (unsigned x = 0; x < 3; ++x)
-            gFrameBuffer[cursor_y / 8][2 + (n % 18) * 6 + x] |= 1u << (cursor_y % 8);
-        ZH_Draw(action, 0, 127, 44, 6);
-#else
-        gFrameBuffer[1 + n / 18][2 + (n % 18) * FONT_SMALL_PITCH] |= 0x60;
-        UI_PrintStringSmallNormal(LCD_STR("* Delete   > Next", "*删除  >下一字"), 0, 127, 5);
-        UI_PrintStringSmallNormal(action, 0, 127, 6);
-#endif
+        gFrameBuffer[1+(cursor-first)/18][(cursor%18)*FONT_SMALL_PITCH]^=0x7f;
+        UI_PrintStringSmallNormal(action,0,127,6);
         ST7565_BlitFullScreen();
-        KEY_Code_t key = editor_key(&last);
-        if (key == KEY_EXIT)
-            return false;
-        if (key == KEY_MENU && n)
-            return true;
-        if (key == KEY_STAR && n)
-            text[--n] = 0;
-        if (key > KEY_9) {
-            previous = KEY_INVALID;
-            continue;
-        }
-        uint32_t now = SCHEDULER_GetTick10ms();
-        if (key == previous && now - at < 80 && n) {
-            letter = (letter + 1) % strlen(groups[key]);
+        KEY_Code_t key=editor_key(&last);
+        if (key==KEY_EXIT) return false;
+        if (key==KEY_MENU && n) return true;
+        uint32_t now=SCHEDULER_GetTick10ms();
+        if (key<=KEY_9) {
+            const char *group=groups[key];
+            if (mode!=2 && key==previous && now-at<80 && cursor) {
+                letter=(letter+1)%strlen(group);
+            } else {
+                if (n==limit) continue;
+                memmove(text+cursor+1,text+cursor,n-cursor+1);
+                cursor++;
+                n++;
+                letter=0;
+            }
+            char c=mode==2 ? '0'+key : group[letter];
+            text[cursor-1]=mode==1 && c>='A' ? c+32 : c;
+            at=now;
+            previous=key;
         } else {
-            if (n == limit)
-                continue;
-            n++;
-            letter = 0;
+            previous=KEY_INVALID;
+            if (key==KEY_STAR) mode=mode==0 ? (limit==67 ? 1 : 2) : mode==1 ? 2 : 0;
+            /* K10 matrix reports the left arrow as DOWN. */
+            if (key==KEY_DOWN) cursor=cursor ? cursor-1 : n;
+            if (key==KEY_UP) cursor=cursor<n ? cursor+1 : 0;
+            if (key==KEY_F && cursor) {
+                memmove(text+cursor-1,text+cursor,n-cursor+1);
+                cursor--;
+                n--;
+            }
         }
-        text[n - 1] = groups[key][letter];
-        text[n] = 0;
-        previous = key;
-        at = now;
     }
 }
 
@@ -504,30 +493,35 @@ static const char *edit_call(struct profile *p)
 {
     char call[7];
     strcpy(call, p->call);
-    if (!edit_text(LCD_STR("Source callsign", "本机呼号"), call, 6, LCD_STR("MENU Save  EXIT Back", "MENU保存  EXIT返回")))
-        return LCD_STR("Listening", "接收中");
+    if (!edit_text(K10_TEXT("Source callsign", "本机呼号"), call, 6, K10_TEXT("MENU Save  EXIT", "MENU保存 EXIT返回")))
+        return K10_TEXT("Listening", "接收中");
     for (unsigned i = 0; call[i]; i++)
         if (!aprs_call_char(call[i]))
-            return LCD_STR("Invalid callsign", "呼号无效");
+            return K10_TEXT("Invalid callsign", "呼号无效");
     strcpy(p->call, call);
     save_profile();
-    return LCD_STR("Call saved", "呼号已存");
+    return K10_TEXT("Call saved", "呼号已存");
 }
 
-static const char *send_message(const struct profile *p)
+static const char *send_message(const struct profile *p, const char *sender)
 {
     if (!p->call[0])
-        return LCD_STR("Set callsign (1)", "按1设置呼号");
+        return K10_TEXT("Set callsign (1)", "按1设置呼号");
     char to[10] = "", text[68] = "";
-    if (!edit_text(LCD_STR("To: call-SSID", "目标呼号"), to, 9, LCD_STR("MENU Next  EXIT Back", "MENU继续  EXIT返回")) ||
-        !edit_text(LCD_STR("Message", "消息正文"), text, 67, LCD_STR("MENU Send  EXIT Back", "MENU发送  EXIT取消")))
-        return LCD_STR("Listening", "接收中");
+    strcpy(to,sender);
+    if (!edit_text(K10_TEXT("To: call-SSID", "目标呼号"), to, 9, K10_TEXT("MENU Next  EXIT", "MENU继续  EXIT返回")) ||
+        !edit_text(K10_TEXT("Message", "消息正文"), text, 67, K10_TEXT("MENU Send  EXIT", "MENU发送  EXIT取消")))
+        return K10_TEXT("Listening", "接收中");
     uint8_t frame[96]; /* 16 header + 11 addressee + 67 text + 2 FCS */
     unsigned len = aprs_message_frame(frame, p->call, to, text);
-    return len ? transmit(frame, len, false) : LCD_STR("Invalid address", "地址无效");
+    return len ? transmit(frame, len, false) : K10_TEXT("Invalid address", "地址无效");
 }
 
+#ifdef ENABLE_OLAFI
+static __attribute__((noinline)) bool receive_page(struct aprs_session *s)
+#else
 void K10_APRS_Page(void)
+#endif
 {
     load_profile();
     const uint8_t old_vfo = gEeprom.RX_VFO;
@@ -543,7 +537,7 @@ void K10_APRS_Page(void)
     struct aprs_demodulator rx = {0};
     struct aprs_packet packet = {0};
     unsigned offset = 0;
-    const char *status = LCD_STR("Listening", "接收中");
+    const char *status = K10_TEXT("Listening", "接收中");
     show(&profile, &packet, offset, status);
     KEY_Code_t last = KEYBOARD_GetKey();
     uint32_t deadline = SCHEDULER_Cycles(), poll = SCHEDULER_GetTick10ms();
@@ -559,9 +553,14 @@ void K10_APRS_Page(void)
         }
         int sample = LL_ADC_REG_ReadConversionData12(ADC1);
         dc += sample - (dc >> 8);
-        if (aprs_receive_sample(&rx, sample - (dc >> 8), &packet)) {
+        unsigned len=aprs_receive_sample(&rx, sample - (dc >> 8), &packet);
+        if (len) {
+#ifdef ENABLE_OLAFI
+            s->count=aprs_push(s,s->count,rx.frame,len);
+            s->nOk++;
+#endif
             offset = 0;
-            status = LCD_STR("Received", "已收到");
+            status = K10_TEXT("Received", "已收到");
             show(&profile, &packet, offset, status);
             deadline = SCHEDULER_Cycles();
         }
@@ -575,12 +574,18 @@ void K10_APRS_Page(void)
         poll = now;
         KEY_Code_t key = KEYBOARD_GetKey();
         if (key != last && key != KEY_INVALID) {
-            if (key == KEY_EXIT)
-                break;
+            if (key == KEY_EXIT) { last=key; break; }
+#ifdef ENABLE_OLAFI
+            if (key == KEY_MENU) {
+                if (s->team.count && APP_TeamReady()) { last=key; break; }
+                status=s->team.count ? K10_TEXT("Update RX + Geo","请更新RX和Geo") :
+                                       K10_TEXT("No position","暂无位置");
+            }
+#endif
             if (key == KEY_1)
                 status = edit_call(&profile);
             if (key == KEY_4)
-                status = send_message(&profile);
+                status = send_message(&profile,packet.sender);
             if (key == KEY_UP && offset + 20 < strlen(packet.text))
                 offset += 18;
             if (key == KEY_DOWN && offset >= 18)
@@ -590,7 +595,7 @@ void K10_APRS_Page(void)
                 else {
                     profile.saved = !profile.saved;
                     save_profile();
-                    status = LCD_STR("Source selected", "来源已选");
+                    status = K10_TEXT("Source selected", "来源已选");
                 }
             }
             if (key == KEY_3) status = edit_position();
@@ -599,7 +604,7 @@ void K10_APRS_Page(void)
             if (key == KEY_PTT)
                 status = send_position(&profile, false);
             if (!status) {
-                status = LCD_STR("Packet sent", "已发送");
+                status = K10_TEXT("Packet sent", "已发送");
                 RADIO_SetupRegisters(true);
                 BK4819_SetAF(BK4819_AF_FM);
             }
@@ -615,7 +620,10 @@ void K10_APRS_Page(void)
     }
     ADC1->SMPR3 = sampling;
     ADC1->SQR3 = ranks;
-    K10_GPS_PagePower(false);
+#ifdef ENABLE_OLAFI
+    if (last!=KEY_MENU)
+#endif
+        K10_GPS_PagePower(false);
     gEeprom.RX_VFO = old_vfo;
     gRxVfo = old_rx;
     gCurrentVfo = old_current;
@@ -623,4 +631,15 @@ void K10_APRS_Page(void)
     while (KEYBOARD_GetKey() != KEY_INVALID)
         SYSTEM_DelayMs(10);
     gUpdateStatus = gUpdateDisplay = true;
+#ifdef ENABLE_OLAFI
+    return last==KEY_MENU;
+#endif
 }
+
+#ifdef ENABLE_OLAFI
+void K10_APRS_Page(void)
+{
+    struct aprs_session session={0};
+    if (receive_page(&session)) APP_OpenTeam(&session);
+}
+#endif

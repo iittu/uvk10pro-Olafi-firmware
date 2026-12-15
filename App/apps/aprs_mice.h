@@ -3,7 +3,7 @@
 
 /* Decode Mic-E into hundredths of minutes. Only trailing K/L/Z blanks
  * in the minutes are ambiguity. Centre both axes in the same cell. */
-static unsigned mice_point(const app_api_t *api,const uint8_t *f,const uint8_t *info,int32_t *lat,int32_t *lon)
+static unsigned mice_point(const uint8_t *f,const uint8_t *info,int32_t *lat,int32_t *lon)
 {
     unsigned a=0, deg=0, cell=1;
     for (unsigned i=0;i<6;i++) {
@@ -26,7 +26,7 @@ static unsigned mice_point(const app_api_t *api,const uint8_t *f,const uint8_t *
     if (cell==10000) cell=6000;
     a+=deg*6000+cell/2;
     if (a>540000) return 0;
-    unsigned b=d*6000+(unsigned)api->uidivmod(m*100+h,cell)*cell+cell/2;
+    unsigned b=d*6000+((m*100+h)/cell)*cell+cell/2;
     *lat=a*(f[3]>='P'*2 ? 60 : -60);
     *lon=b*(f[5]>='P'*2 ? -60 : 60);
     return cell==1 ? GEONAV_HAS_POS : GEONAV_HAS_POS|GEONAV_APPROX;
