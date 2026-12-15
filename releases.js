@@ -1,3 +1,4 @@
+import {appPacks} from './app-packs.js?studio=1';
 import {sha} from './backup.js';
 
 async function download(url) {
@@ -13,6 +14,12 @@ export async function loadRelease(digest, version) {
   if (await sha(raw) !== digest) throw Error('版本清单校验失败，请刷新网页后重试');
   const release = JSON.parse(new TextDecoder().decode(raw));
   if (release.version !== version) throw Error('版本清单与所选固件不一致');
+  // Use the same pinned selection for the catalogue and for a connected radio.
+  // A pack can add applications, but never replace an archived slot identity.
+  for (const item of appPacks[digest] || []) {
+    if (release.apps.some(app => app.id === item.id || app.name === item.name)) continue;
+    release.apps.push({...item, file: new URL(item.file, document.baseURI).href});
+  }
   return {...release, base};
 }
 

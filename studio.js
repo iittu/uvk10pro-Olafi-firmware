@@ -1,7 +1,7 @@
 import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=5';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=12';
-import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
+import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=5';
 import {readBackup, sha} from './backup.js?studio=9';
 import {bytesEqual, attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=4';
 
@@ -85,7 +85,7 @@ function save(name, data) {
 
 function loadApp(build, id) {
   const app = build.apps.find(item => item.id === id);
-  if (!app) throw Error(build.version + ' 没有 ' + id);
+  if (!app) throw Error(build.version + ' 不支持所选应用 ' + id + '，请先更新主固件');
   return releaseFile(build, app);
 }
 
@@ -539,7 +539,14 @@ try {
   for (const [mode, button] of [['shortwave', 'sw-upgrade'], ['radio', 'radio-upgrade']]) {
     $(button).hidden = recovery || !groups[mode].every(id => manifest.apps.some(app => app.id === id));
   }
-  resetSelection(true);
+  // A shared link selects only the pair. The user still chooses the device and starts installation.
+  if (!recovery && new URL(location.href).searchParams.get('apps') === 'pager') {
+    $('filter').value = 'pager';
+    for (const item of manifest.apps) {
+      if (item.id === 'pager_tx' || item.id === 'pager_rx') selected.add(item.id);
+    }
+    renderApps();
+  } else resetSelection(true);
 } catch (error) {
   manifest = undefined;
   $('build-info').textContent = '版本不可用';
