@@ -1,5 +1,7 @@
 # Olafi · UV-K10 Pro
 
+**APRS 导航更新**　v1.2.1 正常开机，在 Studio「管理已装 App」点「更新 APRS 与导航」，无需重刷主固件或字库。APRS RX 1.7 支持对合法的 Mic-E 模糊位置按 MENU，GeoNav 0.7 左上角显示 `~`，按区域中心估算距离和方向。
+
 [在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=121bl#flash) · [下载 v1.2.1](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/v1.2.1) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
 
 Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 8.02.05）** 开发的中文固件。单守只显示当前信道，双守时上方固定为 A，按 A/B 交换上下两路。除了日常对讲，还可以在机上输入中文、收短信、发 APRS 信标、跟踪队友和卫星、查看频谱、收听 FM 和短波。用浏览器连接 USB-C 就能更新固件、备份校准和安装 App。

@@ -75,10 +75,10 @@
           <button type="button" id="install" data-serial data-build>安装资源与所选 App</button>
         </div>
       </section>
-      <section class="card">
+      <section class="card" id="manage">
         <h2>管理已装 App</h2>
         <p><strong>v1.2.1 主页</strong>　单守只显示当前信道。双守按 A/B 交换上下两路，上方始终为 A。直接输入频率或信道号。短按 # 显示 F，再按数字使用快捷功能，3 秒后自动取消。原键位可在「按键 → 键盘模式 → 功能优先」恢复。</p>
-        <p>从 v1.1.5 至 v1.2.0 升级只需刷主固件，字库和 App 均未改变。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
+        <p>v1.2.1 正常开机点「更新 APRS 与导航」，安装 APRS RX 1.7 和 GeoNav 0.7，无需重刷主固件或字库。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
         <div class="buttons">
           <button type="button" id="sw-upgrade" data-serial data-build>更新短波广播</button>
           <button type="button" id="radio-upgrade" data-serial data-build>更新 APRS 与导航</button>
@@ -128,7 +128,7 @@
         <figure><img src="./olafi-ime-readings.png" alt="输入 7426，六个拼音同屏，pian 反白" width="384" height="192"><figcaption>短信和信道命名共用九键输入。反白是当前读音，按 MENU 后用左右键换音。</figcaption></figure>
         <figure><img src="./olafi-categories.png" alt="设置分类中选中了应用" width="384" height="192"><figcaption>主页右键选下一信道，左键选上一信道。MENU 打开分类，「全部」保留原编号。</figcaption></figure>
         <figure><img src="./olafi-beacon.png?v=120" alt="主页显示信标匹配 B 路发射频率 438.80000 MHz" width="384" height="192"><figcaption>APRS 后面是固定发射频率（MHz）。A、B 或 AB 表示当前同频的发射通道。换台不改变信标，语音 PTT 优先。</figcaption></figure>
-        <figure><img src="./geo-live.png?v=120" alt="GeoNav 跟踪 TEST01-9，距离 794 米，方位 90 度" width="384" height="192"><figcaption>在 APRS RX 选中位置包按 MENU。左右键切换有位置的呼号，RX 表示继续收包。秒数表示距上次收到该台有效位置的时间，坐标相同也会归零。EXIT 返回消息列表。</figcaption></figure>
+        <figure><img src="./geo-live.png?v=120" alt="GeoNav 跟踪 TEST01-9，距离 794 米，方位 90 度" width="384" height="192"><figcaption>在 APRS RX 选中位置包按 MENU。左右键切换有位置的呼号，左上角 ~ 表示 Mic-E 模糊位置，距离和方向按区域中心估算。RX 和 ~ 都会继续收包。秒数表示距上次收到该台有效位置的时间，坐标相同也会归零。EXIT 返回消息列表。</figcaption></figure>
         <figure><img src="./geo-saved.png?v=120" alt="GeoNav 使用保存坐标，标记为 MEM" width="384" height="192"><figcaption>GPS 表示实时定位，失锁后自动用内置 APRS 保存的坐标（MEM）。在 APRS TX 按 0 也能编辑这组坐标，按 3 可选 3、5、10、30 秒和分钟档。</figcaption></figure>
         <figure><img src="./olafi-aprs-timer.png?v=120" alt="APRS 信标间隔及发送频率" width="384" height="192"><figcaption>在所需 FM 频率按 # 2 进入 APRS，设置呼号和位置。按 5 输入 5–3600 秒，MENU 保存，0 关闭。退出或换信道后继续定时。</figcaption></figure>
         <figure><img src="./olafi-aprs-position.png" alt="APRS 位置已存，6 存定位和 3 改坐标快捷键" width="384" height="192"><figcaption>在内置 APRS 按 6 保存当前 GPS 定位。MEM 表示使用已存坐标，按 3 查看或修改，按 2 切回实时 GPS。</figcaption></figure>

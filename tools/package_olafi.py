@@ -19,7 +19,7 @@ BUILD = ROOT / "build/Olafi"
 DEFAULT = ["olafi_sms", "olafi_mdc", "olafi_sat", "fm", "siradio"]
 LABELS = {"olafi_sms": "Olafi 短信", "olafi_mdc": "MDC1200 信令",
           "olafi_passes": "过境表跟踪", "olafi_sat": "多星 TLE 与方位图", "fm": "BroadcastFM 调频广播",
-          "aprsrx": "APRS RX 1.6 · 收包与位置", "geonav": "GeoNav 0.6 · 实时跟踪",
+          "aprsrx": "APRS RX 1.7 · 收包与位置", "geonav": "GeoNav 0.7 · 实时跟踪",
           "aprstx": "APRS TX 1.12 · 定时信标", "aprsedit": "APRS Edit 1.4 · 共用位置",
           "siradio": "SW Radio 3.2 · Si4732 短波"}
 

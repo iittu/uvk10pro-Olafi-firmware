@@ -7,7 +7,7 @@
 #include "../app_api.h"
 #include "../aprs_history.h"
 #include "../../app/k10_aprs_modem.h"
-#include "../geonav_handoff.h"
+#include "../aprs_mice.h"
 #include "geonav_assets.h"
 
 #define LAT_MAX_CAS  32400000L
@@ -157,7 +157,7 @@ static void status(const char *ui, const struct station *st, unsigned source, bo
         *end++=unit;
         if (!st->received) { age[0]=age[1]='-'; end=age+2; } /* RX 1.5 */
         *end=0;
-        A->print_tiny("RX", 0, 1, true, true);
+        A->print_tiny(st->msg.flags&GEONAV_APPROX ? "~" : "RX", 0, 1, true, true);
         A->print_tiny(st->msg.label, 10, 1, true, true);
         A->print_tiny(age, 62, 1, true, true);
     } else {
@@ -332,27 +332,6 @@ void *memcpy(void *d, const void *s, size_t n)
     return d;
 }
 
-/* Mic-E encodes latitude in the AX.25 destination and longitude in
- * the first three information bytes. Ignore position ambiguity. */
-static bool mice(const uint8_t *f, const uint8_t *info, int32_t *lat, int32_t *lon)
-{
-    unsigned a=0;
-    for (unsigned i=0; i<6; i++) {
-        unsigned c=f[i]>>1;
-        c-=c>='P' ? 'P' : c>='A' ? 'A' : '0';
-        if (c>9) return false;
-        a=a*10+c;
-    }
-    unsigned d=info[1]-28u, m=info[2]-28u, h=info[3]-28u;
-    if (d>99 || m>99 || h>99 || a%10000>=6000 || a>900000) return false;
-    if (f[4]>='P'*2) d+=100;
-    if (d>=180) d-=d<190 ? 80 : 190;
-    if (m>=60) m-=60;
-    *lat=(a/10000*6000+a%10000)*(f[3]>='P'*2 ? 60 : -60);
-    *lon=(d*6000+m*100+h)*(f[5]>='P'*2 ? -60 : 60);
-    return true;
-}
-
 static bool position(geonav_handoff_t *msg, const frame_t *frame)
 {
     const uint8_t *f=frame->buf;
@@ -368,7 +347,7 @@ static bool position(geonav_handoff_t *msg, const frame_t *frame)
         unsigned off=(*q=='/' || *q=='@') ? 8 : 1;
         if (i+off+19+2>n || !A->aprs_point((const char *)q+off,&la,&lo)) return false;
     } else if (i+9+2>n || !(*q=='\'' || *q=='`' || *q==28 || *q==29) ||
-               !mice(f,q,&la,&lo)) return false;
+               !(flags=mice_point(A,f,q,&la,&lo))) return false;
     else {
         unsigned j=i+9;
         if (j<n-2 && (f[j]=='\'' || f[j]=='\x60' || f[j]=='>' || f[j]==']')) j++;

@@ -62,7 +62,7 @@ def sample_battery(r):
     r.cpu.mem_write(r.sym["gBatteryVoltageAverage"], struct.pack("<H", 785))
 
 
-def check(build, fix):
+def check(build, fix, ambiguous=False):
     r,cpu,word,stub,dest = setup(build,("aprsrx","geonav"))
     sample_battery(r)
     now = 100
@@ -78,8 +78,10 @@ def check(build, fix):
         cpu.reg_write(REGS[0], int(live))
     r.hook("K10_GPS_AprsPos", gps)
     sources = []
+    markers = []
     def source(cpu, addr, size, data):
         label = bytes(cpu.mem_read(cpu.reg_read(REGS[0]),4))
+        if label.startswith(b"~\0"): markers.append(label)
         if label in (b"GPS\0",b"MEM\0"): sources.append(label[:3])
     addr=r.sym["GUI_DisplaySmallest"] & ~1
     cpu.hook_add(UC_HOOK_CODE, source, begin=addr, end=addr)
@@ -107,6 +109,11 @@ def check(build, fix):
     def address(name, last):
         return bytes(x<<1 for x in name.ljust(6)) + bytes([96+last])
     packet = address(b"APRS",0)+address(b"TEST01",1)+b"\x03\xf0!3113.82N/12128.42E>Test\x00\x00"
+    expected_point=(31*360000+1382*60,121*360000+2842*60)
+    if ambiguous:
+        # Reconstructed 40 11.??N 116 47.00E, not a capture.
+        packet = address(b"TPQQZL",0)+address(b"TEST01",1)+bytes([3,240,96,44,75,28,28,28,49,91,47,0,0])
+        expected_point=(40*360000+1150*60,116*360000+4750*60)
     keys = iter([19,10,19,19,19,13,19,10,19,13,19,13])
     checks = 0
     screens = []
@@ -132,7 +139,7 @@ def check(build, fix):
             screens.append(r.frame())
         if len(launches)==2:
             if checks==0:
-                png(build/"screens"/("geo-"+fix+".png"),r.frame())
+                png(build/"screens"/("geo-"+fix+("-approx" if ambiguous else "")+".png"),r.frame())
                 assert sources == {"fix":[b"GPS"], "saved":[b"MEM"], "no-fix":[]}[fix]
             if checks==1:
                 assert sources[-1]==b"GPS"
@@ -152,10 +159,11 @@ def check(build, fix):
         assert cpu.reg_read(UC_ARM_REG_PC) == RETURN and cpu.reg_read(REGS[0]) == 0
         assert launches == [0,1,0,1,0], launches
         assert screens[0]==screens[1]==screens[2]
-        if fix=="fix":
+        if fix=="fix" and not ambiguous:
             png(build/"screens"/"olafi-aprs-rx.png",screens[0])
         assert len(messages)==4 and len(set(messages))==1 and messages[0].startswith(b"TEST01")
-        assert struct.unpack_from("<ii",messages[0],12)==(31*360000+1382*60,121*360000+2842*60)
+        assert struct.unpack_from("<ii",messages[0],12)==expected_point
+        assert bool(messages[0][30]&4)==bool(markers)==ambiguous
         assert low-r.sym["_ebss"] >= 384, "insufficient IRQ headroom"
     finally:
         print(launches, "low SP",hex(low), "headroom", low-r.sym["_ebss"], "pc",hex(cpu.reg_read(UC_ARM_REG_PC)), "lr",hex(cpu.reg_read(UC_ARM_REG_LR)))
@@ -446,6 +454,7 @@ def shared_position(build):
 
 
 if __name__ == "__main__":
+    check(Path(sys.argv[1]), "fix", True)
     usb_exit(Path(sys.argv[1]))
     tracking(Path(sys.argv[1]))
     shared_position(Path(sys.argv[1]))

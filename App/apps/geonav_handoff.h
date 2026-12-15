@@ -24,7 +24,8 @@ typedef struct {
 
 enum {
     GEONAV_HAS_POS = 1u,
-    GEONAV_HAS_ALT = 2u
+    GEONAV_HAS_ALT = 2u,
+    GEONAV_APPROX = 4u /* APRS only */
 };
 
 _Static_assert(sizeof(geonav_handoff_t) == APP_HANDOFF_MAX &&
