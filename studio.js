@@ -1,6 +1,6 @@
-import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=2';
+import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=3';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
-import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=10';
+import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=11';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
 import {readBackup, sha} from './backup.js?studio=9';
 import {bytesEqual, attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=4';

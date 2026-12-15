@@ -3,7 +3,8 @@ import {sha, CAL, SECTOR} from './backup.js?studio=9';
 import {bytesEqual} from './olafi.js?studio=4';
 
 const encoder = new TextEncoder();
-const version = 'Olafi v1.2.1';
+const version = 'Olafi v1.2.2';
+const compatible = v => v===version || v==='Olafi v1.2.1';
 const base = 0x102000;
 const span = 33 * SECTOR;
 const regions = [[0,0x8870], [0x9000,224], [0xa000,424], [0xc000,1040]];
@@ -65,7 +66,7 @@ export async function parseBackup(name, bytes) {
     return {kind:'resource',data:bytes,fields:[resource]};
   }
   const {payload, sha256} = JSON.parse(new TextDecoder().decode(bytes));
-  check(payload?.schema===schema && payload.version===version && Array.isArray(payload.values) &&
+  check(payload?.schema===schema && compatible(payload.version) && Array.isArray(payload.values) &&
     payload.values.length===fields.length && await sha(encoder.encode(JSON.stringify(payload)))===sha256,
     '配置文件版本或 SHA-256 校验失败，请选择 Olafi 配置 JSON');
   const data = new Uint8Array(0x10000);
@@ -78,8 +79,8 @@ export async function parseBackup(name, bytes) {
 }
 
 export async function snapshot(radio, kind, progress) {
-  check(radio.version===version || (kind!=='config' && /^Olafi v1\./.test(radio.version)),
-    '配置备份与还原需要 Olafi v1.2.1，请先更新主固件');
+  check(compatible(radio.version) || (kind!=='config' && /^Olafi v1\./.test(radio.version)),
+    '配置备份与还原需要 Olafi v1.2.1 或 v1.2.2，请先更新主固件');
   const ranges = kind==='config' ? regions : [[0,kind==='cal'?SECTOR:span]];
   const result = new Uint8Array(kind==='config'?65536:ranges[0][1]);
   let done=0;
@@ -97,7 +98,7 @@ export async function snapshot(radio, kind, progress) {
   }
   // Early local v1.2.1 builds predate the extended mapping. Locked reads return zeros.
   if (kind==='config') check(result[0xa17f]===0x51,
-    '未读取到新版配置标记，请确认设备已解锁并刷入正式版 Olafi v1.2.1');
+    '未读取到新版配置标记，请确认设备已解锁并刷入正式版 Olafi v1.2.1 或 v1.2.2');
   return result;
 }
 
