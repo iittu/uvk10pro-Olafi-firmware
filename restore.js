@@ -1,10 +1,9 @@
 // Only fixed, named Olafi fields can be restored. Files never supply write addresses.
 import {sha, CAL, SECTOR} from './backup.js?studio=9';
 import {bytesEqual} from './olafi.js?studio=4';
+import {releaseForRadio} from './releases.js?studio=4';
 
 const encoder = new TextEncoder();
-const version = 'Olafi v1.2.2';
-const compatible = v => v===version || v==='Olafi v1.2.1';
 const base = 0x102000;
 const span = 33 * SECTOR;
 const regions = [[0,0x8870], [0x9000,224], [0xa000,424], [0xc000,1040]];
@@ -38,6 +37,20 @@ export const fields = [
 const resource = ['原字库资源区 · 132 KiB',0,span];
 const calibration = ['原厂校准 · 仅比对',0,SECTOR];
 const schema = 'Olafi-K10-Pro/1';
+// These two archived manifests predate configSchema. Never infer EEPROM
+// compatibility from a higher version number or a user-supplied JSON file.
+const compatible = new Set(['Olafi v1.2.1', 'Olafi v1.2.2']);
+async function checkLayout(version, releases) {
+  if (compatible.has(version)) return;
+  if (releases && typeof version === 'string' && /^Olafi v[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) {
+    const build = await releaseForRadio(version, releases);
+    if ('Olafi ' + build.version === version && build.configSchema === schema) {
+      compatible.add(version); // Do not fetch again during writes or verification.
+      return;
+    }
+  }
+  throw Error('无法确认配置格式兼容，请检查手台版本和备份来源');
+}
 
 function check(ok, message) { if (!ok) throw Error(message); }
 function extract(data, [,offset,n,mask=255]) {
@@ -49,14 +62,15 @@ function merge(data, field, value) {
 }
 function binary(data) { return btoa(String.fromCharCode(...data)); }
 
-export async function encodeConfig(data) {
+export async function encodeConfig(data, version) {
+  await checkLayout(version);
   const payload = {schema, version, created:new Date().toISOString(),
     values:fields.map(field => binary(extract(data, field)))};
   const body = encoder.encode(JSON.stringify(payload));
   return encoder.encode(JSON.stringify({payload, sha256:await sha(body)}));
 }
 
-export async function parseBackup(name, bytes) {
+export async function parseBackup(name, bytes, releases) {
   check(bytes.length <= 256*1024, '文件过大，请选 Studio 配置或资源备份');
   if (/\.bin$/i.test(name)) {
     if (bytes.length === SECTOR) return {kind:'cal', data:bytes, fields:[calibration]};
@@ -66,9 +80,10 @@ export async function parseBackup(name, bytes) {
     return {kind:'resource',data:bytes,fields:[resource]};
   }
   const {payload, sha256} = JSON.parse(new TextDecoder().decode(bytes));
-  check(payload?.schema===schema && compatible(payload.version) && Array.isArray(payload.values) &&
+  check(payload?.schema===schema && Array.isArray(payload.values) &&
     payload.values.length===fields.length && await sha(encoder.encode(JSON.stringify(payload)))===sha256,
     '配置文件版本或 SHA-256 校验失败，请选择 Olafi 配置 JSON');
+  await checkLayout(payload.version, releases);
   const data = new Uint8Array(0x10000);
   fields.forEach((field,i) => {
     const decoded = Uint8Array.from(atob(payload.values[i]), c=>c.charCodeAt(0));
@@ -78,9 +93,9 @@ export async function parseBackup(name, bytes) {
   return {kind:'config',data,fields};
 }
 
-export async function snapshot(radio, kind, progress) {
-  check(compatible(radio.version) || (kind!=='config' && /^Olafi v1\./.test(radio.version)),
-    '配置备份与还原需要 Olafi v1.2.1 或 v1.2.2，请先更新主固件');
+export async function snapshot(radio, kind, progress, releases) {
+  if (kind==='config') await checkLayout(radio.version, releases);
+  else check(/^Olafi v1\./.test(radio.version), '当前设备不支持此项备份');
   const ranges = kind==='config' ? regions : [[0,kind==='cal'?SECTOR:span]];
   const result = new Uint8Array(kind==='config'?65536:ranges[0][1]);
   let done=0;
@@ -98,7 +113,7 @@ export async function snapshot(radio, kind, progress) {
   }
   // Early local v1.2.1 builds predate the extended mapping. Locked reads return zeros.
   if (kind==='config') check(result[0xa17f]===0x51,
-    '未读取到新版配置标记，请确认设备已解锁并刷入正式版 Olafi v1.2.1 或 v1.2.2');
+    '未读取到配置标记，请确认设备已解锁并使用兼容的正式版固件');
   return result;
 }
 

@@ -1,4 +1,4 @@
-import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=3';
+import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=4';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=11';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=4';
@@ -8,7 +8,7 @@ import {bytesEqual, attachAssets, bootPicture, centerInk, logoPixelWidthOverHeig
 const $ = id => document.getElementById(id);
 const supported = Boolean(navigator.serial);
 const selected = new Set();
-const requested = [];
+const groups = {shortwave: ['siradio'], radio: ['aprstx', 'aprsedit', 'aprsrx', 'geonav']};
 let busy = false;
 let manifest;
 let releases;
@@ -17,6 +17,17 @@ let picture;
 let logoBitmap;
 let logoLoading = false;
 let calibrationGrid = false;
+
+// Existing bookmarks can point at the disclosure itself or at an inner tool.
+function showTool(hash) {
+  const section = $(hash.slice(1))?.closest('.tools > details');
+  if (!section) return;
+  section.open = true;
+  section.scrollIntoView();
+}
+window.addEventListener('hashchange', () => showTool(location.hash));
+document.querySelector('a[href="#restore"]').onclick = () => showTool('#restore');
+showTool(location.hash);
 
 function report(message, fraction) {
   $('status').textContent = message;
@@ -84,10 +95,28 @@ async function matchDevice(port, onRetry) {
   return {version, build: await releaseForRadio(version, releases)};
 }
 
+function selectionCount() {
+  const localCount = $('local-apps').files.length;
+  const local = localCount ? '，含本地 ' + localCount + ' 个' : '';
+  $('app-count').textContent = '已选 ' + (selected.size + localCount) + ' 个' + local + ' · 最多 45 个';
+}
+
+function resetSelection(defaults) {
+  selected.clear();
+  if (defaults) for (const id of manifest.defaultApps) selected.add(id);
+  $('local-apps').value = '';
+  $('filter').value = '';
+  renderApps();
+}
+
+$('defaults').onclick = () => resetSelection(true);
+$('clear').onclick = () => resetSelection(false);
+
 function renderApps() {
   const query = $('filter').value.trim().toLowerCase();
   const matches = manifest.apps.filter(item => (item.name + ' ' + item.id + ' ' + (item.label || '')).toLowerCase().includes(query));
-  $('app-count').textContent = '已选 ' + (selected.size + requested.length) + ' 个 · 最多 45 个通用槽';
+  selectionCount();
+  $('no-matches').hidden = matches.length > 0;
   $('app-list').replaceChildren(...matches.map(item => {
     const label = document.createElement('label'), box = document.createElement('input');
     const title = document.createElement('span'), detail = document.createElement('small');
@@ -97,11 +126,11 @@ function renderApps() {
     box.onchange = () => {
       if (box.checked) selected.add(item.id);
       else selected.delete(item.id);
-      $('app-count').textContent = '已选 ' + (selected.size + requested.length) + ' 个 · 最多 45 个通用槽';
+      selectionCount();
     };
     title.textContent = item.label || item.name;
     detail.textContent = item.needsBeam && !manifest.beam ? '需 Beam 固件接口' : item.name;
-    title.append(detail);
+    if (!title.textContent.includes(detail.textContent)) title.append(detail);
     label.append(box, title);
     return label;
   }));
@@ -116,7 +145,7 @@ $('backup').onclick = () => task(async () => {
   if (!backup.verified && files['calibration-second.bin'])
     save('K10-Pro-calibration-second.bin', files['calibration-second.bin']);
   report(backup.verified ? '校准备份已下载，两遍一致。' : '校准已下载，未通过双读核验。', 1);
-});
+}, '读取校准');
 $('bl-check').onclick = () => task(async () => {
   const port = await choose(1);
   report('等待引导程序应答');
@@ -134,8 +163,7 @@ $('flash-button').onclick = () => task(async () => {
     '检测到英文版 BL 8.02.05。刷写失败可能导致无法正常开机，英文原厂恢复流程尚未验证。\n' +
     '仅限 UV-K10 Pro GPS + Si4732。请确认原机能正常启动、已备份校准和信道，并备有对应英文原厂恢复包。\n' +
     '确定继续刷写 Olafi 中文固件吗？取消不会写入。'));
-  report(manifest.version + ' 主固件各页写入已确认。松开 PTT，正常开机。' +
-    ($('sw-upgrade').hidden ? '' : '从 v1.1.5 至 v1.1.9 升级无需重刷字库和 App。'), 1);
+  report(manifest.version + ' 主固件写入已确认。松开 PTT，正常开机后读取版本。', 1);
 }, '刷写主固件');
 
 $('boot-check').onclick = () => task(async () => {
@@ -250,12 +278,12 @@ for (const id of ['first-channel','last-channel']) $(id).oninput = renderChanges
 for (const kind of ['config','resource']) {
   $(kind==='config'?'save-config':'save-region').onclick = () => task(async () => {
     const port = await choose(65535);
-    const data = await withOlafi(port,async radio => {
-      const first = await snapshot(radio,kind,report);
-      if (!bytesEqual(first,await snapshot(radio,kind,report))) throw Error('两次读取不同，请重试');
-      return first;
+    const {data, version} = await withOlafi(port,async radio => {
+      const first = await snapshot(radio,kind,report,releases);
+      if (!bytesEqual(first,await snapshot(radio,kind,report,releases))) throw Error('两次读取不同，请重试');
+      return {data:first, version:radio.version};
     });
-    if (kind==='config') save('Olafi-config-'+Date.now()+'.json',await encodeConfig(data));
+    if (kind==='config') save('Olafi-config-'+Date.now()+'.json',await encodeConfig(data,version));
     else save(await resourceName(data),data);
     report('已双读核验并请求下载，请保管好备份文件。',1);
   },kind==='config'?'备份 Olafi 配置':'备份字库区');
@@ -267,45 +295,51 @@ $('restore-preview').onclick = () => task(async () => {
   if (!file || file.size > 262144) throw Error('请先选择有效的备份文件');
   const port = await choose(65535);
   let source;
-  try { source = await parseBackup(file.name,new Uint8Array(await file.arrayBuffer())); }
+  try { source = await parseBackup(file.name,new Uint8Array(await file.arrayBuffer()),releases); }
   catch (error) {
     if (error instanceof SyntaxError) throw Error('无法解析备份，请选择 Studio 配置 JSON 或字库区 BIN');
     throw error;
   }
-  const current = await withOlafi(port,radio=>snapshot(radio,source.kind,report));
-  preview = {port,source,current};
+  preview = await withOlafi(port,async radio => ({
+    port, source, version:radio.version, current:await snapshot(radio,source.kind,report,releases)
+  }));
   renderChanges();
   report(info.textContent,1);
 },'只读比对');
 
 $('restore-apply').onclick = () => task(async () => {
   if (!preview) throw Error('请先比对');
-  const {port,source,current} = preview;
+  const {port,source,current,version} = preview;
   const selected = Array.from(fieldList.querySelectorAll('input:checked'),box=>Number(box.value));
   if (!selected.length) throw Error('请勾选要还原的字段');
   const [first,last] = range();
   const config = source.kind==='config';
   const channel = config && selected.some(i=>i<3) ? '（信道 '+first+'–'+last+'）' : '';
   const summary = '将还原'+channel+'：'+selected.map(i=>source.fields[i][0]).join('、');
-  await backupResource(config ? await encodeConfig(current) : current,config?0:0x102000,'',summary);
+  await backupResource(config ? await encodeConfig(current,version) : current,config?0:0x102000,'',summary);
   resetPreview('请重新比对以查看最新状态。');
-  await withOlafi(port,radio=>restore(radio,source,current,selected,first,last,report));
+  await withOlafi(port,radio=>{
+    if (radio.version !== version) throw Error('手台版本已变更，请重新比对');
+    return restore(radio,source,current,selected,first,last,report);
+  });
   report('已还原 '+selected.length+' 项并读回核验。请重新开机使配置生效。',1);
 },'分项还原');
 
 function installResources(mode) {
-  const upgrade = mode === 'radio' || mode === 'shortwave';
+  const upgrade = groups[mode];
   const withFont = !upgrade && mode !== 'apps';
   const title = {shortwave: '更新短波广播', radio: '更新 APRS 与导航', font: '检查并更新字库', apps: '安装所选 App', both: '安装字库与 App'}[mode];
   return task(async () => {
-    const ids = mode === 'shortwave' ? ['siradio'] : mode === 'radio' ? ['aprstx', 'aprsedit', 'aprsrx', 'geonav'] : mode === 'font' ? [] : [...selected];
-    const local = upgrade || mode === 'font' ? [] : [...requested];
-    const count = ids.length + local.length;
+    const ids = upgrade || (mode === 'font' ? [] : [...selected]);
+    const files = upgrade || mode === 'font' ? [] : [...$('local-apps').files];
+    const count = ids.length + files.length;
     if (count > 45) throw Error('应用数量超过 45 个通用槽');
     if (!withFont && !count) throw Error('请先勾选 App 或添加本地 App 文件');
+    if (files.some(file => file.size > 8192)) throw Error('本地 App 超过单槽容量');
     const port = await choose(65535);
+    const local = await Promise.all(files.map(async file => ({data:new Uint8Array(await file.arrayBuffer())})));
     if (!withFont && !ids.length) {
-      await install(port, local.map(data => ({data})), report);
+      await install(port, local, report);
       return;
     }
     const reconnect = withFont ? retry => report('串口应答超时，正在重连并检查字库（' + retry + ' / 2）') : undefined;
@@ -317,7 +351,7 @@ function installResources(mode) {
     report('正在下载并校验 ' + build.version + ' 的安装文件');
     const lcd = withFont ? await releaseFile(build, build.lcd) : null;
     const apps = await Promise.all(ids.map(id => loadApp(build, id)));
-    const payloads = [...apps.map(data => ({data, preserveAssets: true})), ...local.map(data => ({data}))];
+    const payloads = [...apps.map(data => ({data, preserveAssets: true})), ...local];
     const fontShare = withFont ? (count ? 0.65 : 1) : 0;
     const results = [];
     if (lcd) {
@@ -339,14 +373,7 @@ $('sw-upgrade').onclick = () => installResources('shortwave');
 $('radio-upgrade').onclick = () => installResources('radio');
 $('apps-only').onclick = () => installResources('apps');
 $('install').onclick = () => installResources('both');
-$('local-apps').onchange = async event => {
-  requested.length = 0;
-  try {
-    for (const f of event.target.files) requested.push(new Uint8Array(await f.arrayBuffer()));
-    if (manifest) renderApps();
-    report('已添加 ' + requested.length + ' 个本地 App 文件');
-  } catch (error) { report(error.message); }
-};
+$('local-apps').onchange = selectionCount;
 $('list-installed').onclick = () => task(async () => {
   const apps = await installedApps(await choose(65535));
   $('installed').replaceChildren(...apps.map(app => {
@@ -359,13 +386,13 @@ $('list-installed').onclick = () => task(async () => {
         await removeApp(await choose(65535), app);
         item.remove();
         report('已删除 ' + app.name + ' 并核验槽位。');
-      });
+      }, '删除 App');
     };
     item.append(button);
     return item;
   }));
   report('设备有 ' + apps.length + ' 个通用 App。');
-});
+}, '读取已装 App');
 function renderLogo() {
   const canvas = $('logo-preview');
   const percent = Number($('logo-height').value);
@@ -448,13 +475,13 @@ $('write-startup').onclick = () => task(async () => {
   const port = await choose(65535);
   await withOlafi(port, radio => writeStartup(radio, null, bitmap));
   report('机内 8 页点阵与预览一致，已启用图片。重新开机查看。', 1);
-});
+}, '写入开机图片');
 $('write-startup-text').onclick = () => task(async () => {
   const lines = [$('line-one').value, $('line-two').value];
   const port = await choose(65535);
   await withOlafi(port, radio => writeStartup(radio, lines, null));
   report('两行文字已读回校验并启用。重新开机查看。', 1);
-});
+}, '写入开机文字');
 $('write-app-data').onclick = () => task(async () => {
   const passFile = $('pass').files[0], contacts = $('contacts').value;
   const own = $('mdc-own').value.trim();
@@ -504,15 +531,19 @@ try {
   const raw = await current.arrayBuffer();
   const version = JSON.parse(new TextDecoder().decode(raw)).version;
   const recovery = new URL(location.href).searchParams.get('recovery') === '025';
-  $('sw-upgrade').hidden = $('radio-upgrade').hidden = recovery;
   manifest = recovery ? await loadRelease(releases['v0.2.5-dev'], 'v0.2.5-dev')
                       : await loadRelease(await sha(raw), version);
   $('download-bundle').href = new URL(manifest.bundle || 'Olafi-K10-Pro-test.zip', manifest.base);
-  $('flash-button').textContent = '选择 BL 设备，刷写 ' + manifest.version;
-  for (const id of manifest.defaultApps) selected.add(id);
-  $('build-info').textContent = manifest.version + ' · ' + manifest.firmware.bytes.toLocaleString() + ' B · ' + manifest.commit.slice(0, 7);
-  renderApps();
+  $('build-info').textContent = (recovery ? '恢复版 ' : '') + manifest.version;
+  if (!recovery) $('build-info').href = 'https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/' + encodeURIComponent(manifest.version);
+  for (const [mode, button] of [['shortwave', 'sw-upgrade'], ['radio', 'radio-upgrade']]) {
+    $(button).hidden = recovery || !groups[mode].every(id => manifest.apps.some(app => app.id === id));
+  }
+  resetSelection(true);
 } catch (error) {
+  manifest = undefined;
+  $('build-info').textContent = '版本不可用';
+  $('app-count').textContent = '应用目录加载失败，请刷新重试。';
   report(error.message);
 }
 updateButtons();
