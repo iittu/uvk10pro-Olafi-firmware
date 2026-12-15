@@ -62,6 +62,15 @@ async function test(page) {
   await page.click('#defaults');
   assert.equal(await page.locator('#app-list input:checked').count(),1);
   assert.equal(await page.inputValue('#local-apps'),'');
+  current = release('v4.5.6',[...catalogue,
+    {id:'pager_tx',name:'Pager TX'},{id:'pager_rx',name:'BB Pager RX'}]);
+  await visit('?apps=pager#apps');
+  assert.equal(await page.locator('#app-list input:checked').count(),2);
+  assert.equal(await page.locator('#app-list input').count(),2);
+  await page.fill('#filter','');
+  assert.equal(await page.locator('#app-list input:checked').count(),2);
+  await page.click('#clear');
+  assert.equal(await page.locator('#app-list input:checked').count(),0);
   current = release('v5.0.0',catalogue.filter(app=>app.id!=='geonav'));
   await visit('?next#apps');
   assert.equal(await page.textContent('#build-info'),'v5.0.0');

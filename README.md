@@ -1,5 +1,7 @@
 # Olafi · UV-K10 Pro
 
+**[在线安装传呼机](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)** · [按键与截图](docs/pager.md) · [下载独立包](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/pager-v1.0.0)　v1.2.4 正常开机连 USB，点「仅安装所选 App」，无需重刷固件。长按 `6` 打开应用列表。
+
 **v1.2.4 GPS 度分秒显示**　「定位蓝牙 → 位置」的菜单预览和定位页都显示度、分、秒与方向，秒保留两位小数。从 v1.2.3 升级只需在 [Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/#flash) 更新主固件，字库和 App 无需重装。
 
 [在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/#flash) · [下载最新版](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/latest) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
@@ -60,7 +62,9 @@ Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 
 | `# 7` · `# 8` · `# 9` | 发射功率、频谱、呼叫信道 |
 | 长按 `6` | 打开已装应用，左右选择，按 `MENU` 运行 |
 
-Studio 提供 **83 个 App，45 个通用安装槽**，也支持本地兼容的 FAP1 文件。可按需选装、查看和移除应用。展开「开机画面」可导入图片或设置两行中文开机文字。「应用数据」可管理 MDC1200 联系人和卫星数据。
+Studio 提供 **85 个 App（含 2 个传呼扩展），45 个通用安装槽**，也支持本地兼容的 FAP1 文件。可按需选装、查看和移除应用。展开「开机画面」可导入图片或设置两行中文开机文字。「应用数据」可管理 MDC1200 联系人和卫星数据。
+
+**个人传呼机**　[Pager TX 和 BB Pager RX 安装与按键说明](docs/pager.md)。支持数字、英文、九键拼音、12 条中文短语和只响铃。收方保持 BB Pager RX 在前台，按 `0` 设号码。发方在 Pager TX 按 `MENU` 设相同号码，短按两次 `PTT` 分别预览和发送。请在获准使用的同频直通信道联测。
 
 ## 中文输入与短信
 

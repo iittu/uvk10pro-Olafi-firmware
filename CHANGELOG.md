@@ -4,6 +4,7 @@
 
 | 版本 | 主要变化 |
 | --- | --- |
+| [传呼机 1.0](docs/pager.md) | [在线选装](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps) Pager TX 和 BB Pager RX。支持数字、英文、中文和只响铃，接收端暂存最近 10 条。兼容 v1.2.4，主固件和原归档不变。 |
 | **v1.2.4** | GPS 菜单预览和位置页改用度分秒，保留方向和两位小数秒，自动处理分、度进位。APRS 坐标存储与发包格式不变。从 v1.2.3 升级只刷主固件。已通过 ARM 仿真，待实机验证。 |
 | **v1.2.3** | [#3](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/3) 内置 APRS 和 APRS TX 共用呼号、SSID、坐标与来源、路径、图标、设备标识和备注。按 0 进入统一编辑器。选 GPS 自动开启定位，失锁暂停位置发包。两套定时独立。Studio 支持备份新增字段。更新主固件后点「更新 APRS 与导航」安装 TX 1.13、Edit 1.5。已通过 ARM 回放与软件回环，待实机验证。 |
 | **v1.2.2** | 修复 Mic-E 模糊位置按 MENU 无响应，`~` 表示按区域中心估算。内置 APRS 支持快速回复和 MENU 进入导航。APRS RX 1.8 与 GeoNav 0.8 按 0 选位置来源，显示电量百分比。罗盘同时标出最多 5 个台站，按 1 切换编号列表。主固件和两个 App 需配套更新。 |
