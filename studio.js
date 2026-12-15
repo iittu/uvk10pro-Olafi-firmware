@@ -1,7 +1,7 @@
 import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=5';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=12';
-import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=6';
+import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=7';
 import {readBackup, sha} from './backup.js?studio=9';
 import {bytesEqual, attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=4';
 
@@ -539,12 +539,12 @@ try {
   for (const [mode, button] of [['shortwave', 'sw-upgrade'], ['radio', 'radio-upgrade']]) {
     $(button).hidden = recovery || !groups[mode].every(id => manifest.apps.some(app => app.id === id));
   }
-  // Select the pair or just the receiver. Installation still requires a click.
+  // Select the pair or either pager. Installation still requires a click.
   const preset = new URL(location.href).searchParams.get('apps');
-  if (!recovery && (preset === 'pager' || preset === 'pager_rx')) {
+  if (!recovery && ['pager', 'pager_rx', 'pager_tx'].includes(preset)) {
     $('filter').value = preset;
     for (const item of manifest.apps) {
-      if (item.id === 'pager_rx' || (preset === 'pager' && item.id === 'pager_tx')) selected.add(item.id);
+      if (preset === 'pager' ? ['pager_tx', 'pager_rx'].includes(item.id) : item.id === preset) selected.add(item.id);
     }
     renderApps();
   } else resetSelection(true);

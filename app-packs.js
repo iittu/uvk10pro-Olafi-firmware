@@ -3,6 +3,17 @@
 export const appPacks = {
   "0e699cf67b0a598637e4d79f7670811fca6d3ae6add5f87e5c93ed89a237a430": [
     {
+      "id": "pager_tx",
+      "name": "Pager TX",
+      "label": "Pager TX 1.2 · 中文传呼发射",
+      "file": "apps/pager-tx-v1.2/PagerTX.app",
+      "code": 4076,
+      "assets": 698,
+      "bytes": 4838,
+      "sha256": "c0aeb0e6ae1ad193bd0338f03a8df00f7ad8f0321bf0edb00795254c59c5e5de",
+      "replaces": "d42adfc8451638ec35c780e1e06e1d48dc7e2b0c39538f99d40b8856ceabcbe4"
+    },
+    {
       "id": "pager_rx",
       "name": "BB Pager RX",
       "label": "BB Pager RX 1.1 · 中文传呼接收",
