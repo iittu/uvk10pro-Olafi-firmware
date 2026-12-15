@@ -328,6 +328,31 @@ def check(build):
     rx.shows("no-font", "CN - install font")
     print("Cursor, Chinese insertion, legacy short message bytes and missing font passed")
 
+    # K5 function 3 uses SI for ASCII and SO for GB2312 without bit 7.
+    # Some all-Chinese pages have no shifts and look like ordinary ASCII.
+    def page(raw):
+        return signal(pocsag.bits([(ID, 3, raw)]))
+
+    rx = Pager(build, False).run(
+        page("\x0fABC123\x0eDc:C"), "mixed", 1, "plain", 1, "decoded",
+        page("VPND2bJT"), "unmarked", page("TEST"), "ascii",
+        page("VP"), "ambiguous", 1, "manual", RIGHT, "older-ascii", LEFT, "revisit"
+    )
+    rx.shows("mixed", "ABC123你好")
+    rx.shows("plain", "ABC123Dc:C")
+    rx.shows("decoded", "ABC123你好")
+    rx.shows("unmarked", "中文测试")
+    rx.shows("ascii", "TEST")
+    rx.shows("ambiguous", "VP")
+    rx.shows("manual", "中")
+    rx.shows("older-ascii", "TEST")
+    rx.shows("revisit", "中")
+    mixed = "\x0f" + "A" * 19 + "\x0e" + "VP" * 11
+    rx = Pager(build, False).run(page(mixed), "wrap", RIGHT, "tail")
+    rx.shows("wrap", "A" * 19 + " ", "中" * 10, "1/2")
+    rx.shows("tail", "中", "2/2")
+    print("Mixed and unmarked Chinese, ASCII, manual override and glyph wrapping passed")
+
     long_text = "ABCDEFGHIJKLMNOPQRST" * 2 + "LAST"
     burst = pocsag.bits([(ID, 3, f"PAGE {j:02d}") for j in range(11)] + [(ID, 3, long_text)])
     rx = Pager(build, False).run(

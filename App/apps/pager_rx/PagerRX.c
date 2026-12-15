@@ -8,6 +8,7 @@ enum { INBOX, ADDRESS, CLEAR };
 typedef struct {
     uint32_t at, time;
     uint8_t func, len, unread, lane;
+    bool alt;
     char text[MSG_MAX];
 } Message;
 
@@ -17,8 +18,8 @@ static struct {
     const app_api_t *A;
     Message **mail;
     char *ui;
-    uint8_t state, count, cur, half, prev, refresh;
-    bool alert;
+    uint8_t state, count, cur, offset, prev, refresh;
+    bool alert, more;
     // Receiver state shared with the POCSAG monitor's sample loop.
     bool running;
     uint8_t redraw;
@@ -60,67 +61,81 @@ static void closePage(sl_t *m)
     p->len = n;
     p->unread = 1;
     memcpy(p->text, m->text, n);
-    g.cur = g.half = 0;
+    p->alt = false;
+    g.cur = g.offset = 0;
     if (g.state == CLEAR) g.state = INBOX;
     g.alert = true;
 }
 
 #include "../pocsagrx/decoder.inc"
 
-static bool chinese(const Message *p)
+// Unmarked function 3 is ambiguous. A conservative bitmap covers common
+// Chinese messages. Key 1 swaps interpretations without changing the bytes.
+static bool prefer_chinese(const Message *p)
 {
-    return p->func == 2 && p->len > 1 && p->text[0] == '~' && (p->len & 1u);
+    bool likely = p->len >= 4 && !(p->len & 1);
+    for (unsigned i = 0; i < p->len; ++i) {
+        unsigned c = p->text[i];
+        if (c < 32) return true;
+        if (likely && (i & 1)) {
+            unsigned code = (p->text[i - 1] << 7) | c;
+            uint8_t bits = 0;
+            g.A->asset_read(2 * BANK + (code >> 3), &bits, 1);
+            if (!(bits & (1u << (code & 7)))) likely = false;
+        }
+    }
+    return likely;
 }
-
-static bool more(const Message *p) { return p->len > 40 + chinese(p); }
 
 static void message(const Message *p)
 {
     const app_api_t *a = g.A;
     char buf[MSG_MAX + 1];
-    unsigned n = p->len;
-    if (!n) {
-        a->ui_text_at(g.ui + T_BEEP, 0, 127, 18, 6);
-        return;
-    }
-    unsigned start = chinese(p);
-    bool cn = start;
-    // Only reinterpret the eight exact legacy preset byte sequences as Chinese.
-    if (p->func == 3 && n <= 6) {
-        char preset[8 * STRIDE];
-        a->asset_read(2 * BANK, preset, sizeof(preset));
-        for (unsigned j = 0; j < sizeof(preset); j += STRIDE) {
-            unsigned i = 0;
-            while (i < n && (preset[j + i] & 127) == p->text[i])
-                ++i;
-            if (i == n && !preset[j + n]) {
-                cn = true;
-                break;
+    unsigned notice = T_BEEP;
+    g.more = false;
+    if (!p->len) goto info;
+    bool paired = p->func == 2 && p->len > 1 && p->text[0] == '~' && (p->len & 1);
+    bool decode = paired || (p->func == 3 && (prefer_chinese(p) != p->alt));
+    bool cn = decode;
+    bool digits = !p->func && p->len <= 12;
+    unsigned n = 0;
+    notice = T_LOST;
+    for (unsigned i = paired; i < p->len; ) {
+        unsigned c = p->text[i++];
+        if (c < 32) {
+            cn = decode && c == 14;
+            continue;
+        }
+        if (cn) {
+            if (i == p->len || c - 33 > 86) goto info;
+            unsigned d = p->text[i++];
+            if (d - 33 > 93) goto info;
+            if (!a->ime_available()) {
+                notice = T_FONT;
+                goto info;
             }
+            // A double-byte glyph may start in column 19 only after
+            // switching to ASCII and back. The two shifts free two
+            // bytes, so one blank per such wrap always fits MSG_MAX.
+            if (n == 19 || n == 39 || n == 59) buf[n++] = ' ';
+            buf[n++] = c | 128;
+            buf[n++] = d | 128;
+        } else {
+            if (c - '0' > 9) digits = false;
+            buf[n++] = c == GAP ? '_' : c;
         }
-    }
-    if (cn && !a->ime_available()) {
-        a->ui_text_at(g.ui + T_FONT, 0, 127, 18, 6);
-        return;
-    }
-    n -= start;
-    bool digits = !p->func && n <= 12;
-    for (unsigned i = 0; i < n; ++i) {
-        unsigned ch = p->text[i + start];
-        if (ch < '0' || ch > '9') digits = false;
-        if (cn && (ch < 33 || ch > 126 || (!(i & 1) && (ch < 48 || ch > 119)))) {
-            a->ui_text_at(g.ui + T_LOST, 0, 127, 18, 6);
-            return;
-        }
-        buf[i] = cn ? ch | 128 : ch == GAP ? '?' : ch;
     }
     buf[n] = 0;
+    g.more = n > 40;
     if (digits)
         number(a, buf, n);
     else {
-        start = g.half ? 40 : 0;
+        unsigned start = g.offset;
         if (n > start) body(a, buf + start, n - start > 40 ? 40 : n - start, n > 20 ? 11 : 18);
     }
+    return;
+info:
+    a->ui_text_at(g.ui + notice, 0, 127, 18, 6);
 }
 
 static void draw(void)
@@ -129,7 +144,7 @@ static void draw(void)
     const char *ui = g.ui;
     char buf[24], *end = a->append_u32(buf, g.cfg.ric);
     *end = 0;
-    header(a, "BB  RX", a->rx_freq());
+    header(a, ui + T_TITLE, a->rx_freq());
     if (g.state == ADDRESS)
         id_screen(a, ui, g.draft);
     else if (g.state == CLEAR) {
@@ -153,8 +168,8 @@ static void draw(void)
             end = a->append_u32(end, g.count);
             *end = 0;
             a->print_tiny(buf, 2, 37, false, true);
-            a->print_tiny(p->lane ? "512" : "1200", 34, 37, false, true);
-            if (more(p)) a->print_tiny(g.half ? "2/2" : "1/2", 60, 37, false, true);
+            a->print_tiny(ui + (p->lane ? T_SLOW : T_FAST), 34, 37, false, true);
+            if (g.more) a->print_tiny(ui + (g.offset ? T_SECOND : T_FIRST), 60, 37, false, true);
             end = a->append_u32(buf, (uint32_t)a->uidivmod(a->ticks_ms() - p->time, 1000));
             *end = 's';
             end[1] = 0;
@@ -167,7 +182,7 @@ static void draw(void)
 
 static void clear(void)
 {
-    g.count = g.cur = g.half = g.alert = 0;
+    g.count = g.cur = g.offset = g.alert = 0;
     for (unsigned i = 0; i < NSL * NLANE; ++i)
         g.sl[i].has = 0;
 }
@@ -193,20 +208,23 @@ static void handle(unsigned key)
         g.state = ADDRESS;
     } else if (g.count) {
         Message *p = g.mail[g.cur];
+        if (key == APP_KEY_1 && p->func == 3) {
+            p->alt ^= 1;
+            g.offset = 0;
+        }
         if (key == APP_KEY_MENU) p->unread = 0;
         if (key == APP_KEY_DOWN) {
-            if (!g.half && more(p))
-                g.half = 1;
+            if (!g.offset && g.more)
+                g.offset = 40;
             else if (g.cur + 1 < g.count) {
                 ++g.cur;
-                g.half = 0;
+                g.offset = 0;
             }
         }
         if (key == APP_KEY_UP) {
-            if (g.half)
-                g.half = 0;
-            else if (g.cur)
-                --g.cur;
+            if (g.offset)
+                g.offset = 0;
+            else if (g.cur) --g.cur;
         }
     }
 }

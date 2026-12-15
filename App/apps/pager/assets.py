@@ -30,6 +30,11 @@ tx = [
     ("M3", "响铃", "BELL"),
 ]
 rx = [
+    ("TITLE", "BB  RX", "BB  RX"),
+    ("FAST", "1200", "1200"),
+    ("SLOW", "512", "512"),
+    ("FIRST", "1/2", "1/2"),
+    ("SECOND", "2/2", "2/2"),
     ("IDLE", "  POCSAG     512 / 1200", "  POCSAG     512 / 1200"),
     ("FONT", "CN - install font", "CN - install font"),
     ("WAIT", "等待传呼", "On call"),
@@ -38,7 +43,7 @@ rx = [
     ("SOUND", "响铃", "Ring"),
     ("NEW", "新传呼", "NEW"),
     ("READ", "已读", "READ"),
-    ("NAV", "<>翻阅 M已读 *铃声", "<> READ M OK * BELL"),
+    ("NAV", "1中英 <>翻阅 M已读", "1 CN/ABC <> M READ"),
     ("CLEAR", "清空全部传呼?", "Clear all?"),
     ("YES", "M清空  EXIT取消", "M YES   EXIT NO"),
     ("LOST", "内容损坏", "Damaged"),
@@ -70,8 +75,27 @@ with Path("pager_assets.h").open("w") as h:
     print(f"#define PHRASES {len(phrases)}", file=h)
     print("#define STRIDE 12", file=h)
     data = zh + en
-    for s in phrases[: len(phrases) if sys.argv[1] == "PagerTX" else 8]:
-        v = s.encode("gb2312")
-        assert len(v) < 12
-        data += v.ljust(12, b"\0")
+    if sys.argv[1] == "PagerRX":
+        # One bit per pair of septets. Only guess unmarked Chinese when
+        # every pair belongs to a common paging vocabulary.
+        vocabulary = (
+            "你好您好我们大家早晚上下午安再见谢谢不客气祝平快乐新年节日周末幸福健康顺利"
+            "世界中华人民共和国北京上海广州深圳天津山东西南北门口路边车站机场地铁停车场"
+            "通联信号很好差强弱声音清楚正常收到传呼机手台对讲无线电测试中文汉字消息短发"
+            "内容码可以吗明白知道了在这里那里什么时候到哪里有没问题方便请回答回复注意安全"
+            "一二三四五六七八九十百千零个点分秒前后左右大小队友等马上来去出回家吃饭下班"
+            "开会工作集合联系紧急求助支援医院需要帮助定位坐标频率确认稍后稍等成功感谢哈哈"
+            "爱你啊的这是和我他她它们正在用能行已现在今天明天昨天时间天气雨风雪公园入口"
+        ) + "".join(phrases)
+        mask = bytearray(2048)
+        for ch in vocabulary:
+            hi, lo = ch.encode("gb2312")
+            index = ((hi & 127) << 7) | (lo & 127)
+            mask[index >> 3] |= 1 << (index & 7)
+        data += mask
+    else:
+        for s in phrases:
+            v = s.encode("gb2312")
+            assert len(v) < 12
+            data += v.ljust(12, b"\0")
 Path("pager_assets.bin").write_bytes(data)

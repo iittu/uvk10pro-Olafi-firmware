@@ -3,10 +3,15 @@
 set -euo pipefail
 name=$1
 label=$2
-version=1.0
-if [[ "$name" == PagerTX ]]; then version=1.1; fi
+version=1.1
 python3 ../pager/assets.py "$name"
-arm-none-eabi-gcc -mcpu=cortex-m0plus -mthumb -Oz -fno-inline-functions-called-once -fno-jump-tables -std=c11 \
+# Keep the expanded receiver within the fixed 4 KiB overlay.
+if [[ "$name" == PagerRX ]]; then
+    set -- -fno-move-loop-invariants -fno-guess-branch-probability
+else
+    set --
+fi
+arm-none-eabi-gcc "$@" -mcpu=cortex-m0plus -mthumb -Oz -fno-inline-functions-called-once -fno-jump-tables -std=c11 \
     -DAPP_K10 -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
     -Wall -Wextra -Werror -nostdlib -T ../olafi_app.ld \
     -Wl,--defsym,APP_VMA="${APP_VMA:-0x20000280}",--gc-sections,--build-id=none,--no-warn-rwx-segments \

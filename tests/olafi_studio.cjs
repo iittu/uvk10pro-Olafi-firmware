@@ -12,6 +12,7 @@ const release = (version,apps) => JSON.stringify({version,apps,defaultApps:['fm'
 async function test(page) {
   let current = release('v4.5.6',catalogue), broken = false;
   const errors = [];
+  let update;
   page.setDefaultTimeout(5000);
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
@@ -21,6 +22,10 @@ async function test(page) {
   });
   await page.route('**/*', route => {
     const name = new URL(route.request().url()).pathname.slice(1) || 'index.html';
+    if (name==='app-packs.js' && update) {
+      const pack = {[digest(current)]: [update]};
+      return route.fulfill({contentType:'text/javascript',body:'export const appPacks = '+JSON.stringify(pack)});
+    }
     if (name==='releases.json') return route.fulfill({json:{}});
     if (name==='manifest.json') return route.fulfill({body:current});
     if (name==='releases/'+digest(current)+'/manifest.json') return route.fulfill({body:broken ? '{}' : current});
@@ -63,7 +68,14 @@ async function test(page) {
   assert.equal(await page.locator('#app-list input:checked').count(),1);
   assert.equal(await page.inputValue('#local-apps'),'');
   current = release('v4.5.6',[...catalogue,
-    {id:'pager_tx',name:'Pager TX'},{id:'pager_rx',name:'BB Pager RX'}]);
+    {id:'pager_tx',name:'Pager TX'},{id:'pager_rx',name:'BB Pager RX',sha256:digest('old')}]);
+  update = {id:'pager_rx',name:'BB Pager RX',label:'BB Pager RX 1.1',replaces:digest('old'),
+    file:'apps/rx.app',sha256:digest('new')};
+  await visit('?apps=pager_rx#apps');
+  assert.equal(await page.locator('#app-list input:checked').count(),1);
+  assert.match(await page.textContent('#app-list'),/BB Pager RX 1\.1/);
+  await page.fill('#filter','');
+  assert.equal(await page.locator('#app-list input:checked').count(),1);
   await visit('?apps=pager#apps');
   assert.equal(await page.locator('#app-list input:checked').count(),2);
   assert.equal(await page.locator('#app-list input').count(),2);
@@ -71,6 +83,10 @@ async function test(page) {
   assert.equal(await page.locator('#app-list input:checked').count(),2);
   await page.click('#clear');
   assert.equal(await page.locator('#app-list input:checked').count(),0);
+  update.replaces = digest('other');
+  await visit('?apps=pager_rx#apps');
+  assert.match(await page.textContent('#status'),/应用更新与原版不匹配/);
+  update = undefined;
   current = release('v5.0.0',catalogue.filter(app=>app.id!=='geonav'));
   await visit('?next#apps');
   assert.equal(await page.textContent('#build-info'),'v5.0.0');

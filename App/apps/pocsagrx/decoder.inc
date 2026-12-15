@@ -127,6 +127,10 @@ static void codeword(sl_t *m,uint32_t cw){
                 unsigned ch=m->acc;
                 if(n==4u) ch=(uint8_t)NUMERIC[ch];
                 if(m->taint) addc(m,GAP);
+#if !POCSAG_MONITOR
+                // SO and SI switch character sets in mixed Chinese pages.
+                else if(m->func==3 && (ch==14 || ch==15)) addc(m,ch);
+#endif
                 else if(ch-32u<95u) addc(m,ch);
                 m->taint=0;
                 m->acc=m->na=0;

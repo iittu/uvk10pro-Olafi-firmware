@@ -21,7 +21,7 @@ LABELS = {"olafi_sms": "Olafi 短信", "olafi_mdc": "MDC1200 信令",
           "olafi_passes": "过境表跟踪", "olafi_sat": "多星 TLE 与方位图", "fm": "BroadcastFM 调频广播",
           "aprsrx": "APRS RX 1.8 · 收包与位置", "geonav": "GeoNav 0.8 · 实时跟踪",
           "aprstx": "APRS TX 1.13 · 定时信标", "aprsedit": "APRS Edit 1.5 · 共享配置",
-          "pager_tx": "Pager TX 1.1 · POCSAG 传呼发射", "pager_rx": "BB Pager RX · 个人传呼机",
+          "pager_tx": "Pager TX 1.1 · POCSAG 传呼发射", "pager_rx": "BB Pager RX 1.1 · 中文传呼接收",
           "siradio": "SW Radio 3.2 · Si4732 短波"}
 
 
