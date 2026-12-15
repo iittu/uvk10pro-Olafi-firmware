@@ -14,7 +14,7 @@
 4. 收方打开 **BB Pager RX** 并保持前台运行。按 `0` 输入自己的传呼号（RIC），再按 `MENU` 保存。发方打开 **Pager TX**，按 `MENU` 输入对方相同的号码，再按 `MENU` 保存。默认测试号均为 `1234567`，默认速率为 1200，极性为 INV。请为各接收端分配不同号码。
 5. 发方按需要用 `*` 选数字模式，输入 `5201314`，短按一次 `PTT` 预览，核对后松开再按一次 `PTT` 发送。收方应亮屏、响两声并显示号码，按 `MENU` 标为已读。静音时只亮屏。
 
-也可以从 [独立发布包](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/pager-v1.0.0) 下载 `PagerTX.app` 和 `PagerRX.app`。在 Studio「应用管理」先点「清空选择」，再点「添加本地 App」，选择文件后点「仅安装所选 App」。
+也可以从 [独立发布包](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/pager-v1.0.0) 下载 ZIP，解压得到 `PagerTX.app` 和 `PagerRX.app`。在 Studio「应用管理」先点「清空选择」，再点「添加本地 App」，选择文件后点「仅安装所选 App」。
 
 每个 App 独立保存设置。编辑号码时，左右键分别调出前两个使用过的号码，`#` 删除末位，`EXIT` 取消。可用范围为 8 至 2097151，排除与空闲字或同步字冲突的 2007664–2007671 和 2045056–2045063。传呼号用于筛选，消息为明文。请只向自己或获准联测的设备发送。
 
