@@ -20,7 +20,7 @@ DEFAULT = ["olafi_sms", "olafi_mdc", "olafi_sat", "fm", "siradio"]
 LABELS = {"olafi_sms": "Olafi 短信", "olafi_mdc": "MDC1200 信令",
           "olafi_passes": "过境表跟踪", "olafi_sat": "多星 TLE 与方位图", "fm": "BroadcastFM 调频广播",
           "aprsrx": "APRS RX 1.8 · 收包与位置", "geonav": "GeoNav 0.8 · 实时跟踪",
-          "aprstx": "APRS TX 1.12 · 定时信标", "aprsedit": "APRS Edit 1.4 · 共用位置",
+          "aprstx": "APRS TX 1.13 · 定时信标", "aprsedit": "APRS Edit 1.5 · 共享配置",
           "siradio": "SW Radio 3.2 · Si4732 短波"}
 
 
@@ -42,7 +42,7 @@ def compile_app(folder):
         if len(paths) != 1:
             raise RuntimeError(f"{folder.name}: Expected one App, found {paths}")
         path = paths[0]
-        item = inspect_app(path, capabilities=0x7ff9)
+        item = inspect_app(path, capabilities=0xfff9)
         data = path.read_bytes()
         key = f"tpms-{flavour}" if flavour else folder.name
         item["needsBeam"] = bool(struct.unpack_from("<I", data, 56)[0] & 0x10)
@@ -144,8 +144,8 @@ def package(output, screenshot):
         raise ValueError("Invalid K10 vector table or image size")
     labelled = BUILD / "Olafi-K10-Pro.bin"
     shutil.copyfile(image, labelled)
-    manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.2.2", "bundle": "Olafi-K10-Pro.zip",
-                "configSchema": "Olafi-K10-Pro/1",
+    manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.2.3", "bundle": "Olafi-K10-Pro.zip",
+                "configSchema": "Olafi-K10-Pro/2",
                 "commit": git("rev-parse", "HEAD"), "firmware": artifact(labelled, output),
                 "lcd": artifact(BUILD / "OlafiLCD.bin", output), "defaultApps": DEFAULT, "beam": True, "apps": []}
     for info in result:

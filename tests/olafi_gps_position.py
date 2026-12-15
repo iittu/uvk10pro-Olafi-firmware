@@ -14,7 +14,7 @@ def check(build):
     address = 0xa180
     class Handheld(OlafiDisplay):
         def write(self, addr, data, size, append):
-            assert (addr, size, append) == (address, 36, 0)
+            assert (addr, size, append) == (address, 140, 0)
             self.nor[addr:addr + size] = self.cpu.mem_read(data, size)
             self.writes.append(addr)
 

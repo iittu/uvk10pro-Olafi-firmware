@@ -30,13 +30,11 @@ UI = [
     ("T_MODE_UP", "ABC"),
     ("T_MODE_LO", "abc"),
     ("T_MODE_NUM", "123"),
-    ("T_AUTO", "AUTO"),
+    ("T_AUTO", "Unset"),
     ("T_INVALID", "Invalid value"),
-    ("T_MISSING1", "TX/FW MISMATCH"),
-    ("T_MISSING2", "UPDATE REQUIRED"),
 ]
 
-MENU = ["Call", "SSID", "Lat", "Lon", "Path", "Symbol", "Comm."]
+MENU = ["Call", "SSID", "Lat", "Lon", "Path", "Symbol", "Comm.", "Device", "Source"]
 PATHS = ["DIRECT", "WIDE1-1", "WIDE1-1,WIDE2-1", "ARISS"]   # APRS TX path order
 PRESETS = [
     ("PORTABLE", "Portable, Olafi UV-K10 Pro"),

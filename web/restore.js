@@ -36,17 +36,23 @@ export const fields = [
 ];
 const resource = ['原字库资源区 · 132 KiB',0,span];
 const calibration = ['原厂校准 · 仅比对',0,SECTOR];
-const schema = 'Olafi-K10-Pro/1';
+const legacy = {schema:'Olafi-K10-Pro/1', fields, regions};
+const station = {
+  schema:'Olafi-K10-Pro/2',
+  fields:[...fields, ['APRS 路径、SSID、符号、设备与备注',0xa1a4,104]],
+  regions:regions.map(([start,n]) => [start, start===0xa000 ? 528 : n])
+};
 // These two archived manifests predate configSchema. Never infer EEPROM
 // compatibility from a higher version number or a user-supplied JSON file.
-const compatible = new Set(['Olafi v1.2.1', 'Olafi v1.2.2']);
+const compatible = new Map([['Olafi v1.2.1',legacy], ['Olafi v1.2.2',legacy]]);
 async function checkLayout(version, releases) {
-  if (compatible.has(version)) return;
+  if (compatible.has(version)) return compatible.get(version);
   if (releases && typeof version === 'string' && /^Olafi v[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) {
     const build = await releaseForRadio(version, releases);
-    if ('Olafi ' + build.version === version && build.configSchema === schema) {
-      compatible.add(version); // Do not fetch again during writes or verification.
-      return;
+    const layout = [legacy,station].find(item => item.schema===build.configSchema);
+    if ('Olafi ' + build.version === version && layout) {
+      compatible.set(version,layout); // Do not fetch again during writes or verification.
+      return layout;
     }
   }
   throw Error('无法确认配置格式兼容，请检查手台版本和备份来源');
@@ -63,7 +69,7 @@ function merge(data, field, value) {
 function binary(data) { return btoa(String.fromCharCode(...data)); }
 
 export async function encodeConfig(data, version) {
-  await checkLayout(version);
+  const {schema,fields} = await checkLayout(version);
   const payload = {schema, version, created:new Date().toISOString(),
     values:fields.map(field => binary(extract(data, field)))};
   const body = encoder.encode(JSON.stringify(payload));
@@ -80,10 +86,10 @@ export async function parseBackup(name, bytes, releases) {
     return {kind:'resource',data:bytes,fields:[resource]};
   }
   const {payload, sha256} = JSON.parse(new TextDecoder().decode(bytes));
-  check(payload?.schema===schema && Array.isArray(payload.values) &&
-    payload.values.length===fields.length && await sha(encoder.encode(JSON.stringify(payload)))===sha256,
+  check(Array.isArray(payload?.values) && await sha(encoder.encode(JSON.stringify(payload)))===sha256,
     '配置文件版本或 SHA-256 校验失败，请选择 Olafi 配置 JSON');
-  await checkLayout(payload.version, releases);
+  const {schema,fields} = await checkLayout(payload.version, releases);
+  check(payload.schema===schema && payload.values.length===fields.length, '配置文件与固件版本不匹配');
   const data = new Uint8Array(0x10000);
   fields.forEach((field,i) => {
     const decoded = Uint8Array.from(atob(payload.values[i]), c=>c.charCodeAt(0));
@@ -94,9 +100,10 @@ export async function parseBackup(name, bytes, releases) {
 }
 
 export async function snapshot(radio, kind, progress, releases) {
-  if (kind==='config') await checkLayout(radio.version, releases);
+  let ranges;
+  if (kind==='config') ranges=(await checkLayout(radio.version, releases)).regions;
   else check(/^Olafi v1\./.test(radio.version), '当前设备不支持此项备份');
-  const ranges = kind==='config' ? regions : [[0,kind==='cal'?SECTOR:span]];
+  ranges ??= [[0,kind==='cal'?SECTOR:span]];
   const result = new Uint8Array(kind==='config'?65536:ranges[0][1]);
   let done=0;
   const total=ranges.reduce((n,[,size])=>n+size,0);
@@ -174,8 +181,10 @@ export async function restore(radio, source, before, selected, first, last, prog
   for (const {field} of changes) merge(target,field,extract(source.data,field));
   if(source.kind==='resource') await writeRegion(radio,current,target,progress);
   else {
+    const layout=await checkLayout(radio.version);
+    check(changes.every(c=>c.index<layout.fields.length), '手台不支持共享 APRS 配置，请升级主固件或取消勾选该项');
     const blocks=[];
-    for(const [start,n] of regions)
+    for(const [start,n] of layout.regions)
       for(let off=start;off<start+n;off+=8)
         if(!bytesEqual(current.subarray(off,off+8),target.subarray(off,off+8))) blocks.push(off);
     // Publish a changed logo header after its bitmap. Each write is one EEPROM record.

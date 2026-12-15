@@ -22,6 +22,7 @@
 #include "apps/app_menu.h"
 #ifdef ENABLE_OLAFI
 #include "app/k10_aprs.h"
+#include "apps/aprs_station.h"
 #include "app/k10_aprs_modem.h"
 #include "apps/aprs_history.h"
 #include "driver/k10_ble.h"
@@ -144,7 +145,7 @@ _Static_assert(APP_SLOT_COUNT <= APP_SLOT_CEILING &&
 enum {
     APP_AVAILABLE_CAPS = APP_CAP_CFG_PROXY
 #ifdef ENABLE_OLAFI
-                       | APP_CAP_OLAFI_APRS | APP_CAP_RX_SESSION | APP_CAP_APRS_MODEM | APP_CAP_APRS_TRACK | APP_CAP_APRS_TEAM
+                       | APP_CAP_OLAFI_APRS | APP_CAP_RX_SESSION | APP_CAP_APRS_MODEM | APP_CAP_APRS_TRACK | APP_CAP_APRS_TEAM | APP_CAP_APRS_STATION
 #endif
 #ifdef ENABLE_K10_ZH
                        | APP_CAP_K10_ZH | APP_CAP_UI_LANGUAGE | APP_CAP_SYSINFO_COLLECT
@@ -1867,6 +1868,8 @@ static const app_api_t app_api = {
     .aprs_push = aprs_push,
     .aprs_point = aprs_point,
     .aprs_sender = aprs_sender,
+    .aprs_station = K10_APRS_Station,
+    .aprs_frame = K10_APRS_Frame,
     .sms_history = &gOlafiMailbox,
     .orbit_read = app_orbit_read,
     .orbit_op = orbit_operation,
@@ -2156,7 +2159,10 @@ static uint8_t launch_chain(uint8_t slot, void *seed)
             rx_session = __builtin_alloca(APP_RX_SESSION_BYTES);
             memset(rx_session, 0, APP_RX_SESSION_BYTES);
         }
-        if (!gps && (h.required_caps & APP_CAP_APRS_TEAM)) {
+        if (h.required_caps & APP_CAP_APRS_STATION) {
+            gps=true;
+            K10_GPS_PagePower(!K10_APRS_Station(false)->saved);
+        } else if (!gps && (h.required_caps & APP_CAP_APRS_TEAM)) {
             gps=true;
             K10_GPS_PagePower(true);
         }
@@ -2185,21 +2191,25 @@ __attribute__((noinline)) uint8_t APP_LaunchOverlay(uint8_t slot)
 }
 
 #ifdef ENABLE_OLAFI
-bool APP_TeamReady(void)
+static bool aprs_ready(const char *name, unsigned cap)
 {
-    /* Resolve both updated overlays before leaving the resident receiver. */
     app_header_t h;
-    for (unsigned i=0;i<2;i++) {
-        if (!app_handoff(i ? "APRS RX" : GEONAV_APP_NAME,NULL,0) ||
-            app_read_validated_header(app_state.handoff_next-1,&h)!=APP_OK ||
-            !(h.required_caps & APP_CAP_APRS_TEAM)) return false;
-    }
-    return true;
+    return app_handoff(name,NULL,0) &&
+           app_read_validated_header(app_state.handoff_next-1,&h)==APP_OK &&
+           (h.required_caps & cap);
+}
+
+bool APP_AprsReady(bool edit)
+{
+    /* The final lookup selects the first overlay to launch. */
+    if (edit) return aprs_ready("APRS Edit",APP_CAP_APRS_STATION);
+    return aprs_ready(GEONAV_APP_NAME,APP_CAP_APRS_TEAM) &&
+           aprs_ready("APRS RX",APP_CAP_APRS_TEAM);
 }
 
 void APP_OpenTeam(struct aprs_session *s)
 {
-    s->open_geo=1;
+    if (s) s->open_geo=1;
     launch_chain(app_state.handoff_next-1,s);
 }
 #endif

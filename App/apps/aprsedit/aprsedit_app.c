@@ -1,4 +1,4 @@
-/* APRS Edit - companion editor for APRS TX's mutable beacon profile.
+/* APRS Edit - editor for the shared resident and APRS TX station.
  *
  * The profile is edited in place: opening a field snapshots the whole block,
  * EXIT restores the snapshot and MENU keeps the edit. The index and the editor
@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include "../app_api.h"
 #include "../aprs_profile.h"
+#include "../aprs_station.h"
 #include "aprsedit_assets.h"
 
 #define HOLD_TICKS    40u
@@ -32,7 +33,7 @@
 enum { SCREEN_INDEX = 0, SCREEN_EDIT, SCREEN_PRESET };
 enum {
     ITEM_CALL = 0, ITEM_SSID, ITEM_LAT, ITEM_LON,
-    ITEM_PATH, ITEM_SYMBOL, ITEM_COMMENT, MENU_COUNT
+    ITEM_PATH, ITEM_SYMBOL, ITEM_COMMENT, ITEM_DEVICE, ITEM_SOURCE, MENU_COUNT
 };
 
 _Static_assert(PANE_X + EDIT_CHARS * 7u <= 128u, "comment editor row must fit the pane");
@@ -54,7 +55,7 @@ static struct {
     uint8_t mode, screen, item, preset, active_preset;
     uint8_t pending_key, pending_pos, cycle, held_key;
     uint16_t pending_ticks, held_ticks;
-    bool pending, long_fired, dirty, running, missing, bad, return_to_tx;
+    bool pending, long_fired, dirty, running, bad, return_to_tx;
 } g;
 
 void *memcpy(void *dst, const void *src, size_t n)
@@ -70,6 +71,8 @@ void *memset(void *dst, int value, size_t n)
     while (n--) *d++ = (uint8_t)value;
     return dst;
 }
+
+#include "../aprs_migrate.h"
 
 /* The resident formatter (API level 3). One local stub keeps every call a
  * plain bl: the service lies past the ldr immediate range of the table. */
@@ -94,38 +97,28 @@ static uint8_t step(uint8_t v, int8_t d, uint8_t n)
     return v;
 }
 
+/* Editor scratch extends the APC7 digit layout. Only MENU updates the
+ * resident profile. Device is the AX.25 destination, not the peer call. */
+enum { DEVICE_LEN=APRS_PROFILE_LEN, DEVICE, SOURCE=DEVICE+6, DRAFT_LEN };
+
 static bool is_text(void)
 {
-    return g.item == ITEM_CALL || g.item == ITEM_COMMENT;
+    return g.item == ITEM_CALL || g.item == ITEM_COMMENT || g.item == ITEM_DEVICE;
 }
 
-/* Point the text editor at the selected item's characters (the comment for
- * every item but the callsign) and load their length. */
+/* Select the text and its length in the editor draft. */
 static void select_text(void)
 {
-    const bool call = g.item == ITEM_CALL;
-    g.text = (char *)g.profile + (call ? APRS_PROFILE_CALL : APRS_PROFILE_COMMENT);
-    g.len = g.profile[call ? APRS_PROFILE_CALL_LEN : APRS_PROFILE_COMMENT_LEN];
+    unsigned off = g.item == ITEM_COMMENT ? APRS_PROFILE_COMMENT :
+                   g.item == ITEM_DEVICE ? DEVICE : APRS_PROFILE_CALL;
+    g.text = (char *)g.profile + off;
+    g.len = g.profile[off == APRS_PROFILE_COMMENT ? APRS_PROFILE_COMMENT_LEN : off-1];
 }
 
 /* While a multi-tap character is pending the cursor stays on it. */
 static uint8_t text_cursor(void)
 {
     return g.pending ? g.pending_pos : g.cursor;
-}
-
-static bool position_ok(void)
-{
-    const uint8_t *d = g.profile + APRS_PROFILE_POS;
-    for (uint8_t i = 0u; i < APRS_POS_DIGITS; i++) if (d[i] > 9u) return false;
-    const uint8_t lat = (uint8_t)(d[0] * 10u + d[1]);
-    const uint8_t lat_min = (uint8_t)(d[2] * 10u + d[3]);
-    const uint16_t lon = (uint16_t)(d[6] * 100u + d[7] * 10u + d[8]);
-    const uint8_t lon_min = (uint8_t)(d[9] * 10u + d[10]);
-    if (lat > 90u || lat_min > 59u || lon > 180u || lon_min > 59u) return false;
-    if (lat == 90u && (lat_min | d[4] | d[5])) return false;
-    if (lon == 180u && (lon_min | d[11] | d[12])) return false;
-    return true;
 }
 
 /* A string centred in the right pane. */
@@ -243,12 +236,14 @@ static void draw_field(const char *assets)
     const uint8_t *p = g.profile;
     const bool edit = g.screen != SCREEN_INDEX;
     draw_menu(assets);
-    if (g.item == ITEM_CALL) {
+    if (g.item == ITEM_CALL || g.item == ITEM_DEVICE) {
         if (!g.len) pane(assets + T_AUTO, 2u, false);
         else {
             memcpy(value, g.text, g.len); value[g.len] = '\0';
             draw_row(value, g.len, edit ? text_cursor() : NO_CURSOR);
         }
+    } else if (g.item == ITEM_SOURCE) {
+        pane(p[SOURCE] ? "MEM" : "GPS", 2, edit);
     } else if (g.item == ITEM_LAT) {
         draw_coord(0u, LAT_DIGITS, (p[APRS_PROFILE_HEMI] & 1u) ? 'S' : 'N', edit);
     } else if (g.item == ITEM_LON) {
@@ -276,7 +271,8 @@ static void draw_field(const char *assets)
         pane(value, line, edit);
     }
     if (!edit) return;
-    if (g.bad) hint(assets + T_INVALID, 48u);
+    if (g.bad) hint(g.item==ITEM_SOURCE ? "Set Lat/Lon first" : assets + T_INVALID, 48u);
+    else if (g.item==ITEM_SOURCE) hint("L/R switch  MENU OK", 48u);
     if (is_text())                           /* ABC / abc / 123 */
         g.A->print_inverse(assets + T_MODE_UP + g.mode * 4u, MODE_CAPS_X, 6u, false, true,
                            MODE_CAPS_X + 12u);
@@ -299,10 +295,7 @@ static void draw(void)
     A->print_inverse(assets + T_TITLE, 2u, 0u, true, true,
                      (uint8_t)(2u + T_TITLE_CHARS * 4u));
     A->draw_battery();
-    if (g.missing) {
-        A->print_bold(assets + T_MISSING1, 0u, 127u, 2u);     /* full width: no menu here */
-        A->print_normal(assets + T_MISSING2, 0u, 127u, 3u);
-    } else if (g.screen == SCREEN_PRESET) draw_presets(assets);
+    if (g.screen == SCREEN_PRESET) draw_presets(assets);
     else {
         if (g.screen == SCREEN_INDEX) select_text();
         draw_field(assets);
@@ -319,7 +312,7 @@ static void commit_pending(void)
  * the editor never writes a terminator. */
 static bool insert_char(char c)
 {
-    if (g.len >= (g.item == ITEM_CALL ? APRS_CALL_MAX : COMMENT_LIMIT)) return false;
+    if (g.len >= (g.item == ITEM_COMMENT ? COMMENT_LIMIT : APRS_CALL_MAX)) return false;
     for (uint8_t i = g.len; i > g.cursor; i--) g.text[i] = g.text[i - 1u];
     g.text[g.cursor++] = c; g.len++;
     return true;
@@ -335,7 +328,7 @@ static void sync_custom(void)
 static void edit_number(uint8_t key, bool long_press)
 {
     const bool digit = long_press || g.mode == 2u;
-    if (g.item == ITEM_CALL && !digit && key < 2u) return;
+    if (g.item != ITEM_COMMENT && !digit && key < 2u) return;
     if (digit) {
         commit_pending(); if (insert_char((char)('0' + key))) sync_custom(); return;
     }
@@ -362,7 +355,7 @@ static void erase_before_cursor(void)
 
 static void open_editor(void)
 {
-    memcpy(g.backup, g.profile, APRS_PROFILE_LEN);
+    memcpy(g.backup, g.profile, DRAFT_LEN);
     g.screen = SCREEN_EDIT; g.bad = false; g.mode = 0u; g.cursor = 0u;
     select_text();
     /* a longer comment written by another tool is cut to what the editor shows */
@@ -377,18 +370,31 @@ static void open_editor(void)
 static void commit_editor(void)
 {
     commit_pending();
-    g.bad = (g.item == ITEM_LAT || g.item == ITEM_LON) && !position_ok();
-    if (g.bad) return;
-    if ((g.item == ITEM_LAT || g.item == ITEM_LON) && !aprs_stage_point(g.A, g.profile)) {
-        g.bad = true;
-        return;
+    uint8_t *p=g.profile;
+    struct aprs_station *s=g.A->aprs_station(false);
+    g.bad = true;
+    if (g.item==ITEM_LAT || g.item==ITEM_LON) {
+        if (!aprs_stage_point(g.A,p)) return;
+    } else if (g.item==ITEM_SOURCE) {
+        if (p[SOURCE] && !s->lat[0]) return;
+        s->saved=p[SOURCE];
+    } else if (g.item==ITEM_COMMENT) {
+        p[APRS_PROFILE_COMMENT_LEN]=s->comment_len=g.len;
+        memcpy(s->comment,g.text,g.len);
+    } else if (is_text()) {
+        if (!g.len) return;
+        char *out = g.item==ITEM_CALL ? s->call : s->device;
+        memcpy(out,g.text,g.len);
+        out[g.len]=0;
+        g.text[-1]=g.len;
+    } else {
+        s->route=p[APRS_PROFILE_ROUTE];
+        s->symbol=p[APRS_PROFILE_SYMBOL];
+        g.A->asset_read(SYM_CODES+s->symbol*2,s->icon,2);
     }
-    if (is_text())
-        g.profile[g.item == ITEM_CALL ? APRS_PROFILE_CALL_LEN : APRS_PROFILE_COMMENT_LEN] = g.len;
-    g.screen = SCREEN_INDEX;
-    /* Each field confirmed is staged: kept across a switch-off, and an EXIT
-     * after none saves nothing. */
-    g.A->cfg_save(g.profile, APRS_PROFILE_LEN);
+    g.A->aprs_station(true);
+    g.bad=false;
+    g.screen=SCREEN_INDEX;
 }
 
 static void apply_preset(void)
@@ -421,7 +427,7 @@ static void text_key(uint8_t key)
         g.preset = g.active_preset; g.screen = SCREEN_PRESET;
     } else if (key == APP_KEY_STAR) {
         commit_pending();
-        if (g.item == ITEM_CALL) g.mode = g.mode == 2u ? 0u : 2u;
+        if (g.item != ITEM_COMMENT) g.mode = g.mode == 2u ? 0u : 2u;
         else if (++g.mode == 3u) g.mode = 0u;
     } else if (key == APP_KEY_F) erase_before_cursor();
     else if (key <= APP_KEY_9) edit_number(key, false);
@@ -436,7 +442,9 @@ static void value_key(uint8_t key)
     int8_t d = g.A->nav_dir(key);
     uint8_t *p = g.profile;
     const bool number = key <= APP_KEY_9;
-    if (g.item == ITEM_SSID) {
+    if (g.item == ITEM_SOURCE) {
+        if (d) { p[SOURCE]^=1; g.bad=false; }
+    } else if (g.item == ITEM_SSID) {
         const uint8_t route = p[APRS_PROFILE_ROUTE];
         const uint8_t ssid = number ? key : (uint8_t)((route + d) & 15u);
         p[APRS_PROFILE_ROUTE] = (uint8_t)((route & 0xF0u) | ssid);
@@ -460,7 +468,7 @@ static void edit_key(uint8_t key)
 {
     if (key == APP_KEY_MENU) commit_editor();
     else if (key == APP_KEY_EXIT) {
-        commit_pending(); memcpy(g.profile, g.backup, APRS_PROFILE_LEN);
+        commit_pending(); memcpy(g.profile, g.backup, DRAFT_LEN);
         g.screen = SCREEN_INDEX;
     } else if (is_text()) text_key(key);
     else value_key(key);
@@ -475,7 +483,6 @@ static void preset_key(uint8_t key)
 
 static void short_key(uint8_t key)
 {
-    if (g.missing) { if (key == APP_KEY_EXIT) index_key(key); return; }
     if (g.screen == SCREEN_INDEX) index_key(key);
     else if (g.screen == SCREEN_PRESET) preset_key(key);
     else edit_key(key);
@@ -485,29 +492,31 @@ static void short_key(uint8_t key)
 __attribute__((section(".text.entry"), used))
 void app_main(const app_api_t *api)
 {
-    uint8_t block[APRS_PROFILE_LEN], backup[APRS_PROFILE_LEN];
+    uint8_t block[DRAFT_LEN], backup[DRAFT_LEN];
     char custom[APRS_COMMENT_MAX];
     uint8_t request = 0u;
-    uint32_t magic;
     g.A = api; g.profile = block; g.backup = backup; g.custom = custom;
     g.held_key = APP_KEY_INVALID; g.pending_key = APP_KEY_INVALID;
     g.running = true; g.dirty = true;
     const int16_t handoff_len = api->handoff_read(&request, sizeof request, NULL);
     g.return_to_tx = handoff_len >= 1 && request == APRS_HANDOFF_EDIT_RETURN;
-    api->cfg_load(block, sizeof(block));
-    memcpy(&magic, block, sizeof(magic));
-    if (magic == APRS_PROFILE_MAGIC) aprs_read_point(api, block, false);
-    g.missing = magic != APRS_PROFILE_MAGIC ||
-                block[APRS_PROFILE_COMMENT_LEN] > APRS_COMMENT_MAX ||
-                block[APRS_PROFILE_CALL_LEN] > APRS_CALL_MAX ||
-                (block[APRS_PROFILE_ROUTE] >> 4) > PATH_MAX ||
-                block[APRS_PROFILE_SYMBOL] >= SYM_COUNT ||
-                block[APRS_PROFILE_HEMI] > 3u || !position_ok();
-    for (uint8_t i = 0u; !g.missing && i < block[APRS_PROFILE_CALL_LEN]; i++) {
-        const uint8_t c = block[APRS_PROFILE_CALL + i];
-        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) g.missing = true;
+    struct aprs_station *s=api->aprs_station(false);
+    migrate(api,s,block);
+    memset(block,0,sizeof(block));
+    aprs_read_point(api,block,false);
+    block[SOURCE]=s->saved;
+    block[APRS_PROFILE_ROUTE]=s->route;
+    block[APRS_PROFILE_SYMBOL]=s->symbol;
+    block[APRS_PROFILE_COMMENT_LEN]=s->comment_len;
+    memcpy(block+APRS_PROFILE_COMMENT,s->comment,s->comment_len);
+    for (unsigned i=0;i<6 && s->call[i];i++) {
+        block[APRS_PROFILE_CALL+i]=s->call[i];
+        block[APRS_PROFILE_CALL_LEN]++;
     }
-    api->backlight_on();
+    for (unsigned i=0;i<6 && s->device[i];i++) {
+        block[DEVICE+i]=s->device[i];
+        block[DEVICE_LEN]++;
+    }
     while (g.running) {
         if (g.dirty) { g.dirty = false; draw(); }
         const uint8_t key = api->get_key();
@@ -521,7 +530,7 @@ void app_main(const app_api_t *api)
             if (api->nav_dir(key)) { g.long_fired = true; short_key(key); }
         } else if (api->nav_dir(key)) {
             if (++g.held_ticks >= 32u && !(g.held_ticks & 7u)) short_key(key);
-        } else if (!g.long_fired && !g.missing && g.screen == SCREEN_EDIT && is_text() &&
+        } else if (!g.long_fired && g.screen == SCREEN_EDIT && is_text() &&
                    key <= APP_KEY_9 && ++g.held_ticks >= HOLD_TICKS) {
             g.long_fired = true; edit_number(key, true); g.dirty = true;
         }

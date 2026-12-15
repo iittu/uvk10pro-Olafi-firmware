@@ -1,14 +1,14 @@
 # Olafi · UV-K10 Pro
 
-**v1.2.2 多人导航**　先更新主固件，正常开机后在 [Studio 应用管理](https://iittu.github.io/uvk10pro-Olafi-firmware/#apps) 点「更新 APRS 与导航」，安装 APRS RX 1.8 和 GeoNav 0.8。从 v1.2.1 升级无需更新字库。
+**v1.2.3 共享 APRS 配置**　先更新主固件，正常开机后在 [Studio 应用管理](https://iittu.github.io/uvk10pro-Olafi-firmware/#apps) 点「更新 APRS 与导航」，安装 APRS TX 1.13 和 APRS Edit 1.5。从 v1.2.1 或 v1.2.2 升级无需更新字库。
 
 Olafi 适用于带 GPS 与 Si4732 的泉盛 UV-K10 Pro，Studio 自动识别中文 BL 8.01.10 和英文 BL 8.02.05。使用 K10 Pro 的 PY32F071 / BK4829 驱动与配置格式。各组件的来源和许可见项目 NOTICE。
 
 ## 备份与分项还原
 
-在桌面 Chrome 或 Edge 打开 [Studio 分项还原](https://iittu.github.io/uvk10pro-Olafi-firmware/#restore)，手台正常开机，连接 USB-C。配置功能支持正式版 Olafi v1.2.1 和 v1.2.2。早期同版本测试包若提示缺少配置标记，请更新正式版。
+在桌面 Chrome 或 Edge 打开 [Studio 分项还原](https://iittu.github.io/uvk10pro-Olafi-firmware/#restore)，手台正常开机，连接 USB-C。配置功能从 Olafi v1.2.1 正式版开始支持。早期同版本测试包若提示缺少配置标记，请更新正式版。
 
-1. 「备份配置」生成带 SHA-256 的 JSON，含 70 项配置。「备份字库区」单独保存 132 KiB BIN。两种备份均双读比对，保存在本机。文件可能含呼号、坐标、信道与信令，请勿公开。仅使用自己保存且可信的文件。
+1. 「备份配置」生成带 SHA-256 的 JSON，v1.2.1 和 v1.2.2 含 70 项，v1.2.3 增加路径、SSID、符号、设备与备注，合计 71 项。旧备份还原到新版时保留新增字段。「备份字库区」单独保存 132 KiB BIN。两种备份均双读比对，保存在本机。文件可能含呼号、坐标、信道与信令，请勿公开。仅使用自己保存且可信的文件。
 2. 选择文件，点「连接手台并比对」。仅显示差异，默认不选。信道参数、信道名称、信道属性与列表归属可以单独勾选，范围 1–1024，含首尾。完整恢复信道时三项一起选，空记录会覆盖已有记录。单独恢复开机图文时可另选「开机显示方式」。
 3. 勾选后点「备份当前数据并还原所选项」。下载当前数据并选回文件核验，再确认。当前数据有变化会停止。写入后重新读取比对，请等完成再重启。中断可能留下部分更新，保留两份文件，重新比对并按需继续或回退。
 4. 原字库区 BIN 按整区还原，文件名含范围与摘要，恢复其他固件数据后中文可能不可用。原厂 4096 字节校准 BIN 只供比对。配置 JSON 不含原厂校准、密码、密钥、已装 App 或其私有数据。不会写入主固件或引导程序。
@@ -17,9 +17,9 @@ Olafi 适用于带 GPS 与 Si4732 的泉盛 UV-K10 Pro，Studio 自动识别中�
 
 **安装字库时提示有未识别的数据。** 点击「下载原数据」，再点「选择备份文件核验」选回刚保存的 BIN。当前字库涉及 0x102000–0x122FFF 共 132 KiB。此文件只保存上述区域，不能代替校准或整机备份，还原原数据时请保留文件名，使用「备份与分项还原」。若要保留旧固件功能或无法确定数据用途，请取消安装。确认可以覆盖时，点「覆盖字库区并继续安装」。Studio 会再次读取机内数据，与备份不一致就停止。
 
-从 v1.1.1 至 v1.1.4 升级到 v1.2.2 时，刷写主固件并正常开机后，在「应用管理」另点 **更新短波广播**，保留原设置，无需重刷字库。只刷主固件会保留旧 App 的按键和提示。
+从 v1.1.1 至 v1.1.4 升级到 v1.2.3 时，刷写主固件并正常开机后，在「应用管理」另点 **更新短波广播**，保留原设置，无需重刷字库。只刷主固件会保留旧 App 的按键和提示。
 
-从 v1.1.0、v1.0.3、v1.0.2、v1.0.1、v1.0.0 或 v0.3.5 升级无需重刷字库。主固件升到 v1.2.2 后正常开机，在「应用管理」点 **更新 APRS 与导航**，安装 APRS TX 1.12、APRS Edit 1.4、APRS RX 1.8 和 GeoNav 0.8。只刷主固件会保留旧 App。上次关机停在 APRS RX 或 GeoNav 时，本版开机回主页。Studio 连接 APRS RX、GeoNav 或 APRS TX 时会让手台回主页，临时接收记录会清空。APRS TX 正在发包时会先结束本包。首次安装请先点「安装资源与所选 App」。短波另点「更新短波广播」。从 v1.0.0 或更早升级时，可另选 BroadcastFM 更新调频广播。
+从 v1.1.0、v1.0.3、v1.0.2、v1.0.1、v1.0.0 或 v0.3.5 升级无需重刷字库。主固件升到 v1.2.3 后正常开机，在「应用管理」点 **更新 APRS 与导航**，安装 APRS TX 1.13、APRS Edit 1.5、APRS RX 1.8 和 GeoNav 0.8。只刷主固件会保留旧 App。上次关机停在 APRS RX 或 GeoNav 时，本版开机回主页。Studio 连接 APRS RX、GeoNav 或 APRS TX 时会让手台回主页，临时接收记录会清空。APRS TX 正在发包时会先结束本包。首次安装请先点「安装资源与所选 App」。短波另点「更新短波广播」。从 v1.0.0 或更早升级时，可另选 BroadcastFM 更新调频广播。
 
 1. 正常开机并接 USB-C，在 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/) 读取、保存已比对的出厂校准。
 2. 关机后按住 PTT 开机进入 DFU。在「刷写主固件」先点「检测引导程序」。原厂固件版本（如 8.02.16）不能用于判断 BL 版本。若检测失败，请在 Issue 中提供机型、原厂版本和完整提示，无需上传校准文件。使用英文 BL 8.02.05 时，请先确认原机正常启动、已备份校准与信道，备有对应的英文原厂恢复包。请勿跨语言刷原厂包。核对「固件更新」旁的版本，点「选择设备并刷写」并选择 BL 设备，再正常开机。
@@ -77,11 +77,24 @@ Olafi 的主页使用 K10 Pro 面板键位。短按 **MENU** 进入菜单分类�
 
 主页空闲时，**APRS B 438.80000** 表示定时信标固定在 438.80000 MHz，当前 B 路发射频率与它相同。A、B、AB 表示匹配的发射通道，两路都不匹配时只显示 APRS 和频率。频差已计入。切换 A/B、调频和语音 PTT 都不会改写信标。按住 PTT 时信标等待，自动发包途中按下 PTT 或任一侧键会中断本包，恢复原对讲频率，距上次尝试至少 5 秒且空闲后再试。到期时电台检查当前接收和目标频率，空闲才发送，然后返回原来的 VFO。PTT、通话、扫描、专用 App 或深度休眠会让信标等候。恢复后只发一包，按成功发送的时间计算下一周期。实时 GPS 模式会保持定位模块工作并等有效定位，固定位置模式沿用用户保存的坐标。APRS 收包解码仍在 APRS 页面运行。单独安装的 「APRS TX」App 有自己的前台定时器。
 
-**保存和修改位置。** 主页按 **# 2** 进入内置 APRS。有有效定位时按 **6**，看到「位置已存」，顶栏变为 **MEM**。下次信标将使用这组固定坐标，按 **2** 可切回实时 **GPS**。按 **3** 可查看和修改，数字键覆盖当前位，左退右进，# 切换当前半球，星号载入实时定位，MENU 保存，EXIT 取消。无定位或坐标已过期时，按 6 会提示「尚未定位」并保留原记录。
+**保存和修改位置。** 主页按 **# 2** 进入内置 APRS。有有效定位时按 **6**，看到「已保存」，顶栏变为 **MEM**。下次信标将使用这组固定坐标，按 **2** 可切回实时 **GPS**。按 **3** 可查看和修改，数字键覆盖当前位，左退右进，# 切换当前半球，星号载入实时定位，MENU 保存，EXIT 取消。无定位或坐标已过期时，按 6 会提示「尚未定位」并保留原记录。
 
 **GPS 首次定位。** 在「定位蓝牙」打开定位信息页，左右键切换详情，查看从模块本次上电到第一条有效坐标的秒数。后台 GPS 已开启时，这个计时从实际供电开始。固件直接接收有效 GGA 或 RMC 坐标，UTC 校时使用带日期的 RMC。进入定位页即可开始搜星，短波芯片探测推迟到打开详情页。当前版本已回放 NMEA 输入，室外冷启动和热启动耗时待实机测量。
 
-**共用坐标**。在内置 APRS 按 **3** 编辑位置，或按 **6** 保存当前定位。在独立 APRS TX 按 **0** 打开 APRS Edit，修改 Lat 或 Lon 后按 **MENU** 确认，按 **EXIT** 返回。两边共用保存的经纬度，呼号和信标定时各自独立。APRS TX 不会主动开启 GPS。需要实时定位时请先在手台设置中开启 GPS，等待有效定位。TX 每次发包时优先读取实时 GPS，未定位时回退到共用坐标。若两者都没有，仍可用旧版 TX 自己设置的坐标，出厂示例除外。
+**共享 APRS 台站配置**　内置 APRS 和 APRS TX 都可按 **0** 打开 APRS Edit。左右键选字段，MENU 进入，再按 MENU 确认。编辑时 EXIT 取消当前字段，回到列表按 EXIT 将已确认的修改写入手台，并返回原页面。
+
+| 字段 | 用途 |
+| --- | --- |
+| Call、SSID | 本机呼号和 0–15 的 SSID。请显式设置呼号，空呼号不能发送。 |
+| Lat、Lon | 编辑保存位置。数字键覆盖，星号切换半球。 |
+| Path、Symbol | 选择直发、WIDE1-1、WIDE1-1 加 WIDE2-1 或 ARISS，以及 48 种图标之一。 |
+| Comm. | 信标备注，最多编辑 64 个字符。按 PTT 选模板。单独给对方发消息仍在内置 APRS 按 4。 |
+| Device | AX.25 目的地址中的设备标识，默认 APZK10，支持 1–6 位大写字母或数字。点对点消息的收件呼号单独填写。 |
+| Source | GPS 自动开启定位，未定位或失锁时暂停发送位置。MEM 只使用保存的位置，即使 GPS 有效也保持固定。 |
+
+在 Call 往前切一项就是 Source。选择 MEM 前先保存坐标。内置 APRS 的 **2** 也会切换这项设置。GPS 供电随使用场景和后台信标管理，保留系统 GPS 开关设置。RX 和 GeoNav 的 **0** 仅改变当次导航参考位置。
+
+升级后首次打开新版 TX 或 Edit 会导入旧 TX 的自定义配置。两边都有记录时保留内置呼号、位置和位置来源，缺失的呼号和坐标从旧 TX 补齐，跳过示例坐标。两套定时设置分别保留。首次发包前请核对呼号、SSID、路径和位置来源。
 
 **独立 APRS TX** 按 **3** 依次切换关闭、3、5、10、30 秒、1、5、15、30、60 分钟。按 **#** 再按 **3** 关闭。定时只在 App 内运行。内置 APRS 后台信标仍为 5–3600 秒。
 
@@ -214,11 +227,16 @@ python3 tests/olafi_home_status.py build/Olafi
 python3 tests/k10_aprs_beacon.py build/Olafi
 python3 tests/olafi_geo.py build/Olafi
 python3 tests/olafi_team.py build/Olafi
+python3 tests/olafi_station.py build/Olafi
+cc -DENABLE_OLAFI -IApp tests/k10_aprs_loopback.c App/app/k10_aprs_modem.c App/driver/k10_frame.c -lm -o build/Olafi/loopback
+build/Olafi/loopback
 python3 tests/olafi_usb_idle.py build/Olafi
 python3 tests/olafi_aprs_ptt.py build/Olafi/f4hwn.k10.elf
 python3 tests/olafi_gps_position.py build/Olafi
 python3 tests/k10_panel_elf.py build/Olafi/f4hwn.k10.elf
-node tests/olafi_bl.mjs build/Olafi/Olafi-K10-Pro.bin
+node tests/olafi_bl.mjs build/Olafi/f4hwn.k10.bin
+node tests/olafi_restore.mjs
+python3 tests/olafi_restore.py build/Olafi
 node tests/olafi_web.mjs build/Olafi/OlafiLCD.bin build/Olafi/apps/olafi_mdc.app build/Olafi/test-tle.bin build/Olafi/test-boot.json
 python3 tests/olafi_boot_upload.py build/Olafi build/Olafi/test-boot.json
 python3 tests/olafi_features.py build/Olafi build/Olafi/test-tle.bin

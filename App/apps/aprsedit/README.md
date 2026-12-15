@@ -1,23 +1,15 @@
-# APRS Edit
+# APRS Edit 1.5
 
-On Olafi v1.0.2, confirming latitude or longitude updates the saved point shared with built-in APRS when leaving the editor. Other fields remain local to the app.
-
-APRS Edit is the companion profile editor for APRS TX. It edits the source
-callsign, SSID, position, digipeater path, APRS symbol and comment without
-duplicating the transmitter, AX.25 encoder or AFSK generator.
-
-The profile is a versioned 117-byte block. Its comment field holds up to 89 printable
-ASCII characters, of which the editor uses 64 (what fits on screen without scrolling), and its optional callsign holds up to six uppercase letters or
-digits. An empty callsign displays `AUTO` and makes APRS TX use the boot-message
-callsign. APRS Edit declares the mutable APRS TX asset block in its own asset
-prefix. The resident loader validates and stages the update, then writes APRS
-TX's asset and CRC when APRS Edit exits. The application requires API level 3.
+On Olafi v1.2.3 press 0 from built-in APRS or APRS TX 1.13 to open the
+shared station editor. The first launch imports customized legacy APC7
+settings through the read-only proxy. The resident call and position
+take precedence. The two schedules remain independent.
 
 ## Index
 
 The application opens on a profile summary styled after the Fusion menu. The
 left pane scrolls through the previous, current and next entries among
-`Call`, `SSID`, `Lat`, `Lon`, `Path`, `Symbol`, `Comm.`; the wider right pane
+`Call`, `SSID`, `Lat`, `Lon`, `Path`, `Symbol`, `Comm.`, `Device`, `Source`; the wider right pane
 shows the complete current value in the normal font used during editing,
 avoiding a size change when the field is opened. The selected label keeps the
 Fusion menu's 8×16 font. Coordinates include degree/minute spacing and their
@@ -29,30 +21,26 @@ in the font used to edit it.
 |---|---|
 | `UP` / `DOWN` | Select a field; hold to repeat |
 | `MENU` | Open the selected editor |
-| `EXIT` | Save the profile if it changed. Return to APRS TX when the editor was opened from TX, otherwise return to the overlay-app index |
+| `EXIT` | Save the profile if it changed. Return to the page that opened the editor |
 
 `MENU` locks the selected entry in the left pane and edits its draft directly
 in the right pane. `MENU` then validates that field and returns to navigation;
 `EXIT` discards that field's draft. The comment and preset selector use the
-same right pane. Each confirmed field is saved within 2 s, even if the radio is
-switched off in the app afterwards. APRS TX 1.7
-opens APRS Edit 1.2 with a one-byte hand-off request; after the save, the loader
-commits the proxy update and relaunches TX, which rebuilds its frame from the
-updated profile.
+same right pane. Exit the index to commit confirmed fields to flash.
 
 ## Fields
 
 - `CALLSIGN`: T9 uppercase entry, `*` toggles `ABC`/`123`, a long number key
   inserts its digit, `F` deletes, and `UP`/`DOWN` moves the cursor, wrapping
   between both ends of the text. The cursor stays on a multi-tap character
-  until it settles. Empty means `AUTO`.
+  until it settles. A callsign is required for transmission.
 - `SSID`: number keys set 0-9; `UP`/`DOWN` covers the complete 0-15 range.
 - `LATITUDE` / `LONGITUDE`: number keys replace and advance, `UP`/`DOWN` moves the digit
   cursor, and `*` toggles N/S or E/W. Invalid coordinates cannot be validated.
 - `PATH`: `UP`/`DOWN` selects `DIRECT`, `WIDE1-1`, `WIDE1-1,WIDE2-1` or
-  `ARISS` (the ISS digipeater, 145.825 MHz). APRS Edit 1.2 and APRS TX 1.7 share
-  the `APC7` profile marker: paired with an older APRS TX it shows
-  `TX/FW MISMATCH` / `UPDATE REQUIRED` instead of saving a path it would reject.
+  `ARISS`.
+- `DEVICE` sets the AX.25 destination identifier, 1–6 uppercase letters or digits.
+- `SOURCE` selects GPS (automatic power, wait for a fix) or MEM (saved point).
 - `SYMBOL`: `UP`/`DOWN` cycles through the 48 APRS table/code pairs with their
   20 × 20 pixel preview and table position; a number key jumps to symbol
   1, 6, 11 ... 46.
@@ -62,9 +50,3 @@ updated profile.
   and wraps between the start and the end.
   `PTT` opens `CUSTOM` and four predefined messages. The custom draft remains
   available after previewing a template.
-
-APRS Edit 1.0 and APRS TX 1.4 both require Labs firmware v6.2.0 or later,
-which introduces the configuration proxy: earlier firmware refuses to launch
-them (`NOT SUPPORTED`). Install APRS TX 1.4 before launching APRS Edit 1.0. If
-a compatible APRS TX cannot be reached, the editor remains read-only and
-reports a TX/firmware mismatch. Reinstalling APRS TX restores the complete bundled profile.

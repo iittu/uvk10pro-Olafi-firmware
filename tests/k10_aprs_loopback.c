@@ -6,6 +6,11 @@
 #include "app/k10_aprs_modem.h"
 #include "driver/k10_ble.h"
 
+#ifdef ENABLE_OLAFI
+#include "apps/aprs_station.h"
+struct aprs_station profile = {.device="APZK10", .icon="/["};
+#endif
+
 static int loopback(uint8_t *frame, size_t size, struct aprs_packet *packet)
 {
     struct aprs_modulator tx;
@@ -51,5 +56,32 @@ int main(void)
     assert(len == 34 && loopback(msg, len, &pkt) == 1);
     assert(!strcmp(pkt.text, ":TEST-15  :HELLO"));
     assert(!aprs_message_frame(msg, "N0TEST", "TOO-LONG-99", "HELLO"));
+#ifdef ENABLE_OLAFI
+    uint8_t pos[APRS_MAX_POSITION+1], body[APRS_MAX_MESSAGE+1];
+    const char *paths[] = {"", "WIDE1 1", "WIDE1 1WIDE2 1", "ARISS 0"};
+    memcpy(profile.device, "APZK5", 6);
+    profile.comment_len = sizeof(profile.comment);
+    memset(profile.comment, 'Z', sizeof(profile.comment));
+    char text[68];
+    memset(text, 'T', 67);
+    text[67] = 0;
+    for (unsigned path=0; path<4; path++) {
+        profile.route = (path << 4) | 15;
+        pos[APRS_MAX_POSITION] = body[APRS_MAX_MESSAGE] = 0x5a;
+        unsigned plen = aprs_position_frame(pos, "N0TEST", "3100.01N", "12100.02E");
+        unsigned mlen = aprs_message_frame(body, "N0TEST", "TARGET-15", text);
+        unsigned hops = strlen(paths[path]);
+        assert(plen == 127+hops && mlen == 96+hops);
+        assert(pos[APRS_MAX_POSITION]==0x5a && body[APRS_MAX_MESSAGE]==0x5a);
+        assert(!memcmp(body, pos, 16+hops));
+        for (unsigned i=0; i<6; i++) assert((pos[i]>>1)=="APZK5 "[i]);
+        for (unsigned i=0; i<hops; i++) assert((pos[i+14]>>1)==paths[path][i]);
+        for (unsigned i=6; i<14+hops; i+=7) assert((pos[i]&1)==(i==13+hops));
+        assert(!memcmp(pos+36+hops,profile.comment,sizeof(profile.comment)));
+        assert(loopback(pos,plen,&pkt)==1 && !strcmp(pkt.sender,"N0TEST-15"));
+        assert(loopback(body,mlen,&pkt)==1 && !strncmp(pkt.text,":TARGET-15:",11));
+    }
+    puts("Olafi all four paths, shared header, maximum message and comment passed");
+#endif
     puts("APRS position, FCS, Bell 202 waveform, SSID and corrupt-frame rejection passed");
 }

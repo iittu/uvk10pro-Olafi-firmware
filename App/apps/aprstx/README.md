@@ -10,7 +10,7 @@ which is also the test receiver.
 | Radio app (`aprstx_app.c`) | **v0.1 works on the radio** (2026-09-30); v0.2-v0.7 add and refine the original editor and display; v0.8 introduces APRS Edit; v0.9 moves the complete beacon-profile editor into APRS Edit; v1.0-v1.2 extend comments to five editor lines and 89 characters; v1.3 adds the editable source callsign; v1.4 changes the default comment; v1.5 adds the beacon timer (key 3), **works on the radio** (2026-10-13); v1.7 adds the round trip to APRS Edit; v1.9 uses a live K5Viewer GPS fix when available |
 | On-air test: APRS RX on a second radio, FT3D | **Done** (2026-09-30, v0.1: frames received by a UV-K1 running APRS RX and by the FT3D, first try, default level 66 and twist 0) |
 
-## Olafi K10 Pro, APRS TX 1.12
+## Olafi K10 Pro, APRS TX 1.13
 
 The app sleeps between key polls and samples the battery about once a second
 while idle and again before TX. A stalled bit timer ends TX and disables the
@@ -21,30 +21,18 @@ Press 3 to change the interval or # then 3 to turn the timer off. A short
 direct frame takes about 0.6 s. At a 5 s interval that adds up to roughly
 7 s of transmission per minute. Try 30 s or longer to reduce airtime.
 
-## Station settings (`gen_assets.py`, then rebuild)
+## Station settings on Olafi v1.2.3
 
-| Setting | Default |
-|---|---|
-| Source | optional profile callsign (1-6 uppercase letters/digits) + `SSID` = 7 (0-15, 0 = none), editable in APRS Edit; an empty profile callsign uses API `boot_callsign` |
-| `DEST` | `APZK5` (APZ = experimental software) |
-| `PATH` | `1` = `WIDE1-1`, an index in `PATHS`: `DIRECT` (no digipeater), `WIDE1-1`, `WIDE1-1,WIDE2-1`, `ARISS`; editable in APRS Edit |
-| `LAT`, `LON` | `4850.90N`, `00216.25E`: default position, editable in APRS Edit |
-| `SYMBOL` | `/[` (person): one of 48 symbols, editable in APRS Edit |
-| `COMMENT` | `Portable, UV-K5/K1 F4HWN firmware (github.com/armel)` by default; up to 89 characters, editable with the companion APRS Edit app |
+Install APRS Edit 1.5 together with TX 1.13. Press 0 from either the built-in
+APRS page or TX. Both use the same station and AX.25 encoder. The default
+device is APZK10, the path is direct, and the SSID is 0. Enter a callsign
+before sending. Set Source to GPS to enable live fixes automatically. Loss
+of fix suspends position reports. MEM always uses the saved coordinates.
 
-Frame sent: `F4HWN-7>APZK5,WIDE1-1:!4850.90N/00216.25E[Portable, UV-K5/K1 F4HWN firmware (github.com/armel)` (97 bytes,
-~0.98 s on the air: 50 ms of tone settle, 40 flags = 267 ms, the frame, 3 flags).
-If neither the profile nor boot message supplies a plain 1-6 character uppercase
-alphanumeric callsign, the app shows `No callsign` and does not transmit.
-
-APRS Edit changes the callsign, SSID, position, path, symbol and comment without
-duplicating the transmitter. APRS TX 1.3 and later store them in one versioned 117-byte
-profile asset. Olafi Studio preserves a valid profile on upgrade.
-
-Olafi v1.0.2 checks the on-board GPS at send time, then the saved position
-shared with the built-in APRS screen. An existing custom app position is a
-last resort until a shared position is saved. Live fixes do not overwrite
-the stored coordinates. Update APRS Edit together with APRS TX.
+The first launch of TX or Edit imports a customized legacy APC7 profile.
+An existing resident call and position take priority. The sample coordinates
+are excluded. The foreground interval, level, twist and view remain local
+to TX. The resident timer retains its own frequency, power and interval.
 
 In the normal view, the TX frequency is aligned left below the separator and
 the selected APRS symbol is shown as a 20x20 bitmap at x=108, y=33-52. The 48-symbol

@@ -127,6 +127,7 @@
 /* Optional resident facilities an app may require.  Requirements live in the
  * previously reserved header bytes, so app_header_t remains 64 bytes. */
 #define APP_CAP_OLAFI_APRS    0x00000400u
+#define APP_CAP_APRS_STATION 0x00008000u
 #define APP_CAP_APRS_TEAM    0x00004000u
 #define APP_CAP_APRS_TRACK   0x00002000u
 #define APP_CAP_APRS_MODEM   0x00001000u

@@ -324,21 +324,26 @@ void K10_BLE_Service10ms(void)
     /* data packets are batched, up to 5 x 32 B per frame and one frame per
      * 50 ms at most: the module disconnected at ~31 frames/s (1000 B/s in
      * 40 B frames), stock sends ~148 B frames */
-    static uint8_t batch[160];
     static uint8_t nb, age;
     gCredit += (uint32_t)gRate * 10u;   /* milli-bytes per 10 ms tick */
     if (gCredit > 256000u) gCredit = 256000u;
     while (gRate && gCredit >= 32000u && nb < 5) {
         gCredit -= 32000u;
-        uint8_t *pkt = batch + nb * 32u;
-        pkt[0] = 0x55; pkt[1] = 0xAA; pkt[2] = (uint8_t)gSeq; pkt[3] = (uint8_t)(gSeq >> 8);
-        uint8_t sum = (uint8_t)(0x55 + 0xAA + pkt[2] + pkt[3]);
-        for (int i = 4; i < 31; i++) { pkt[i] = (uint8_t)(gSeq + i); sum += pkt[i]; }
-        pkt[31] = sum;
-        gSeq++;
         nb++;
     }
     if (nb && (nb == 5 || ++age >= 5) && gPendLen == 0) {
+        /* Generate diagnostic data only when the queue is empty. Its tail
+         * is scratch until SendFrame sends or copies to the front. */
+        _Static_assert(sizeof(gPend) >= 2 * 160 + 2, "non-overlapping BLE batch");
+        uint8_t *batch = gPend + sizeof(gPend) - 160;
+        for (unsigned k = 0; k < nb; k++) {
+            uint8_t *pkt = batch + k * 32u;
+            pkt[0] = 0x55; pkt[1] = 0xAA; pkt[2] = (uint8_t)gSeq; pkt[3] = (uint8_t)(gSeq >> 8);
+            uint8_t sum = (uint8_t)(0x55 + 0xAA + pkt[2] + pkt[3]);
+            for (int i = 4; i < 31; i++) { pkt[i] = (uint8_t)(gSeq + i); sum += pkt[i]; }
+            pkt[31] = sum;
+            gSeq++;
+        }
         K10_BLE_SendFrame(batch, (uint16_t)(nb * 32u));
         nb = 0;
         age = 0;

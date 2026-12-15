@@ -43,7 +43,7 @@ await assert.rejects(snapshot({...radio,version:'Olafi v1.2.0'},'config',progres
 // Future releases must explicitly declare this layout in a digest-checked manifest.
 {
   const previous = globalThis.fetch;
-  const version = 'v9.8.7';
+  let version = 'v9.8.7';
   const future = {...radio,version:'Olafi '+version};
   const index = {};
   const manifest = async configSchema => {
@@ -53,7 +53,7 @@ await assert.rejects(snapshot({...radio,version:'Olafi v1.2.0'},'config',progres
   };
   globalThis.document = {baseURI:'https://studio.test/'};
   try {
-    for (const schema of [undefined,'Olafi-K10-Pro/2']) {
+    for (const schema of [undefined,'Olafi-K10-Pro/3']) {
       await manifest(schema);
       await assert.rejects(snapshot(future,'config',progress,index),/配置格式/);
     }
@@ -64,6 +64,25 @@ await assert.rejects(snapshot({...radio,version:'Olafi v1.2.0'},'config',progres
     const next = await encodeConfig(original,future.version);
     assert.deepEqual(await parseBackup('test.json',next),source);
     assert.deepEqual(await snapshot(future,'config',progress),original);
+    version='v9.8.8';
+    await manifest('Olafi-K10-Pro/2');
+    const current={...radio,version:'Olafi '+version};
+    const full=await snapshot(current,'config',progress,index);
+    const updated=await parseBackup('new.json',await encodeConfig(full,current.version));
+    assert.equal(updated.fields.length,fields.length+1);
+    assert.equal(updated.data[0xa20b],0x55);
+    assert.equal(updated.data[0xa20c],0);
+    const shared=[fields.length];
+    await assert.rejects(restore(radio,updated,original,shared,1,1024,progress),/共享 APRS/);
+    assert.equal(writes,0);
+    ram[0xa1a4]=0; ram[0xa20b]=0; ram[0xa20c]=0xab;
+    const changed=await snapshot(current,'config',progress);
+    assert.deepEqual(differences(source,changed),[]);
+    await restore(current,updated,changed,shared,1,1024,progress);
+    assert.equal(writes,2);
+    assert.equal(ram[0xa1a4],0x55); assert.equal(ram[0xa20b],0x55);
+    assert.equal(ram[0xa20c],0xab);
+    ram[0xa20c]=0x55; writes=0;
   } finally { globalThis.fetch = previous; delete globalThis.document; }
 }
 const cal=await parseBackup('calibration.bin',new Uint8Array(4096));

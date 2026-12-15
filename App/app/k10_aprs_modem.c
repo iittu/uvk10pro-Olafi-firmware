@@ -144,8 +144,8 @@ bool aprs_point(const char *q, int32_t *lat, int32_t *lon)
         }
         int32_t cas=(deg*6000+v)*60;
         if (v>=6000 || cas>(32400000L<<h)) return false;
-        if (q[7+h]==('S'+4*h)) cas=-cas;
-        else if (q[7+h]!=('N'-9*h)) return false;
+        if (q[7+h]==(h ? 'W' : 'S')) cas=-cas;
+        else if (q[7+h]!=(h ? 'E' : 'N')) return false;
         *(h ? lon : lat)=cas;
     }
     return true;
@@ -199,16 +199,39 @@ bool aprs_unpack(struct aprs_packet *out, const uint8_t *f, unsigned n)
     return true;
 }
 
-static void frame_header(uint8_t *frame, const char *call)
+#ifdef ENABLE_OLAFI
+#include "apps/aprs_station.h"
+extern struct aprs_station profile;
+#endif
+
+static unsigned frame_header(uint8_t *frame, const char *call)
 {
+#ifdef ENABLE_OLAFI
+    const char *device = profile.device;
+    unsigned route = profile.route;
+#else
+    const char *device = "APZK10";
+    unsigned route = 0;
+#endif
     for (unsigned i = 0; i < 6; i++) {
-        frame[i] = "APZK10"[i] << 1;
-        frame[7 + i] = (i < strlen(call) ? call[i] : ' ') << 1;
+        frame[i] = (*device ? *device++ : ' ') << 1;
+        frame[7 + i] = (*call ? *call++ : ' ') << 1;
     }
     frame[6] = 0x60;
-    frame[13] = 0x61; /* direct path, SSID 0 */
-    frame[14] = 3;
-    frame[15] = 0xf0;
+    frame[13] = 0x60 | ((route & 15) << 1);
+    unsigned n = 14;
+    unsigned path = route >> 4;
+    if (path) {
+        /* The seventh byte is ASCII '0' or '1': shifted left it encodes
+         * the AX.25 reserved bits and SSID 0 or 1. */
+        const char *hops = path == 3 ? "ARISS 0" : "WIDE1 1WIDE2 1";
+        unsigned bytes = path == 2 ? 14 : 7;
+        for (unsigned i = 0; i < bytes; ++i) frame[n++] = hops[i] << 1;
+    }
+    frame[n-1] |= 1;
+    frame[n++] = 3;
+    frame[n++] = 0xf0;
+    return n;
 }
 
 static unsigned finish(uint8_t *frame, unsigned len)
@@ -227,22 +250,29 @@ unsigned aprs_message_frame(uint8_t *frame, const char *call, const char *to, co
     for (size_t i = 0; i < dest; i++)
         if (!aprs_call_char(to[i]) && to[i] != '-')
             return 0;
-    frame_header(frame, call);
-    frame[16] = ':';
-    memset(frame + 17, ' ', 9);
-    memcpy(frame + 17, to, dest);
-    frame[26] = ':';
-    memcpy(frame + 27, text, n);
-    return finish(frame, 27 + n);
+    unsigned off = frame_header(frame, call);
+    frame[off++] = ':';
+    memset(frame + off, ' ', 9);
+    memcpy(frame + off, to, dest);
+    frame[off + 9] = ':';
+    memcpy(frame + off + 10, text, n);
+    return finish(frame, off + 10 + n);
 }
 
-void aprs_position_frame(uint8_t frame[38], const char *call, const char *lat, const char *lon)
+unsigned aprs_position_frame(uint8_t *frame, const char *call, const char *lat, const char *lon)
 {
-    frame_header(frame, call);
-    frame[16] = '!';
-    memcpy(frame + 17, lat, 8);
-    frame[25] = '/';
-    memcpy(frame + 26, lon, 9);
-    frame[35] = '[';
-    finish(frame, 36);
+    unsigned off = frame_header(frame, call);
+    frame[off++] = '!';
+    memcpy(frame + off, lat, 8);
+    memcpy(frame + off + 9, lon, 9);
+#ifdef ENABLE_OLAFI
+    frame[off + 8] = profile.icon[0];
+    frame[off + 18] = profile.icon[1];
+    memcpy(frame + off + 19, profile.comment, profile.comment_len);
+    off += profile.comment_len;
+#else
+    frame[off + 8] = '/';
+    frame[off + 18] = '[';
+#endif
+    return finish(frame, off + 19);
 }

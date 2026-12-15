@@ -25,7 +25,12 @@
 
 // Menu list (menu_list.def): IDs in internal flash, names in the firmware
 // assets. The menu display area only has room for 6 characters.
+#ifdef ENABLE_OLAFI
+/* ZH_Label reads at most this width and terminates its own output. */
+#define MENU_NAME_SIZE 6
+#else
 #define MENU_NAME_SIZE 7
+#endif
 
 enum
 {

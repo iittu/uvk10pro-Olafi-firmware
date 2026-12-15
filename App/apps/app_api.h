@@ -40,6 +40,7 @@
 #include <stdbool.h>
 struct aprs_demodulator;
 struct aprs_packet;
+struct aprs_station;
 
 /* API levels within ABI major 1, one per published release (what a release
  * ships is frozen; services added before the next release join its level):
@@ -573,6 +574,9 @@ typedef struct app_api {
     unsigned (*aprs_push)(void *, unsigned, const uint8_t *, uint16_t);
     bool (*aprs_point)(const char *, int32_t *, int32_t *);
     bool (*aprs_sender)(char *, const uint8_t *);
+    /* APP_CAP_APRS_STATION. Stage edits in RAM, commit after overlay exit. */
+    struct aprs_station *(*aprs_station)(bool changed);
+    unsigned (*aprs_frame)(uint8_t *frame);
 
 #endif
 } app_api_t;
@@ -612,7 +616,7 @@ _Static_assert(offsetof(app_api_t, handoff) == 356u &&
 #if defined(ENABLE_K10) || defined(APP_K10)
                offsetof(app_api_t, ui_english) == APP_API_SIZE_K10 && offsetof(app_api_t, fm_shortcut) == 436u &&
                offsetof(app_api_t, utc_seconds) == 440u &&
-               offsetof(app_api_t, sms_history) == APP_API_SIZE_OLAFI && offsetof(app_api_t, orbit_read) == APP_API_SIZE_OLAFI_SMS && offsetof(app_api_t, si_control) == APP_API_SIZE_OLAFI_ORBIT && offsetof(app_api_t, sat_radio) == APP_API_SIZE_OLAFI_SI && offsetof(app_api_t, ime_key) == APP_API_SIZE_OLAFI_TUNER && offsetof(app_api_t, aprs_read) == APP_API_SIZE_OLAFI_IME && offsetof(app_api_t, aprs_sample) == APP_API_SIZE_OLAFI_APRS && offsetof(app_api_t, aprs_push) == APP_API_SIZE_OLAFI_MODEM && sizeof(app_api_t) == APP_API_SIZE_OLAFI_TRACK,
+               offsetof(app_api_t, sms_history) == APP_API_SIZE_OLAFI && offsetof(app_api_t, orbit_read) == APP_API_SIZE_OLAFI_SMS && offsetof(app_api_t, si_control) == APP_API_SIZE_OLAFI_ORBIT && offsetof(app_api_t, sat_radio) == APP_API_SIZE_OLAFI_SI && offsetof(app_api_t, ime_key) == APP_API_SIZE_OLAFI_TUNER && offsetof(app_api_t, aprs_read) == APP_API_SIZE_OLAFI_IME && offsetof(app_api_t, aprs_sample) == APP_API_SIZE_OLAFI_APRS && offsetof(app_api_t, aprs_push) == APP_API_SIZE_OLAFI_MODEM && offsetof(app_api_t, aprs_station) == APP_API_SIZE_OLAFI_TRACK && sizeof(app_api_t) == 516u,
 #else
                sizeof(app_api_t) == 408u,
 #endif

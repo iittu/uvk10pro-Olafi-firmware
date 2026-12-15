@@ -8,3 +8,5 @@ bool K10_APRS_StagePosition(const char pos[19]);
 void K10_APRS_CommitPosition(void);
 void K10_APRS_Service(void);
 void K10_APRS_Page(void);
+struct aprs_station *K10_APRS_Station(bool changed);
+unsigned K10_APRS_Frame(uint8_t *frame);

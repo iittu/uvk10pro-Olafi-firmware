@@ -11,7 +11,7 @@ def run(build):
     olafi = (build / "OlafiLCD.bin").exists()
     class APRSRadio(OlafiDisplay if olafi else Display):
         def write(self, addr, src, size, append):
-            assert (addr, size, append) == (0xa180, 36, 0)
+            assert (addr, size, append) == (0xa180, 140 if olafi else 36, 0)
             self.nor[addr:addr+size] = self.cpu.mem_read(src, size)
     r = APRSRadio(build) if olafi else APRSRadio(build, b"")
     if olafi:

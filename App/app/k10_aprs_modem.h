@@ -8,7 +8,7 @@ struct aprs_packet {
 };
 bool aprs_call_char(char c);
 unsigned aprs_message_frame(uint8_t *frame, const char *call, const char *to, const char *text);
-void aprs_position_frame(uint8_t frame[38], const char *call, const char *lat, const char *lon);
+unsigned aprs_position_frame(uint8_t *frame, const char *call, const char *lat, const char *lon);
 bool aprs_point(const char *q, int32_t *lat, int32_t *lon);
 bool aprs_sender(char *sender, const uint8_t *frame);
 bool aprs_unpack(struct aprs_packet *packet, const uint8_t *frame, unsigned n);

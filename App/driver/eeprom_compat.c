@@ -59,7 +59,7 @@ static const AddrMapping_t ADDR_MAPPINGS[] = {
                                                 // here so aircopy clones them with the VFOs)
 
 #ifdef ENABLE_OLAFI
-    _MK_MAPPING(0x00A000, 0x00A000, 0x00A1A8),  // MDC ID and the 36-byte APRS profile (8-byte aligned)
+    _MK_MAPPING(0x00A000, 0x00A000, 0x00A210),  // through the shared APRS profile (8-byte aligned)
 #else
     _MK_MAPPING(0x00A000, 0x00A000, 0x00A178),
 #endif  // Settings * 16 Bytes (ex 0x004000)        0x00A000 -> 0x00A010

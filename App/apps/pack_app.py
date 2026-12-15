@@ -65,6 +65,7 @@ CAPABILITIES = {
     "beam2": cdefine("app_overlay.h", "APP_CAP_BEAM2"),
     "sysinfo": cdefine("app_overlay.h", "APP_CAP_SYSINFO"),
     "aprs-pos": cdefine("app_overlay.h", "APP_CAP_OLAFI_APRS"),
+    "aprs-station": cdefine("app_overlay.h", "APP_CAP_APRS_STATION"),
     "aprs-team": cdefine("app_overlay.h", "APP_CAP_APRS_TEAM"),
     "aprs-track": cdefine("app_overlay.h", "APP_CAP_APRS_TRACK"),
     "aprs-modem": cdefine("app_overlay.h", "APP_CAP_APRS_MODEM"),

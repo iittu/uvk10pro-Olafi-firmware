@@ -1,17 +1,6 @@
 #!/usr/bin/env python3
-# APRS TX read-only assets: the screen texts and the fixed part of the frame.
-#
-# The UI texts come first, each padded to a multiple of 4 bytes: draw() reads
-# them in one asset_read into a word-aligned stack block, so every text costs a
-# 2-byte sp-relative add instead of a literal-pool load and a pool word.
-# The frame parts are AX.25-encoded here (addresses shifted left, SSID bytes):
-# the app adds the source (profile or boot-message callsign + SSID), the path (the first 0,
-# 1 or 2 entries of WIDE, or ARISS alone; end-of-address bit set by the app), the position and
-# the FCS. APRS Edit updates the mutable profile prefix. Edit the station
-# defaults below, then rebuild;
-# test/tx_model.py checks the resulting frame.
-#
-#   ./gen_assets.py aprstx_assets.bin aprstx_assets.h
+# Keep the original APC7 prefix byte-for-byte so Studio can restore a
+# customized legacy profile for import. Olafi builds frames in the firmware.
 import os, re, struct, sys
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +13,7 @@ APRS_PROFILE_LEN = cdefine("aprs_profile.h", "APRS_PROFILE_LEN")
 APRS_COMMENT_MAX = cdefine("aprs_profile.h", "APRS_COMMENT_MAX")
 APRS_CALL_MAX = cdefine("aprs_profile.h", "APRS_CALL_MAX")
 
-# ---- station settings ----
+# ---- historical APC7 defaults, also used by the reference model ----
 SSID = 7                                   # F4HWN-7 (0-15, 0 = no SSID)
 DEST = "APZK5"                             # APZ = experimental software
 PATH = 1                                   # index in PATHS below
@@ -43,7 +32,7 @@ UI = [
     ("T_TITLE",  TITLE),
     ("T_TX",     TX_CAPS),
     ("T_DENIED", "TX denied"),
-    ("T_NOCALL", "No callsign"),
+    ("T_NOCALL", "0 Set callsign"),
     ("T_NOEDIT", "No APRS Edit"),
     ("T_LVL",    "lvl "),
     ("T_TW",     "  tw "),

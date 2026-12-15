@@ -6,6 +6,7 @@
 #include "font.h"
 #include <string.h>
 #include "app/k10_aprs.h"
+#include "apps/aprs_station.h"
 #ifdef ENABLE_OLAFI
 #include "apps/aprs_history.h"
 #endif
@@ -31,16 +32,7 @@
 #include "py32f071_ll_adc.h"
 
 #define PROFILE_ADDR 0x00A180u /* logical custom settings bank */
-struct profile {
-    uint8_t version, saved;
-    char call[7], lat[9], lon[10];
-    uint8_t power, bandwidth;  /* v2 stored the interval index in power */
-    uint16_t seconds;
-    uint32_t frequency;
-};
-
-_Static_assert(sizeof(struct profile) == 36, "APRS settings must fit existing records");
-static struct profile profile;
+struct aprs_station profile;
 static const uint8_t minutes[] = {0, 1, 5, 10, 30};
 static uint32_t last_beacon, last_attempt;
 
@@ -74,6 +66,17 @@ static void load_profile(void)
         profile.saved = 0;
         profile.lat[0] = profile.lon[0] = 0;
     }
+#ifdef ENABLE_OLAFI
+    for (unsigned i=0; i<6 && profile.device[i]; i++)
+        if (!aprs_call_char(profile.device[i])) profile.tag=0;
+    if (profile.tag != APRS_STATION_TAG || profile.route >= 64 || profile.symbol >= 48 ||
+        profile.comment_len > sizeof(profile.comment) || !profile.device[0] || profile.device[6]) {
+        memset(&profile.tag, 0, sizeof(profile) - offsetof(struct aprs_station, tag));
+        memcpy(profile.device, "APZK10", 6);
+        memcpy(profile.icon, "/[", 2);
+        profile.symbol = 5;
+    }
+#endif
     last_attempt = last_beacon = SCHEDULER_GetTick10ms();
 }
 
@@ -83,15 +86,26 @@ static void save_profile(void)
 }
 
 #ifdef ENABLE_OLAFI
-static bool position_dirty;
-_Static_assert(offsetof(struct profile, lon) == offsetof(struct profile, lat) + 9, "coordinate layout");
+static bool station_dirty;
+
+struct aprs_station *K10_APRS_Station(bool changed)
+{
+    load_profile();
+    if (changed) {
+        profile.tag = APRS_STATION_TAG;
+        K10_GPS_PagePower(!profile.saved);
+        station_dirty = true;
+    }
+    return &profile;
+}
+_Static_assert(offsetof(struct aprs_station, lon) == offsetof(struct aprs_station, lat) + 9, "coordinate layout");
 
 unsigned K10_APRS_ReadPosition(char pos[19], bool live)
 {
     if (live && K10_GPS_AprsPos(pos, pos + 9)) return 2;
     load_profile();
     if (!profile.lat[0]) return 0;
-    memcpy(pos, (const char *)&profile + offsetof(struct profile, lat), 19);
+    memcpy(pos, (const char *)&profile + offsetof(struct aprs_station, lat), 19);
     return 1;
 }
 
@@ -101,16 +115,16 @@ bool K10_APRS_StagePosition(const char pos[19])
     if (pos[8] || pos[18] || !K10_GPS_ParseAprs(pos, pos + 9, &lat, &lon)) return false;
     load_profile();
     /* Changing the saved point must not change GPS/MEM or re-arm a timer. */
-    memcpy((char *)&profile + offsetof(struct profile, lat), pos, 19);
-    position_dirty = true;
+    memcpy((char *)&profile + offsetof(struct aprs_station, lat), pos, 19);
+    station_dirty = true;
     return true;
 }
 
 void K10_APRS_CommitPosition(void)
 {
-    if (position_dirty) {
+    if (station_dirty) {
         save_profile();
-        position_dirty = false;
+        station_dirty = false;
     }
 }
 #endif
@@ -170,22 +184,26 @@ static const char *transmit(const uint8_t *frame, unsigned len, bool automatic)
 #endif
 }
 
-static const char *send_position(const struct profile *p, bool automatic)
+/* Both transmitters require a current fix in GPS mode. Never substitute
+ * a stored location for an explicitly selected live position. */
+unsigned K10_APRS_Frame(uint8_t *frame)
 {
     char lat[9], lon[10];
+    if (!profile.call[0]) return 0;
+    if (profile.saved)
+        return aprs_position_frame(frame,profile.call,profile.lat,profile.lon);
     int32_t la, lo;
-    if (!p->call[0])
-        return K10_TEXT("Set callsign (1)", "按1设置呼号");
-    if (p->saved) {
-        memcpy(lat, p->lat, sizeof(lat));
-        memcpy(lon, p->lon, sizeof(lon));
-    } else if (!K10_GPS_AprsPos(lat, lon))
-        return K10_TEXT("No GPS fix", "尚未定位");
-    if (!K10_GPS_ParseAprs(lat, lon, &la, &lo))
-        return K10_TEXT("Invalid position", "位置无效");
-    uint8_t frame[38];
-    aprs_position_frame(frame, p->call, lat, lon);
-    return transmit(frame, sizeof(frame), automatic);
+    if (!K10_GPS_AprsPos(lat, lon) || !K10_GPS_ParseAprs(lat, lon, &la, &lo)) return 0;
+    return aprs_position_frame(frame,profile.call,lat,lon);
+}
+
+static const char *send_position(const struct aprs_station *p, bool automatic)
+{
+    uint8_t frame[APRS_MAX_POSITION];
+    unsigned n = K10_APRS_Frame(frame);
+    if (!n) return p->call[0] ? K10_TEXT("No GPS fix", "尚未定位") :
+                                K10_TEXT("1:Call", "按1设置呼号");
+    return transmit(frame, n, automatic);
 }
 
 static bool panel_idle(void)
@@ -278,19 +296,19 @@ static __attribute__((noinline)) const char *edit_interval(void)
     for (;;) {
         char line[24];
         UI_DisplayClear();
-        UI_PrintStringSmallBold(K10_TEXT("Beacon seconds", "信标间隔"), 0, 127, 0);
+        UI_PrintStringSmallBold(K10_TEXT("Interval", "信标间隔"), 0, 127, 0);
         sprintf(line, "%u s", seconds);
         UI_PrintStringSmallNormal(line, 1, 0, 2);
         sprintf(line, "TX %u.%05u", gTxVfo->pTX->Frequency / 100000u,
                 gTxVfo->pTX->Frequency % 100000u);
         GUI_DrawTiny(line, 59, 18);
         UI_PrintStringSmallNormal(K10_TEXT("0=OFF  5-3600 s", "0关闭 5-3600秒"), 0, 127, 4);
-        UI_PrintStringSmallNormal(K10_TEXT("MENU:OK  *:DEL", "MENU保存 *删除"), 0, 127, 6);
+        UI_PrintStringSmallNormal("MENU OK  * DEL", 0, 127, 6);
         ST7565_BlitFullScreen();
         KEY_Code_t key = editor_key(&last);
         if (key == KEY_EXIT) return K10_TEXT("Listening", "接收中");
         if (key == KEY_MENU && (!seconds || (seconds >= 5 && seconds <= 3600))) {
-            if (seconds && !profile.call[0]) return K10_TEXT("Set callsign (1)", "按1设置呼号");
+            if (seconds && !profile.call[0]) return K10_TEXT("1:Call", "按1设置呼号");
             if (seconds && (TX_freq_check(gTxVfo->pTX->Frequency) ||
                             gTxVfo->Modulation != MODULATION_FM)) return K10_TEXT("TX denied", "发射受限");
             profile.seconds = seconds;
@@ -302,7 +320,7 @@ static __attribute__((noinline)) const char *edit_interval(void)
             profile.bandwidth = gTxVfo->CHANNEL_BANDWIDTH;
             last_attempt = last_beacon = SCHEDULER_GetTick10ms();
             save_profile();
-            return seconds ? K10_TEXT("Beacon timer on", "定时发送") : K10_TEXT("Beacon timer off", "定时关闭");
+            return K10_TEXT("Saved", "已保存");
         }
         if (key <= KEY_9 && (replace || seconds < 1000)) {
             seconds = (replace ? 0 : seconds * 10) + key;
@@ -320,7 +338,7 @@ static const char *save_position(const char *lat, const char *lon)
     memcpy(profile.lon, lon, sizeof(profile.lon));
     profile.saved = 1;
     save_profile();
-    return K10_TEXT("Position saved", "位置已存");
+    return K10_TEXT("Saved", "已保存");
 }
 
 static const char *save_current_position(void)
@@ -342,7 +360,7 @@ static const char *edit_position(void)
         ready = K10_GPS_AprsPos(lat, lon);
     }
     unsigned cursor = 0;
-    const char *hint = K10_TEXT("MENU Save  EXIT", "MENU保存 EXIT返回");
+    const char *hint = K10_TEXT("MENU Save", "MENU保存");
     KEY_Code_t previous = KEYBOARD_GetKey();
     for (;;) {
         unsigned column = cursor < 6 ? cursor : cursor - 6;
@@ -368,7 +386,7 @@ static const char *edit_position(void)
         } else if (key == KEY_STAR) {
             if (K10_GPS_AprsPos(lat, lon)) {
                 ready = true;
-                hint = K10_TEXT("MENU Save  EXIT", "MENU保存 EXIT返回");
+                hint = K10_TEXT("MENU Save", "MENU保存");
             } else hint = K10_TEXT("No GPS fix", "尚未定位");
         } else if (key == KEY_F) {
             if (cursor < 6) lat[7] = lat[7] == 'N' ? 'S' : 'N';
@@ -383,7 +401,7 @@ static const char *edit_position(void)
     }
 }
 
-static void show(const struct profile *p, const struct aprs_packet *pkt, unsigned offset,
+static void show(const struct aprs_station *p, const struct aprs_packet *pkt, unsigned offset,
                  const char *status)
 {
     char line[24];
@@ -404,7 +422,11 @@ static void show(const struct profile *p, const struct aprs_packet *pkt, unsigne
     memcpy(line, pkt->text + offset, take);
     line[take] = 0;
     ZH_DrawSmall(line, 2, 0, 23, 6);
+#ifdef ENABLE_OLAFI
+    ZH_Draw(K10_TEXT("0Set 1ID 2Src 3Pos", "0设置1呼号2来源3坐标"), 1, 0, 31, 6);
+#else
     ZH_Draw(K10_TEXT("1Call 2Source 3Edit", "1呼号 2来源 3改坐标"), 1, 0, 31, 6);
+#endif
     ZH_Draw(K10_TEXT("4Msg 5Timer 6Save GPS", "4消息 5周期 6存定位"), 1, 0, 44, 6);
 #else
     sprintf(line, "APRS %s %s", p->saved ? "SAVED" : "GPS", p->call);
@@ -489,36 +511,36 @@ static bool edit_text(const char *title, char *text, unsigned limit, const char 
     }
 }
 
-static const char *edit_call(struct profile *p)
+static const char *edit_call(struct aprs_station *p)
 {
     char call[7];
     strcpy(call, p->call);
-    if (!edit_text(K10_TEXT("Source callsign", "本机呼号"), call, 6, K10_TEXT("MENU Save  EXIT", "MENU保存 EXIT返回")))
+    if (!edit_text(K10_TEXT("Source callsign", "本机呼号"), call, 6, K10_TEXT("MENU Save", "MENU保存")))
         return K10_TEXT("Listening", "接收中");
     for (unsigned i = 0; call[i]; i++)
         if (!aprs_call_char(call[i]))
             return K10_TEXT("Invalid callsign", "呼号无效");
     strcpy(p->call, call);
     save_profile();
-    return K10_TEXT("Call saved", "呼号已存");
+    return K10_TEXT("Saved", "已保存");
 }
 
-static const char *send_message(const struct profile *p, const char *sender)
+static const char *send_message(const struct aprs_station *p, const char *sender)
 {
     if (!p->call[0])
-        return K10_TEXT("Set callsign (1)", "按1设置呼号");
+        return K10_TEXT("1:Call", "按1设置呼号");
     char to[10] = "", text[68] = "";
     strcpy(to,sender);
-    if (!edit_text(K10_TEXT("To: call-SSID", "目标呼号"), to, 9, K10_TEXT("MENU Next  EXIT", "MENU继续  EXIT返回")) ||
-        !edit_text(K10_TEXT("Message", "消息正文"), text, 67, K10_TEXT("MENU Send  EXIT", "MENU发送  EXIT取消")))
+    if (!edit_text(K10_TEXT("To: call-SSID", "目标呼号"), to, 9, K10_TEXT("MENU Next", "MENU继续")) ||
+        !edit_text(K10_TEXT("Message", "消息正文"), text, 67, K10_TEXT("MENU Send", "MENU发送")))
         return K10_TEXT("Listening", "接收中");
-    uint8_t frame[96]; /* 16 header + 11 addressee + 67 text + 2 FCS */
+    uint8_t frame[APRS_MAX_MESSAGE];
     unsigned len = aprs_message_frame(frame, p->call, to, text);
     return len ? transmit(frame, len, false) : K10_TEXT("Invalid address", "地址无效");
 }
 
 #ifdef ENABLE_OLAFI
-static __attribute__((noinline)) bool receive_page(struct aprs_session *s)
+static __attribute__((noinline)) KEY_Code_t receive_page(struct aprs_session *s)
 #else
 void K10_APRS_Page(void)
 #endif
@@ -576,8 +598,12 @@ void K10_APRS_Page(void)
         if (key != last && key != KEY_INVALID) {
             if (key == KEY_EXIT) { last=key; break; }
 #ifdef ENABLE_OLAFI
+            if (key == KEY_0) {
+                if (APP_AprsReady(true)) { last=key; break; }
+                status=K10_TEXT("Update APRS Edit","请更新APRS Edit");
+            }
             if (key == KEY_MENU) {
-                if (s->team.count && APP_TeamReady()) { last=key; break; }
+                if (s->team.count && APP_AprsReady(false)) { last=key; break; }
                 status=s->team.count ? K10_TEXT("Update RX + Geo","请更新RX和Geo") :
                                        K10_TEXT("No position","暂无位置");
             }
@@ -595,7 +621,7 @@ void K10_APRS_Page(void)
                 else {
                     profile.saved = !profile.saved;
                     save_profile();
-                    status = K10_TEXT("Source selected", "来源已选");
+                    status = K10_TEXT("Saved", "已保存");
                 }
             }
             if (key == KEY_3) status = edit_position();
@@ -621,7 +647,7 @@ void K10_APRS_Page(void)
     ADC1->SMPR3 = sampling;
     ADC1->SQR3 = ranks;
 #ifdef ENABLE_OLAFI
-    if (last!=KEY_MENU)
+    if (last==KEY_EXIT)
 #endif
         K10_GPS_PagePower(false);
     gEeprom.RX_VFO = old_vfo;
@@ -632,7 +658,7 @@ void K10_APRS_Page(void)
         SYSTEM_DelayMs(10);
     gUpdateStatus = gUpdateDisplay = true;
 #ifdef ENABLE_OLAFI
-    return last==KEY_MENU;
+    return last;
 #endif
 }
 
@@ -640,6 +666,9 @@ void K10_APRS_Page(void)
 void K10_APRS_Page(void)
 {
     struct aprs_session session={0};
-    if (receive_page(&session)) APP_OpenTeam(&session);
+    KEY_Code_t key;
+    while ((key=receive_page(&session))==KEY_0)
+        APP_OpenTeam(NULL);
+    if (key==KEY_MENU) APP_OpenTeam(&session);
 }
 #endif

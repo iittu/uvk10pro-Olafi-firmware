@@ -6,7 +6,7 @@
 #include <string.h>
 struct aprs_session;
 unsigned aprs_push(void *,unsigned,const uint8_t *,uint16_t);
-bool APP_TeamReady(void);
+bool APP_AprsReady(bool edit);
 void APP_OpenTeam(struct aprs_session *);
 
 #define HISTORY     5u

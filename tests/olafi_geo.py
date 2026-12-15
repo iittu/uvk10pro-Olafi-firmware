@@ -410,8 +410,8 @@ def shared_position(build):
     timers=[]
     def key():
         if r.byte("gAppLastSlot")==0:
-            packets.append(bytes(cpu.mem_read(word(g+28),cpu.mem_read(g,1)[0])))
-            timers.append((cpu.mem_read(g+19,1)[0],word(g+44)-clock[0]+(40 if packets[1:] else 0)))
+            packets.append(bytes(cpu.mem_read(word(g+24),cpu.mem_read(g,1)[0])))
+            timers.append((cpu.mem_read(g+17,1)[0],word(g+40)-clock[0]+(40 if packets[1:] else 0)))
         return next(keys)
     stub("key",key)
     def run(presses):
@@ -428,8 +428,10 @@ def shared_position(build):
         assert list(keys)==[19]
     keys=iter(())
     run([13])
-    assert packets==[b""] and not any(a==0xa180 for a,n in r.writes)
-    old=b"\x03\x00TEST01\x003823.12N\x0010454.56W\0"+struct.pack("<BBHI",6,1,60,14464000)
+    assert packets==[b""] and r.nor[0xa182:0xa189]==b"N0CALL\0"
+    assert r.writes.count((0xa180,140))==1
+    r.writes.clear()
+    old=b"\x03\x01TEST01\x003823.12N\x0010454.56W\0"+struct.pack("<BBHI",6,1,60,14464000)
     r.nor[0xa180:0xa1a4]=old
     r.set_byte("profile",0)
     run([3]*10+[3,15,3,13])
@@ -444,7 +446,7 @@ def shared_position(build):
     assert b"!3113.82S/12128.42E" in packets[-1],packets
     expected=old[:9]+b"3113.82S\x0012128.42E\0"+old[28:]
     assert bytes(r.nor[0xa180:0xa1a4])==expected
-    assert r.writes.count((0xa180,36))==1
+    assert r.writes.count((0xa180,140))==1
     assert r.nor[assets:assets+7]==original[:7] and r.nor[assets+21:assets+117]==original[21:]
     r.set_byte("profile",0)
     assert r.call("K10_APRS_ReadPosition",SCRATCH,0)==1
