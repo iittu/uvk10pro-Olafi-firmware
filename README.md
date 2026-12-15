@@ -1,8 +1,10 @@
 # Olafi · UV-K10 Pro
 
-**Pager TX 1.1 本地测试版**　需同时更新 Olafi v1.2.5 主固件和 Pager TX。扩展频点需要单次确认，详见[使用说明](docs/pager.md)。下方在线链接对应已发布版本。
+**Olafi v1.2.5 · Pager TX 1.1**　升级前请备份配置和校准数据。先在[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)更新主固件，正常开机后再[在线安装 Pager TX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)。已有 BB Pager RX 1.0 可取消勾选，接收端无需重装。 [按键及频率范围](docs/pager.md)
 
-**[在线安装传呼机](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)** · [按键与截图](docs/pager.md) · [下载独立包](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/pager-v1.0.0)　v1.2.4 正常开机连 USB，点「仅安装所选 App」，无需重刷固件。长按 `6` 打开应用列表。
+短按 PTT 预览并核对实际发射频率。若显示「有授权按MENU」，仅在已获授权时按 MENU，看到「按PTT单发」再按 PTT。预览 10 秒内有效，退出、超时或本次发送完成后需重新确认。
+
+已通过 ARM 模拟收发、频段边界和模拟串口安装读回测试。尚未验证实机射频性能及第三方传呼机互通。
 
 **v1.2.4 GPS 度分秒显示**　「定位蓝牙 → 位置」的菜单预览和定位页都显示度、分、秒与方向，秒保留两位小数。从 v1.2.3 升级只需在 [Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/#flash) 更新主固件，字库和 App 无需重装。
 
@@ -66,7 +68,7 @@ Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 
 
 Studio 提供 **85 个 App（含 2 个传呼扩展），45 个通用安装槽**，也支持本地兼容的 FAP1 文件。可按需选装、查看和移除应用。展开「开机画面」可导入图片或设置两行中文开机文字。「应用数据」可管理 MDC1200 联系人和卫星数据。
 
-**个人传呼机**　[Pager TX 和 BB Pager RX 安装与按键说明](docs/pager.md)。支持数字、英文、九键拼音、12 条中文短语和只响铃。收方保持 BB Pager RX 在前台，按 `0` 设号码。发方在 Pager TX 按 `MENU` 设相同号码，短按两次 `PTT` 分别预览和发送。请在获准使用的同频直通信道联测。
+**个人传呼机**　[Pager TX 和 BB Pager RX 安装与按键说明](docs/pager.md)。支持数字、英文、九键拼音、12 条中文短语和只响铃。收方保持 BB Pager RX 在前台，按 `0` 设号码。发方在 Pager TX 按 `MENU` 设相同号码，短按 `PTT` 预览，再按屏幕提示确认。请在获准使用的同频直通信道联测。
 
 ## 中文输入与短信
 

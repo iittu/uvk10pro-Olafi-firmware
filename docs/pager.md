@@ -1,6 +1,8 @@
 # Olafi 个人传呼机
 
-**本地测试版**　UV-K10 Pro 请先备份，再使用配套的离线工作台更新 Olafi v1.2.5 主固件，正常开机后只需安装同一包中的 Pager TX 1.1。已安装的 BB Pager RX 1.0 可保留。公开下载链接仍指向已发布版本。
+**Olafi v1.2.5 · Pager TX 1.1**　升级前请备份配置和校准数据。先在[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)更新主固件，正常开机后再[在线安装 Pager TX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)。已有 BB Pager RX 1.0 可取消勾选，接收端无需重装。
+
+已通过 ARM 模拟收发、频段边界和模拟串口安装读回测试。尚未验证实机射频性能及第三方传呼机互通。
 
 ## Pager TX 1.1 单次发射确认
 
@@ -14,23 +16,27 @@
 
 每次从第一次按 `PTT` 预览起计时 10 秒。退出、超时、换频或发射尝试结束后都需要重新确认。确认不写入设置，不影响其他 App 或语音通话。扩展范围采用保守的技术边界，不能据此判断某地区的频率用途。非默认 F Lock 仍须允许该频点。电量异常、非 FM、串口正在配置或触发忙信道锁时会显示「发射受限」。
 
-## 1.0 兼容说明
+| 核对频率和授权 | 单次发送确认 |
+| --- | --- |
+| ![发射前的授权提示](screenshots/pager-permit.png) | ![仅限本次](screenshots/pager-once.png) |
 
-适用于泉盛 UV-K10 Pro 和 Olafi v1.2.4。两款独立 App 各占一个槽位，可与原有的 POCSAG RX 和 POCSAG TX 共存。需要两台设备才能直接互发互收。单台手台同一时间只能运行一款 App。
+截图来自模拟器，所示频率仅用于界面演示。
+
+## 适用设备
+
+适用于泉盛 UV-K10 Pro 和 Olafi v1.2.5。两款独立 App 各占一个槽位，可与原有的 POCSAG RX 和 POCSAG TX 共存。需要两台设备才能直接互发互收。单台手台同一时间只能运行一款 App。
 
 | Pager TX 发送预览 | BB Pager RX 收到中文 |
 | --- | --- |
 | ![发送前预览号码和内容](screenshots/pager-review.png) | ![收到请回电](screenshots/pager-message.png) |
 
-## 已发布的 1.0 版安装与使用
+## 安装与使用
 
-1. 运行 Olafi v1.2.4 的手台正常开机，用 USB 数据线连接电脑。用桌面 Chrome 或 Edge 打开 [在线安装传呼机](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)，页面已选好两款 App。只装一款时取消另一款的勾选。
-2. 点击「仅安装所选 App」，选择手台串口，等待读回一致。无需重刷主固件。拼音和汉字显示需要 Olafi 中文字库，缺少时请在 Studio 安装对应资源。
+1. 运行 Olafi v1.2.5 的手台正常开机，用 USB 数据线连接电脑。用桌面 Chrome 或 Edge 打开 [在线安装传呼机](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)，页面已选好两款 App。只装一款时取消另一款的勾选。
+2. 点击「仅安装所选 App」，选择手台串口，等待读回一致。拼音和汉字显示需要 Olafi 中文字库，缺少时请在 Studio 安装对应资源。
 3. 在各自主页选好获准测试的 FM 宽带直通信道，核对发射频率与对方接收频率一致。长按 `6`，左右选择应用，按 `MENU` 打开。顶部显示当前频率和电池电压。截图仅作界面示例。
 4. 收方打开 **BB Pager RX** 并保持前台运行。按 `0` 输入自己的传呼号（RIC），再按 `MENU` 保存。发方打开 **Pager TX**，按 `MENU` 输入对方相同的号码，再按 `MENU` 保存。默认测试号均为 `1234567`，默认速率为 1200，极性为 INV。请为各接收端分配不同号码。
-5. 发方按需要用 `*` 选数字模式，输入 `5201314`，短按一次 `PTT` 预览，核对后松开再按一次 `PTT` 发送。收方应亮屏、响两声并显示号码，按 `MENU` 标为已读。静音时只亮屏。
-
-也可以从 [独立发布包](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/pager-v1.0.0) 下载 ZIP，解压得到 `PagerTX.app` 和 `PagerRX.app`。在 Studio「应用管理」先点「清空选择」，再点「添加本地 App」，选择文件后点「仅安装所选 App」。
+5. 发方按需要用 `*` 选数字模式，输入 `5201314`，短按一次 `PTT` 预览，核对后按预览界面提示确认发送。收方应亮屏、响两声并显示号码，按 `MENU` 标为已读。静音时只亮屏。
 
 每个 App 独立保存设置。编辑号码时，左右键分别调出前两个使用过的号码，`#` 删除末位，`EXIT` 取消。可用范围为 8 至 2097151，排除与空闲字或同步字冲突的 2007664–2007671 和 2045056–2045063。传呼号用于筛选，消息为明文。请只向自己或获准联测的设备发送。
 
