@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17151e">
+  <meta name="theme-color" content="#0b0b15">
   <meta name="description" content="Olafi Studio 为泉盛 UV-K10 Pro 提供 USB 刷机、应用管理、备份和还原。">
   <title>Olafi Studio · UV-K10 Pro</title>
-  <link rel="stylesheet" href="./style.css?studio=5">
+  <link rel="stylesheet" href="./style.css?studio=6">
   <script type="module" src="./studio.js?studio=26"></script>
 </head>
 <body>
   <header>
     <div class="top">
-      <a class="brand" href="./"><i aria-hidden="true"></i>Olafi <span>Studio</span></a>
+      <a class="brand" href="./"><svg class="mark" aria-hidden="true" viewBox="0 0 40 36">
+          <path stroke="#b7ff63" d="M4 17v4m6-12v18m6-23v14"/>
+          <path stroke="#a28aff" d="M16 24v7m6-20v15m6-18v12"/>
+          <path stroke="#ff7dbd" d="M28 26v2m6-14v7"/>
+        </svg>Olafi <span>Studio</span></a>
       <span class="model">UV-K10 Pro · GPS + 短波</span>
       <nav aria-label="帮助">
         <a href="https://github.com/iittu/uvk10pro-Olafi-firmware/blob/main/docs/olafi.md">使用手册 ↗</a>
@@ -21,18 +25,21 @@
     </div>
   </header>
   <main id="flash">
-    <div class="heading">
-      <h1>固件更新</h1>
-      <a id="build-info" href="https://github.com/iittu/uvk10pro-Olafi-firmware/releases" title="查看版本记录">加载中</a>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="scenery" aria-hidden="true"><div class="horizon"></div></div>
+      <div class="heading">
+        <h1 id="page-title">固件更新</h1>
+        <a id="build-info" href="https://github.com/iittu/uvk10pro-Olafi-firmware/releases" title="查看版本记录">加载中</a>
+      </div>
+      <noscript><p>请启用 JavaScript 连接设备，或直接下载固件整包。</p></noscript>
+      <aside class="status" aria-label="设备进度">
+        <p id="status" role="status">请用桌面 Chrome 或 Edge，通过 USB-C 连接手台。</p>
+        <progress id="progress" max="1" hidden></progress>
+      </aside>
       <a id="download-bundle" href="./Olafi-K10-Pro.zip" download>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载整包
       </a>
-    </div>
-    <noscript><p>请启用 JavaScript 连接设备，或直接下载固件整包。</p></noscript>
-    <aside class="status" aria-label="设备进度">
-      <p id="status" role="status">请用桌面 Chrome 或 Edge，通过 USB-C 连接手台。</p>
-      <progress id="progress" max="1" hidden></progress>
-    </aside>
+    </section>
     <dialog id="transfer" aria-labelledby="transfer-title" aria-describedby="transfer-stage" tabindex="-1">
       <h2 id="transfer-title"></h2>
       <div class="transfer-line"><p id="transfer-stage" role="status"></p><output id="transfer-percent" aria-hidden="true"></output></div>
@@ -50,7 +57,7 @@
     <ol class="workflow">
       <li>
         <div>
-          <h2>备份数据</h2>
+          <h2><svg aria-hidden="true" class="step-icon" viewBox="0 0 24 24"><ellipse cx="10" cy="5.5" rx="7.5" ry="3"/><path d="M2.5 5.5v12c0 1.8 3.4 3.2 7.5 3.2M17.5 5.5V9m-15 2.4c0 1.7 3.4 3.1 7.5 3.1m7.2-3 4.5 1.8v3.1c0 2.3-2.1 4.3-4.5 5.5-2.4-1.2-4.5-3.2-4.5-5.5v-3.1z"/></svg>备份数据</h2>
           <p>正常开机。备份校准和信道，准备与原机语言一致的原厂恢复包。</p>
         </div>
         <div class="buttons">
@@ -60,17 +67,17 @@
       </li>
       <li>
         <div>
-          <h2>刷写主固件</h2>
+          <h2><svg aria-hidden="true" class="step-icon" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3M13 8l-3 4h4l-3 4"/></svg>刷写主固件</h2>
           <p>关机后按住 PTT 开机进入 BL。先检测引导程序，写入时请勿断电。</p>
         </div>
         <div class="buttons">
           <button id="bl-check" data-serial title="只读检测，不写入固件">检测引导程序</button>
-          <button id="flash-button" class="primary" data-serial data-build>选择设备并刷写</button>
+          <button id="flash-button" class="primary" data-serial data-build><svg aria-hidden="true" class="" viewBox="0 0 24 24"><path d="M13.5 2 4 14h7l-.5 8L20 10h-7Z"/></svg>选择设备并刷写</button>
         </div>
       </li>
       <li id="resources">
         <div>
-          <h2>检查版本与字库</h2>
+          <h2><svg aria-hidden="true" class="step-icon" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="2.5"/><path d="m5 16 3.4-8 3.4 8M6 14h5m3-4h5m-2.5-2v2m1.5 0c0 2.7-1.2 4.4-4 6m1-4c.4 1.6 1.6 3 4 4"/></svg>检查版本与字库</h2>
           <p>松开 PTT，正常开机。字库按机内版本匹配，内容一致时跳过写入。</p>
         </div>
         <div class="buttons">
@@ -79,7 +86,7 @@
         </div>
       </li>
     </ol>
-    <p class="notice">连接会退出 APRS 和导航应用，清空临时接收记录。请先记下需要的信息。</p>
+    <p class="notice"><svg aria-hidden="true" class="" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/></svg>连接会退出 APRS 和导航应用，清空临时接收记录。请先记下需要的信息。</p>
 
     <div class="tools">
       <details id="apps">
@@ -187,7 +194,7 @@
       </details>
     </div>
     <footer>
-      <span>刷写和备份在本机完成</span>
+      <span><svg aria-hidden="true" class="" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>刷写和备份在本机完成</span>
       <a href="https://github.com/iittu/uvk10pro-Olafi-firmware#readme">源码与界面预览 ↗</a>
       <a href="https://github.com/iittu/uvk10pro-Olafi-firmware/blob/main/NOTICE">开源许可与署名 ↗</a>
     </footer>

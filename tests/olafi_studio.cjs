@@ -44,8 +44,10 @@ async function test(page) {
     await page.waitForSelector('#transfer[data-state=cancelled]');
     await page.click('#transfer-close');
   }
-  for (const width of [1280,760,390,320]) {
+  for (const width of [1280,1024,961,760,561,390,320]) {
     await page.setViewportSize({width,height:840});
+    assert(await page.evaluate(() => [...document.querySelectorAll('.workflow li, .heading, .status, .top')]
+      .every(el => el.scrollWidth <= el.clientWidth + 1)), 'header and steps at '+width);
     for (const id of ['apps','restore','custom','data']) {
       await page.click('#'+id+' > summary');
       assert(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth),id+' at '+width);

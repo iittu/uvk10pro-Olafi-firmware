@@ -132,7 +132,7 @@ def package(output, screenshot):
     result = json.loads((BUILD / "apps.json").read_text())
     output.mkdir(exist_ok=True, parents=True)
     for path in (ROOT / "web").iterdir():
-        if path.suffix in {".html", ".css", ".js"}:
+        if path.suffix in {".html", ".css", ".js", ".svg"}:
             shutil.copyfile(path, output / path.name)
     shutil.copyfile(screenshot, output / "olafi-screen.png")
     for name in ("olafi-categories.png", "olafi-beacon.png", "geo-five.png", "geo-fix.png", "geo-saved.png", "geo-live.png", "olafi-aprs-timer.png", "olafi-aprs-position.png",
