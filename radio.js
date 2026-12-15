@@ -294,10 +294,12 @@ export async function install(port, components, progress, expectedVersion) {
       const size=u32(blob,8), name=text(blob.slice(20,36));
       let res=u16(blob,60);
       check(blob.length>=64&&text(blob.slice(0,4))==='FAP1'&&u16(blob,4)===1&&blob[6]===1&&size>=2&&size<=4096&&res<=3840&&64+size+res===blob.length&&u32(blob,52)===0x20000280,'App 文件结构无效');
-      if (u32(blob,56)&0x4000) {
+      const caps = u32(blob,56);
+      if (caps&0xc000) {
+        const patch = caps&0x8000 ? 3 : 2;
         const release = /^Olafi v(\d+)\.(\d+)\.(\d+)$/.exec(version);
         check(release && (+release[1]>1 || (+release[1]===1 && (+release[2]>2 ||
-          (+release[2]===2 && +release[3]>=2)))), '多人导航需要 Olafi v1.2.2 或更新的主固件');
+          (+release[2]===2 && +release[3]>=patch)))), name+' 需要 Olafi v1.2.'+patch+' 或更新的主固件');
       }
       const matches=[];slots.forEach((h,i)=>{if(i<45&&equal(h.slice(0,4),blob.slice(0,4))&&equal(h.slice(20,36),blob.slice(20,36)))matches.push(i);});
       check(matches.length<=1,'设备上存在同名 App '+name);
@@ -311,7 +313,7 @@ export async function install(port, components, progress, expectedVersion) {
         if(!blank){
           if(!equal(old.slice(0,4),blob.slice(0,4))||!equal(old.slice(20,36),blob.slice(20,36)))continue;
           await ack(0x0736,slot,[]);
-          // APRS Edit stores the station profile at the start of APRS TX assets.
+          // Keep the legacy APC7 prefix for the one-time station migration.
           // Retain that prefix and take all UI tables from the new package.
           if (item.preserveAssets && name === 'APRS TX') {
             const profileSize = 117;  // App/apps/aprs_profile.h, APC7

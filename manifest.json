@@ -1,12 +1,13 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v1.2.2",
+  "version": "v1.2.3",
   "bundle": "Olafi-K10-Pro.zip",
-  "commit": "bec6d615b52b4073d5706dc8f48c2aab01b0cff2",
+  "configSchema": "Olafi-K10-Pro/2",
+  "commit": "00144e118a0b63de2fb4c8c4b2bd499eda87e27f",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122640,
-    "sha256": "ee68ff5905927541fcd5ec4b3b586c4cda70e11ef69cce24f2c1d8fe819d535b"
+    "bytes": 122768,
+    "sha256": "690c723300ce0bbcd58de74aa206b2929d131d4deaa4252143894546d2a152b3"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -84,15 +85,15 @@
     },
     {
       "name": "APRS Edit",
-      "code": 3600,
-      "assets": 3702,
+      "code": 3924,
+      "assets": 3694,
       "api_min": 3,
-      "sha256": "6faa23ee1e768459b615b572f6eb0d44684b6f2c106d71afcf0026082d78164b",
+      "sha256": "6126cb934c0b7866e19be7fb80a4b8b5a14af01fcce100cd0563ecf22d64895b",
       "needsBeam": false,
       "id": "aprsedit",
-      "label": "APRS Edit 1.4 · 共用位置",
+      "label": "APRS Edit 1.5 · 共享配置",
       "file": "apps/aprsedit.app",
-      "bytes": 7366
+      "bytes": 7682
     },
     {
       "name": "APRS Link",
@@ -144,15 +145,15 @@
     },
     {
       "name": "APRS TX",
-      "code": 3656,
-      "assets": 3229,
+      "code": 3236,
+      "assets": 3233,
       "api_min": 3,
-      "sha256": "7d217a2eea9befe101b23979bdef0678233895821019ba937273dffed04fc9d0",
+      "sha256": "7d43c0302c248fbe8e1a1efe3e3c70d72524ee18bd6bee703cf1205cfc1b485e",
       "needsBeam": false,
       "id": "aprstx",
-      "label": "APRS TX 1.12 · 定时信标",
+      "label": "APRS TX 1.13 · 定时信标",
       "file": "apps/aprstx.app",
-      "bytes": 6949
+      "bytes": 6533
     },
     {
       "name": "ATIS DSC RX",
