@@ -11,6 +11,18 @@ enum { LIMIT = 40, PREAMBLE = 18, BATCH = 17 };
 #define IDLE 0x7a89c197u
 #define SYNC 0x7cd215d8u
 
+// Only paired mode adds the private '~' prefix.
+// Start each session with the unmarked text used by standalone Chinese pagers.
+enum { ADVISOR, K5, PAIRED };
+typedef struct {
+    Settings cfg;
+    OlafiIme ime;
+    char msg[4][LIMIT + 1], ui[BANK];
+    char preset[STRIDE];
+    uint8_t lengths[4], state, phrase, last, tap, tail, format;
+    uint32_t notice, draft, tapped, preview_freq;
+} Editor;
+
 /* ITU-R M.584-2, Annex 1. Systematic BCH(31,21) followed by even parity. */
 static uint32_t encode(uint32_t data)
 {
@@ -28,9 +40,14 @@ static uint32_t encode(uint32_t data)
 _Static_assert(14 + 1 + ((LIMIT + 1) * 7 + 19) / 20 + 1 <= 32, "page too long");
 _Static_assert(2 * (PREAMBLE + 2 * BATCH) <= 128, "FIFO overflow");
 
-static unsigned page(uint32_t *out, const Settings *s, const char *text, unsigned length)
+static unsigned page(uint32_t *out, const Editor *e)
 {
+    const Settings *s = &e->cfg;
+    const char *text = e->msg[s->mode];
+    unsigned length = e->lengths[s->mode];
     static const uint8_t function[] = {0, 3, 2, 1};
+    bool chinese = s->mode == CN;
+    unsigned func = chinese && e->format == K5 ? 3 : function[s->mode];
     unsigned width = s->mode == NUM ? 4 : 7;
     uint32_t data = 0;
     unsigned bits = 0;
@@ -39,9 +56,9 @@ static unsigned page(uint32_t *out, const Settings *s, const char *text, unsigne
     for (unsigned i = 0; i < 2 * BATCH; ++i)
         out[i] = i == 0 || i == BATCH ? SYNC : IDLE;
     unsigned at = 1 + 2 * (s->ric & 7u);
-    out[at++] = encode(((s->ric >> 3) << 2) | function[s->mode]);
-    // The paired Chinese format uses function 2, '~', then GB2312 with bit 7 stripped.
-    for (int i = s->mode == CN ? -1 : 0; i < (int)length || bits; ++i) {
+    out[at++] = encode(((s->ric >> 3) << 2) | func);
+    // Seven bits per GB2312 byte. An extra septet here shifts every pair.
+    for (int i = chinese && e->format == PAIRED ? -1 : 0; i < (int)length || bits; ++i) {
         unsigned ch = i < 0 ? '~' : i < (int)length ? (uint8_t)text[i] : 0;
         if (width == 4) ch = ch ? ch - '0' : 12; // numeric space padding
         for (unsigned j = 0; j < width && (i < (int)length || bits); ++j) {
@@ -56,10 +73,11 @@ static unsigned page(uint32_t *out, const Settings *s, const char *text, unsigne
     return PREAMBLE + (at >= BATCH ? 2 * BATCH : BATCH);
 }
 
-static int transmit(const app_api_t *a, const Settings *s, const char *text, unsigned len)
+static int transmit(const app_api_t *a, const Editor *e)
 {
+    const Settings *s = &e->cfg;
     uint32_t words[PREAMBLE + 2 * BATCH];
-    unsigned n = page(words, s, text, len);
+    unsigned n = page(words, e);
     // Same direct FSK mode, baud divisors and polarity choices as POCSAG TX 3.7.
     // Preserve all changed audio, modulation and tone settings across a page.
     static const uint8_t regs[] = {0x51, 0x71, 0x31, 0x7e, 0x2b, 0x4b, 0x43, 0x40, 0x72};
@@ -114,15 +132,6 @@ static int transmit(const app_api_t *a, const Settings *s, const char *text, uns
     return result;
 }
 
-typedef struct {
-    Settings cfg;
-    OlafiIme ime;
-    char msg[4][LIMIT + 1], ui[BANK];
-    char preset[STRIDE];
-    uint8_t lengths[4], state, phrase, last, tap, tail;
-    uint32_t notice, draft, tapped, preview_freq;
-} Editor;
-
 static void draw(const app_api_t *a, Editor *e)
 {
     Settings *s = &e->cfg;
@@ -146,7 +155,9 @@ static void draw(const app_api_t *a, Editor *e)
     } else {
         *a->append_u32(buf, s->ric) = 0;
         a->print_bold(buf, 1, 0, 0);
-        a->print_normal(ui + (unsigned[]){T_M0, T_M1, T_M2, T_M3}[m], 53, 0, 0);
+        static const uint16_t label[] = {T_M0, T_M1, T_M2, T_M3, T_K5, T_PAIR};
+        unsigned index = m == CN && e->format ? (unsigned)TONE + e->format : m;
+        a->print_normal(ui + label[index], 53, 0, 0);
         a->print_tiny(s->slow ? "512" : "1200", 81, 1, false, true);
         a->print_inverse(s->invert ? "INV" : "NOR", 106, 0, false, true, 124);
         a->draw_line(a->fb, 1, 9, 126, 9, true);
@@ -171,7 +182,7 @@ static void draw(const app_api_t *a, Editor *e)
             }
         }
         const char *hint = check     ? "< RATE > POL EXIT"
-                           : m == CN ? "*MODE 0TEXT 2-9PY"
+                           : m == CN ? "1FMT 0TEXT 2-9PY"
                            : n       ? "*MODE <>MOVE #DEL"
                                      : "*MODE <RATE >POL";
         a->print_tiny(hint, 30, 37, false, true);
@@ -250,7 +261,7 @@ static bool handle(const app_api_t *a, Editor *e, unsigned key)
             e->state = WRITE;
             a->battery_sample();
             e->notice = e->preview_freq == a->tx_freq() && a->pager_status() == expected
-                          ? transmit(a, s, text, *len) : T_DENIED;
+                          ? transmit(a, e) : T_DENIED;
         }
     } else if (m == CN && (e->ime.digits[0] || (key >= 2 && key <= 9))) {
         int ch = a->ime_key(&e->ime, key);
@@ -258,6 +269,9 @@ static bool handle(const app_api_t *a, Editor *e, unsigned key)
             char pair[2] = {ch >> 8, ch};
             insert(e, pair, 2, 0);
         }
+    } else if (m == CN && key == 1) {
+        // IME candidate keys are handled above. Keep the draft and its cursor.
+        if (++e->format > PAIRED) e->format = ADVISOR;
     } else if (key == APP_KEY_EXIT)
         return false;
     else if (key == APP_KEY_MENU) {

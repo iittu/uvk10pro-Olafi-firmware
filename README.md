@@ -1,8 +1,10 @@
 # Olafi · UV-K10 Pro
 
+**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
+
 **[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
 
-**[安装收发两款 App](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)**　包含 Pager TX 1.1 和 BB Pager RX 1.1。旧版主固件请先备份配置和校准数据，再通过[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)升级到 Olafi v1.2.5。 [按键及频率范围](docs/pager.md)
+**[安装收发两款 App](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)**　包含 Pager TX 1.2 和 BB Pager RX 1.1。旧版主固件请先备份配置和校准数据，再通过[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)升级到 Olafi v1.2.5。 [按键及频率范围](docs/pager.md)
 
 短按 PTT 预览并核对实际发射频率。若显示「有授权按MENU」，仅在已获授权时按 MENU，看到「按PTT单发」再按 PTT。预览 10 秒内有效，退出、超时或本次发送完成后需重新确认。
 

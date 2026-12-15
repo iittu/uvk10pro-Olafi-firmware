@@ -233,9 +233,18 @@ def check(build):
     assert rx.tones == [(1800, 65), (2200, 85)] and rx.events == ["rx"]
     print("1200, inverse, numeric, ring, read passed")
 
-    tx = Pager(build, True).run(STAR, STAR, 0, "preset", M, "phrase", PTT, PTT, "cn-sent")
+    # Unmarked GB2312 starts on the first septet. A private prefix would
+    # shift every character on a standalone pager. Test both address functions.
+    for presses, caption, func in [(0, "BP机", 2), (1, "K5", 3), (3, "BP机", 2)]:
+        tx = Pager(build, True).run(
+            STAR, STAR, 0, M, *([1] * presses), "format", PTT, 1, "locked", PTT
+        )
+        tx.shows("format", caption, "请回电")
+        tx.shows("locked", caption, "请回电")
+        tx.wire(ID, func, "Gk;X5g")
+    tx = Pager(build, True).run(STAR, STAR, 1, 1, 0, "preset", M, "phrase", PTT, PTT, "cn-sent")
     raw = "~" + "".join(chr(c & 127) for c in "请回电".encode("gb2312"))
-    tx.shows("phrase", "请回电")
+    tx.shows("phrase", "配对", "请回电")
     cn = tx.wire(ID, 2, raw)
     rx = Pager(build, False).run(
         STAR, signal(cn), "message", DEL, "delete", EXIT, "kept", DEL, M, "cleared"
@@ -246,7 +255,7 @@ def check(build):
     assert not rx.tones
     tx = Pager(build, True).run(STAR, STAR, *digits(94664), "pinyin", M, LEFT, 1, "glyph", PTT, PTT)
     tx.shows("glyph", "中")
-    tx.wire(ID, 2, "~VP")
+    tx.wire(ID, 2, "VP")
     print("GB2312 phrases, quiet mode, delete confirmation and resident Pinyin passed")
 
     seq = (M, *digits(9999999), "invalid", M, EXIT, M, *digits(2504), "address", M)
@@ -308,7 +317,7 @@ def check(build):
         ric = (ID & ~7) | low
         tx = Pager(build, True, (ric, 1, 0, 0, 0), english=True).run(*([2, 3] * 20), 9, PTT, "max", PTT)
         tx.wire(ric, 3, "AD" * 20, invert=False)
-    tx = Pager(build, True).run(STAR, STAR, *([9, 4, 6, 6, 4, M, LEFT, 1] * 20), PTT, "max-cn", PTT)
+    tx = Pager(build, True).run(STAR, STAR, 1, 1, *([9, 4, 6, 6, 4, M, LEFT, 1] * 20), PTT, "max-cn", PTT)
     cn = tx.wire(ID, 2, "~" + "VP" * 20)
     rx = Pager(build, False).run(signal(cn), "full")
     rx.shows("full", "中" * 10)
@@ -319,7 +328,7 @@ def check(build):
     tx.wire(ID, 0, "123")
     tx = Pager(build, True).run(STAR, STAR, 0, M, LEFT, DEL, 0, RIGHT, "select", M, "insert", PTT, PTT)
     tx.shows("insert", "请收到电")
-    tx.wire(ID, 2, "~" + "".join(chr(c & 127) for c in "请收到电".encode("gb2312")))
+    tx.wire(ID, 2, "".join(chr(c & 127) for c in "请收到电".encode("gb2312")))
     legacy = "".join(chr(c & 127) for c in "已出发".encode("gb2312"))
     old = pocsag.bits([(ID, 3, legacy)])
     rx = Pager(build, False).run(signal(old), "legacy")

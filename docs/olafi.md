@@ -1,6 +1,6 @@
 # Olafi · UV-K10 Pro
 
-**Olafi v1.2.5 · Pager TX 1.1**　升级前请备份配置和校准数据。先在[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)更新主固件，正常开机后再[在线安装 Pager TX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)。已有 BB Pager RX 1.0 可取消勾选，接收端无需重装。
+**Olafi v1.2.5 · Pager TX 1.2**　旧版固件升级前请备份配置和校准数据。低于 v1.2.5 时先在[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)更新主固件，正常开机后再[在线安装 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)。此链接只选发送端。给 BB Pager RX 发中文时请按 `1` 切换到「配对」。
 
 短按 PTT 预览并核对实际发射频率。若显示「有授权按MENU」，仅在已获授权时按 MENU，看到「按PTT单发」再按 PTT。预览 10 秒内有效，退出、超时或本次发送完成后需重新确认。
 
