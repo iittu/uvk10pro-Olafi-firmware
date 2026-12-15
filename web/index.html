@@ -3,38 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#201334">
-  <meta name="description" content="Olafi UV-K10 Pro 固件下载、USB 刷机和 App 安装。">
+  <meta name="theme-color" content="#17151e">
+  <meta name="description" content="Olafi Studio 为泉盛 UV-K10 Pro 提供 USB 刷机、应用管理、备份和还原。">
   <title>Olafi Studio · UV-K10 Pro</title>
-  <link rel="stylesheet" href="./style.css?studio=4">
-  <script type="module" src="./studio.js?studio=22"></script>
+  <link rel="stylesheet" href="./style.css?studio=5">
+  <script type="module" src="./studio.js?studio=23"></script>
 </head>
 <body>
   <header>
     <div class="top">
-      <a href="./" class="brand"><i class="brand-bars" aria-hidden="true"></i> Olafi <span>Studio</span></a>
-      <nav aria-label="工具">
-        <a href="#flash">刷写</a><a href="#restore">还原</a><a href="#apps">应用</a><a href="#custom">定制</a>
-        <a href="https://github.com/iittu/uvk10pro-Olafi-firmware">源码</a>
+      <a class="brand" href="./"><i aria-hidden="true"></i>Olafi <span>Studio</span></a>
+      <span class="model">UV-K10 Pro · GPS + 短波</span>
+      <nav aria-label="帮助">
+        <a href="https://github.com/iittu/uvk10pro-Olafi-firmware/blob/main/docs/olafi.md">使用手册 ↗</a>
+        <a href="https://github.com/iittu/uvk10pro-Olafi-firmware/issues">反馈问题 ↗</a>
       </nav>
     </div>
   </header>
-  <main>
-    <section class="hero" aria-labelledby="main-title">
-      <div class="hero-copy">
-        <p class="model">UV-K10 PRO <span>/</span> GPS + SW</p>
-        <h1 id="main-title"><b>Olafi</b><span>固件工作台</span></h1>
-        <p>为 UV-K10 Pro 刷写固件、安装应用，制作自己的开机画面。适用于 GPS＋短波版，自动识别中文 BL 8.01.10 和英文 BL 8.02.05。</p>
-        <p class="build" id="build-info">正在读取构建信息</p>
-        <div class="hero-actions"><a href="#flash">刷写固件 <span aria-hidden="true">↘</span></a><a href="#custom">定制开机图 <span aria-hidden="true">↗</span></a></div>
-      </div>
-      <div class="display-art"><div class="lcd" aria-label="Olafi 真机分辨率界面预览">
-        <img src="./olafi-receive.png?v=120" alt="B 通道接收时，频率的反白底色贴合数字轮廓，中央显示 dBm 和 S 表" width="384" height="192">
-      </div></div>
-    </section>
-    <noscript><p>打开 JavaScript 后可以用浏览器连接设备。也可以直接下载固件整包。</p></noscript>
+  <main id="flash">
+    <div class="heading">
+      <h1>固件更新</h1>
+      <a id="build-info" href="https://github.com/iittu/uvk10pro-Olafi-firmware/releases" title="查看版本记录">加载中</a>
+      <a id="download-bundle" href="./Olafi-K10-Pro.zip" download>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载整包
+      </a>
+    </div>
+    <noscript><p>请启用 JavaScript 连接设备，或直接下载固件整包。</p></noscript>
     <aside class="status" aria-label="设备进度">
-      <p id="status" role="status">使用桌面 Chrome 或 Edge 连接 USB。</p>
+      <p id="status" role="status">请用桌面 Chrome 或 Edge，通过 USB-C 连接手台。</p>
       <progress id="progress" max="1" hidden></progress>
     </aside>
     <dialog id="transfer" aria-labelledby="transfer-title" aria-describedby="transfer-stage" tabindex="-1">
@@ -51,138 +47,148 @@
       </div>
       <button type="button" id="transfer-close">关闭</button>
     </dialog>
-    <div class="grid workflow" id="flash">
-      <section class="card">
-        <h2>备份校准</h2>
-        <p>对讲机正常开机，连接 USB-C。网页读取两遍出厂校准并比对，备份保存在本机。</p>
-        <button type="button" id="backup" data-serial>读取校准</button>
-      </section>
-      <section class="card">
-        <h2>刷写主固件</h2>
-        <p>按住 PTT 开机进入 BL，先检测引导程序。刷写时自动匹配 BL，无需切换语言。刷写前请备份校准和信道，准备好与原机语言匹配的原厂恢复包。写完后松开 PTT，正常开机后再读取 Olafi 版本。已能进主页、只需补装字库的手台可直接使用下方的字库工具。</p>
-        <div class="buttons">
-          <button type="button" id="bl-check" data-serial>检测引导程序（只读）</button>
-          <button type="button" id="flash-button" class="primary" data-serial data-build>选择设备并刷写</button>
-          <button type="button" id="boot-check" data-serial>读取开机版本（正常开机）</button>
-          <a class="button" id="download-bundle" href="./Olafi-K10-Pro.zip" download>下载固件整包</a>
+    <ol class="workflow">
+      <li>
+        <div>
+          <h2>备份数据</h2>
+          <p>正常开机。备份校准和信道，准备与原机语言一致的原厂恢复包。</p>
         </div>
-      </section>
-      <section class="card" id="resources">
-        <h2>安装中文字库和功能</h2>
-        <p>让手台正常开机并连接 USB。网页按机内固件版本匹配字库，相同内容自动跳过。只补字库可点「检查并更新字库」。也要更新短信等应用，可一起安装。</p>
         <div class="buttons">
-          <button type="button" class="primary" id="font-only" data-serial data-build>检查并更新字库</button>
-          <button type="button" id="install" data-serial data-build>安装资源与所选 App</button>
+          <a href="#restore">备份 Olafi 配置 ↘</a>
+          <button id="backup" data-serial>读取校准</button>
         </div>
-      </section>
-      <section class="card" id="manage">
-        <h2>管理已装 App</h2>
-        <p><strong>v1.2.2 主页</strong>　单守只显示当前信道。双守按 A/B 交换上下两路，上方始终为 A。直接输入频率或信道号。短按 # 显示 F，再按数字使用快捷功能，3 秒后自动取消。原键位可在「按键 → 键盘模式 → 功能优先」恢复。</p>
-        <p>先刷 v1.2.2 主固件，正常开机点「更新 APRS 与导航」，安装 APRS RX 1.8 和 GeoNav 0.8。原 v1.2.1 字库无需更新。仍在用旧版短波 App 时，可点「更新短波广播」安装 SW Radio 3.2。字库更新超时会尝试重连，读回比对后续写。连接会退出 APRS TX、APRS RX 或 GeoNav，临时接收记录会清空。</p>
+      </li>
+      <li>
+        <div>
+          <h2>刷写主固件</h2>
+          <p>关机后按住 PTT 开机进入 BL。先检测引导程序，写入时请勿断电。</p>
+        </div>
         <div class="buttons">
-          <button type="button" id="sw-upgrade" data-serial data-build>更新短波广播</button>
-          <button type="button" id="radio-upgrade" data-serial data-build>更新 APRS 与导航</button>
-          <button type="button" id="apps-only" data-serial data-build>仅安装所选 App</button>
-          <button type="button" id="list-installed" data-serial>读取设备</button>
-          <label class="button file-button">添加本地 App<input type="file" id="local-apps" accept=".app" multiple></label>
+          <button id="bl-check" data-serial title="只读检测，不写入固件">检测引导程序</button>
+          <button id="flash-button" class="primary" data-serial data-build>选择设备并刷写</button>
         </div>
-        <ul id="installed" class="installed" aria-label="已安装应用"></ul>
-      </section>
+      </li>
+      <li id="resources">
+        <div>
+          <h2>检查版本与字库</h2>
+          <p>松开 PTT，正常开机。字库按机内版本匹配，内容一致时跳过写入。</p>
+        </div>
+        <div class="buttons">
+          <button id="boot-check" data-serial>读取开机版本</button>
+          <button id="font-only" data-serial data-build>检查并更新字库</button>
+        </div>
+      </li>
+    </ol>
+    <p class="notice">连接会退出 APRS 和导航应用，清空临时接收记录。请先记下需要的信息。</p>
+
+    <div class="tools">
+      <details id="apps">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+          应用管理 <small>APRS 与导航、短波广播、应用目录</small>
+        </summary>
+        <div class="panel" id="manage">
+          <p>正常开机。快捷更新前请先升级主固件。下方目录按手台当前版本安装应用。</p>
+          <div class="buttons">
+            <button id="radio-upgrade" data-serial data-build>更新 APRS 与导航</button>
+            <button id="sw-upgrade" data-serial data-build>更新短波广播</button>
+            <button id="list-installed" data-serial>读取已装 App</button>
+          </div>
+          <ul id="installed" class="installed" aria-label="已安装应用"></ul>
+          <div class="library-title">
+            <h3>应用目录</h3>
+            <input id="filter" type="search" placeholder="搜索名称或 ID" aria-label="搜索应用">
+            <button id="defaults" data-build>恢复默认选择</button>
+            <button id="clear" data-build>清空选择</button>
+          </div>
+          <div id="app-list" class="apps" aria-label="可安装应用"></div>
+          <p id="no-matches" hidden>没有匹配的应用，请换个名称或 ID。</p>
+          <p id="app-count" role="status">正在读取应用</p>
+          <div class="buttons">
+            <label class="button file-button">添加本地 App<input type="file" id="local-apps" accept=".app" multiple></label>
+            <button id="apps-only" data-serial data-build>仅安装所选 App</button>
+            <button id="install" data-serial data-build>安装资源与所选 App</button>
+          </div>
+        </div>
+      </details>
+      <details id="restore">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>
+          备份与分项还原 <small>信道、设置、字库</small>
+        </summary>
+        <div class="panel">
+          <p>正常开机。配置备份仅适用于兼容的 Olafi 固件，含呼号和位置，请妥善保管。</p>
+          <div class="buttons">
+            <button id="save-config" data-serial>备份配置</button>
+            <button id="save-region" data-serial>备份字库区</button>
+          </div>
+          <h3>选择备份文件</h3>
+          <p>支持 Studio 配置 JSON、原文件名的字库区 BIN，以及仅供比对的 4 KiB 原厂校准 BIN。所有数据在本地处理。</p>
+          <input id="restore-file" type="file" accept=".json,.bin" aria-label="选择备份文件">
+          <div class="buttons">
+            <button id="restore-preview" data-serial>连接手台并比对</button>
+            <label>信道范围 <input id="first-channel" type="number" min="1" max="1024" value="1" aria-label="起始信道"> 到
+              <input id="last-channel" type="number" min="1" max="1024" value="1024" aria-label="结束信道"></label>
+          </div>
+          <p id="restore-info" role="status">只显示有差异的字段，默认全部不选。信道范围只影响参数、名称和列表归属。</p>
+          <div id="restore-fields"></div>
+          <div id="restore-actions" hidden>
+            <p>选中信道范围内的空记录也会覆盖现有记录。恢复旧字库区可能导致中文无法显示。请勿断电或操作手台。</p>
+            <button id="restore-apply" data-serial>备份当前数据并还原所选项</button>
+          </div>
+        </div>
+      </details>
+      <details id="custom">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-5 0h10"/></svg>
+          开机画面 <small>文字与图片</small>
+        </summary>
+        <div class="panel">
+          <p>写入成功后，下次开机会显示所选的文字或图片。每行文字最多 16 字节。</p>
+          <div class="fields">
+            <label>第一行<input id="line-one" value="Olafi" maxlength="16"></label>
+            <label>第二行<input id="line-two" value="泉盛手台" maxlength="16"></label>
+            <button type="button" id="write-startup-text" data-serial>写入并启用文字</button>
+            <label>选择开机图片<input id="logo" type="file" accept="image/*"></label>
+            <label class="height-field" for="logo-height">图片高度 <output id="logo-percent" for="logo-height">100%</output>
+              <input id="logo-height" type="range" min="50" max="150" step="1" value="100">
+            </label>
+            <label><input id="logo-photo" type="checkbox" checked>照片灰阶（黑白网点）</label>
+            <label><input id="center-ink" type="checkbox">按可见图案居中（忽略不对称留白）</label>
+            <details><summary>用方框校准手台显示比例</summary>
+              <p>载入校准图，在 100% 高度写入并重启。量出中间方框的宽和高。用 100 × 宽 ÷ 高得到图片高度百分比，再选择自己的原图并设置该数值。</p>
+              <button type="button" id="logo-grid">载入校准图</button>
+            </details>
+            <p class="note">100% 使用 K10 Pro 实机像素比例，整图居中。预览按屏幕的实际形状显示。</p>
+            <canvas id="logo-preview" width="128" height="64" aria-label="黑白开机图预览" hidden></canvas>
+            <button type="button" id="write-startup" data-serial>写入并启用图片</button>
+          </div>
+        </div>
+      </details>
+      <details id="data">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16M2 9h6m1 6h6m1-7h6"/></svg>
+          应用数据 <small>卫星轨道、MDC1200 联系人</small>
+        </summary>
+        <div class="panel">
+          <div class="fields">
+            <label>卫星数据<input id="pass" type="file" accept=".tle,.txt,.bin,.json"></label>
+            <label>各星频率（可选）<textarea id="sat-frequencies" rows="2" placeholder="卫星编号,下行 MHz,上行 MHz,发射亚音 Hz"></textarea></label>
+            <label>备用观测站纬度<input id="site-lat" type="number" min="-90" max="90" step="any" placeholder="优先使用手台定位"></label>
+            <label>备用观测站经度<input id="site-lon" type="number" min="-180" max="180" step="any"></label>
+            <label>备用观测站海拔（米）<input id="site-height" type="number" min="-500" max="10000" value="0"></label>
+            <p class="note">支持 1–45 颗近地卫星的 TLE、兼容的多普勒 EEPROM 或 SatPass 过境表。TLE 未配频率时使用当前 VFO，上行填 0 则只接收。</p>
+            <label>本机 MDC ID<input id="mdc-own" placeholder="0000 关闭 PTT 首尾码" maxlength="4"></label>
+            <label>MDC 联系人<textarea id="contacts" rows="3" placeholder="1234,联系人甲"></textarea></label>
+            <p class="note">每行一个联系人，格式为四位十六进制 ID、英文逗号、姓名。在机身菜单选「信令」打开 MDC1200。</p>
+            <button type="button" id="write-app-data" data-serial data-build>写入所填数据</button>
+          </div>
+        </div>
+      </details>
     </div>
-    <section class="card library" id="restore">
-      <h2>备份与分项还原</h2>
-      <p>正常开机连接 USB-C。配置需要 Olafi v1.2.1 或 v1.2.2，可分别还原信道、扫描列表、按键、显示、开机图文、MDC 和 APRS 等。备份含呼号与位置等个人信息，请妥善保管。</p>
-      <div class="buttons">
-        <button id="save-config" data-serial>备份配置</button>
-        <button id="save-region" data-serial>备份字库区</button>
-      </div>
-      <h3>选择备份文件</h3>
-      <p>支持 Studio 配置 JSON、原文件名的字库区 BIN，以及仅供比对的 4 KiB 原厂校准 BIN。所有数据在本地处理。</p>
-      <input id="restore-file" type="file" accept=".json,.bin" aria-label="选择备份文件">
-      <div class="buttons">
-        <button id="restore-preview" data-serial>连接手台并比对</button>
-        <label>信道范围 <input id="first-channel" type="number" min="1" max="1024" value="1" aria-label="起始信道"> 到
-          <input id="last-channel" type="number" min="1" max="1024" value="1024" aria-label="结束信道"></label>
-      </div>
-      <p id="restore-info" role="status">只显示有差异的字段，默认全部不选。信道范围只影响参数、名称和列表归属。</p>
-      <div id="restore-fields"></div>
-      <div id="restore-actions" hidden>
-        <p>选中信道范围内的空记录也会覆盖现有记录。恢复旧字库区可能导致中文无法显示。请勿断电或操作手台。</p>
-        <button id="restore-apply" data-serial>备份当前数据并还原所选项</button>
-      </div>
-    </section>
-    <section class="card library" id="apps">
-      <div class="library-title">
-        <div><h2>应用目录</h2><p id="app-count">正在读取应用</p></div>
-        <label>搜索 App<input id="filter" type="search" placeholder="例如 SMS、APRS 或频谱"></label>
-      </div>
-      <div id="app-list" class="apps" aria-label="可安装应用"></div>
-    </section>
-    <details class="card screen-guide">
-      <summary>试机操作与屏幕预览</summary>
-      <div class="screen-grid">
-        <figure><img src="./olafi-name-rx.png?v=120" alt="B 路应急中继接收 438.80000 MHz" width="384" height="192"><figcaption>「信道名＋频率」接收时只反白名称下方的接收频率。图中 B 路接收 438.80000 MHz。</figcaption></figure>
-        <figure><img src="./olafi-name-tx.png?v=120" alt="B 路保留应急中继名称，发射 438.20000 MHz" width="384" height="192"><figcaption>按住 PTT 后保留信道名，下方反白显示实际发射频率。图中下差 0.600 MHz，发射频率为 438.20000 MHz。</figcaption></figure>
-        <figure><img src="./olafi-vfo-indicators.png?v=120" alt="A 通道显示 +5.000 MHz，B 通道显示 -0.600 MHz，两路右侧分别显示收发亚音" width="384" height="192"><figcaption>各路左侧显示频差（MHz），图中 A 为 +5.000，B 为 -0.600，同频留空。中间的 L W 表示低功率、宽带，M N 表示中功率、窄带。右侧 R 为接收亚音，T 为发射亚音。</figcaption></figure>
-        <figure><img src="./olafi-transmit.png?v=120" alt="B 通道发射，TX H 显示九格，右侧 MIC 显示话音电平" width="384" height="192"><figcaption>发射时，TX 的 3／6／9 格分别表示低／中／高档。右侧 MIC 随声音变化，可在菜单关闭。</figcaption></figure>
-        <figure><img src="./olafi-ime-readings.png" alt="输入 7426，六个拼音同屏，pian 反白" width="384" height="192"><figcaption>短信和信道命名共用九键输入。反白是当前读音，按 MENU 后用左右键换音。</figcaption></figure>
-        <figure><img src="./olafi-categories.png" alt="设置分类中选中了应用" width="384" height="192"><figcaption>主页右键选下一信道，左键选上一信道。MENU 打开分类，「全部」保留原编号。</figcaption></figure>
-        <figure><img src="./olafi-beacon.png?v=120" alt="主页显示信标匹配 B 路发射频率 438.80000 MHz" width="384" height="192"><figcaption>APRS 后面是固定发射频率（MHz）。A、B 或 AB 表示当前同频的发射通道。换台不改变信标，语音 PTT 优先。</figcaption></figure>
-        <figure><img src="./geo-five.png?v=122" alt="五个台站同屏，编号对应右侧队友呼号" width="384" height="192"><figcaption>内置 APRS 收到位置后按 MENU，或在 RX 按 3 打开队友罗盘。按 1 切换编号和呼号，左右键切换队友。最多暂存 5 台。两款 App 按 0 切换自动、MEM、GPS。</figcaption></figure>
-        <figure><img src="./geo-live.png?v=122" alt="GeoNav 跟踪 TEST01-9，距离 794 米，方位 90 度" width="384" height="192"><figcaption>在 APRS RX 选中位置包按 MENU。左右键切换有位置的呼号，左上角 ~ 表示 Mic-E 模糊位置，距离和方向按区域中心估算。RX 和 ~ 都会继续收包。秒数表示距上次收到该台有效位置的时间，坐标相同也会归零。EXIT 返回消息列表。</figcaption></figure>
-        <figure><img src="./geo-saved.png?v=120" alt="GeoNav 使用保存坐标，标记为 MEM" width="384" height="192"><figcaption>自动模式优先使用 GPS，失锁后用内置 APRS 保存的坐标（MEM）。在 APRS TX 按 0 也能编辑这组坐标，按 3 可选 3、5、10、30 秒和分钟档。</figcaption></figure>
-        <figure><img src="./olafi-aprs-timer.png?v=120" alt="APRS 信标间隔及发送频率" width="384" height="192"><figcaption>在所需 FM 频率按 # 2 进入 APRS，设置呼号和位置。按 5 输入 5–3600 秒，MENU 保存，0 关闭。退出或换信道后继续定时。</figcaption></figure>
-        <figure><img src="./olafi-aprs-position.png" alt="APRS 位置已存，6 存定位和 3 改坐标快捷键" width="384" height="192"><figcaption>在内置 APRS 按 6 保存当前 GPS 定位。MEM 表示使用已存坐标，按 3 查看或修改，按 2 切回实时 GPS。</figcaption></figure>
-        <figure><img src="./olafi-position-menu.png?v=033" alt="位置菜单直接显示纬度 3823.12N 和经度 10454.56W" width="384" height="192"><figcaption>「定位蓝牙 → 位置」定位后实时显示两行坐标。上行为纬度，下行为经度，格式为度、分和方向。</figcaption></figure>
-        <figure><img src="./olafi-gps-details.png?v=120" alt="定位详情显示本次 GPS 首次定位用时" width="384" height="192"><figcaption>在定位详情页可查看首次定位用时。计时从本次 GPS 上电开始。</figcaption></figure>
-        <figure><img src="./olafi-spectrum.png" alt="单频监听中的四列增益设置" width="384" height="192"><figcaption>主屏按 8，PTT 进入单频监听，MENU 选择增益。</figcaption></figure>
-        <figure><img src="./olafi-fm.png?v=120" alt="BroadcastFM 调频广播" width="384" height="192"><figcaption>主页按 # 0 打开 FM 广播。短按 * 寻台，长按 * 自动搜台并存台。</figcaption></figure>
-        <figure><img src="./olafi-sw.png?v=120" alt="SW Radio 短波频率、信噪比和波段" width="384" height="192"><figcaption>长按 6 选 SW Radio 3.2。初始化失败时按 MENU 重试。按 0 循环 AM、LSB、USB，# 切换上下边带。* 启停搜台，扫描时左右键换向。</figcaption></figure>
-        <figure><img src="./olafi-satellite.png" alt="卫星方位图、仰角、方位角和斜距" width="384" height="192"><figcaption>导入 TLE 后打开「卫星跟踪」，左右换星，MENU 切换列表。</figcaption></figure>
-      </div>
-      <p>图像取自本版 ARM 固件回放，频率与位置为测试输入。</p>
-    </details>
-    <section id="custom" class="grid">
-      <section class="card">
-        <h2>开机画面</h2>
-        <p>写入成功后，下次开机会显示所选的文字或图片。每行文字最多 16 字节。</p>
-        <div class="fields">
-          <label>第一行<input id="line-one" value="Olafi" maxlength="16"></label>
-          <label>第二行<input id="line-two" value="泉盛手台" maxlength="16"></label>
-          <button type="button" id="write-startup-text" data-serial>写入并启用文字</button>
-          <label>选择开机图片<input id="logo" type="file" accept="image/*"></label>
-          <label class="height-field" for="logo-height">图片高度 <output id="logo-percent" for="logo-height">100%</output>
-            <input id="logo-height" type="range" min="50" max="150" step="1" value="100">
-          </label>
-          <label><input id="logo-photo" type="checkbox" checked>照片灰阶（黑白网点）</label>
-          <label><input id="center-ink" type="checkbox">按可见图案居中（忽略不对称留白）</label>
-          <details><summary>用方框校准手台显示比例</summary>
-            <p>载入校准图，在 100% 高度写入并重启。量出中间方框的宽和高。用 100 × 宽 ÷ 高得到图片高度百分比，再选择自己的原图并设置该数值。</p>
-            <button type="button" id="logo-grid">载入校准图</button>
-          </details>
-          <p class="note">100% 使用 K10 Pro 实机像素比例，整图居中。预览按屏幕的实际形状显示。</p>
-          <canvas id="logo-preview" width="128" height="64" aria-label="黑白开机图预览" hidden></canvas>
-          <button type="button" id="write-startup" data-serial>写入并启用图片</button>
-        </div>
-      </section>
-      <section class="card">
-        <h2>多普勒与 MDC1200</h2>
-        <div class="fields">
-          <label>卫星数据<input id="pass" type="file" accept=".tle,.txt,.bin,.json"></label>
-          <label>各星频率（可选）<textarea id="sat-frequencies" rows="2" placeholder="卫星编号,下行 MHz,上行 MHz,发射亚音 Hz"></textarea></label>
-          <label>备用观测站纬度<input id="site-lat" type="number" min="-90" max="90" step="any" placeholder="优先使用手台定位"></label>
-          <label>备用观测站经度<input id="site-lon" type="number" min="-180" max="180" step="any"></label>
-          <label>备用观测站海拔（米）<input id="site-height" type="number" min="-500" max="10000" value="0"></label>
-          <p class="note">可导入包含 1–45 颗近地卫星的 TLE 文本。可同时导入兼容的多普勒 EEPROM 中的轨道和频率。单独导入 TLE 时，未配频率的卫星使用当前 VFO，上行填 0 则只收。机上打开「卫星跟踪」，左右换星，MENU 切换列表与方位图，# 查看上下行频率。旧逐点过境表仍可用 SatPass 打开。</p>
-          <label>本机 MDC ID<input id="mdc-own" placeholder="0000 关闭 PTT 首尾码" maxlength="4"></label>
-          <label>MDC 联系人<textarea id="contacts" rows="3" placeholder="1234,联系人甲"></textarea></label>
-          <p class="note">每行一个联系人，格式为四位十六进制 ID、英文逗号、姓名。在机身菜单选「信令」打开 MDC1200。</p>
-          <button type="button" id="write-app-data" data-serial data-build>更新所填数据的 App</button>
-        </div>
-      </section>
-    </section>
     <footer>
-      <p>Olafi 正式版。刷写与备份在浏览器和设备之间进行。</p>
+      <span>刷写和备份在本机完成</span>
+      <a href="https://github.com/iittu/uvk10pro-Olafi-firmware#readme">源码与界面预览 ↗</a>
       <a href="https://github.com/iittu/uvk10pro-Olafi-firmware/blob/main/NOTICE">开源许可与署名 ↗</a>
     </footer>
   </main>

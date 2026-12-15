@@ -1,8 +1,8 @@
 # Olafi · UV-K10 Pro
 
-**v1.2.2 多人导航**　先更新主固件，正常开机后在同版 Studio 点「更新 APRS 与导航」，安装 APRS RX 1.8 和 GeoNav 0.8。从 v1.2.1 升级无需更新字库。
+**v1.2.2 多人导航**　先更新主固件，正常开机后在 [Studio 应用管理](https://iittu.github.io/uvk10pro-Olafi-firmware/#apps) 点「更新 APRS 与导航」，安装 APRS RX 1.8 和 GeoNav 0.8。从 v1.2.1 升级无需更新字库。
 
-[在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=122#flash) · [下载 v1.2.2](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/v1.2.2) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
+[在线刷机](https://iittu.github.io/uvk10pro-Olafi-firmware/#flash) · [下载最新版](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/latest) · [操作与构建手册](docs/olafi.md) · [版本记录](CHANGELOG.md)
 
 Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 8.02.05）** 开发的中文固件。单守只显示当前信道，双守时上方固定为 A，按 A/B 交换上下两路。除了日常对讲，还可以在机上输入中文、收短信、发 APRS 信标、跟踪队友和卫星、查看频谱、收听 FM 和短波。用浏览器连接 USB-C 就能更新固件、备份校准和安装 App。
 
@@ -10,7 +10,7 @@ Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 
 
 ## 备份与还原
 
-[打开 Studio 分项还原](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=122#restore) · [操作说明](docs/olafi.md#备份与分项还原)
+[打开 Studio 分项还原](https://iittu.github.io/uvk10pro-Olafi-firmware/#restore) · [操作说明](docs/olafi.md#备份与分项还原)
 
 正式版 v1.2.1 和 v1.2.2 可双读备份 70 项配置，按字段和信道范围比对、勾选与还原。安装字库时下载的原资源区 BIN 也可还原，请保留文件名。校准 BIN 仅比对。请保管好含信道、位置和呼号的本地文件。
 
@@ -60,7 +60,7 @@ Olafi 是为泉盛 **UV-K10 Pro（GPS + Si4732，中文 BL 8.01.10 或英文 BL 
 | `# 7` · `# 8` · `# 9` | 发射功率、频谱、呼叫信道 |
 | 长按 `6` | 打开已装应用，左右选择，按 `MENU` 运行 |
 
-Studio 提供 **83 个 App，45 个通用安装槽**，也支持本地兼容的 FAP1 文件。可按需选装、查看和移除应用。网页「定制」可导入开机图片、设置两行中文开机文字、管理 MDC1200 联系人和卫星数据。
+Studio 提供 **83 个 App，45 个通用安装槽**，也支持本地兼容的 FAP1 文件。可按需选装、查看和移除应用。展开「开机画面」可导入图片或设置两行中文开机文字。「应用数据」可管理 MDC1200 联系人和卫星数据。
 
 ## 中文输入与短信
 
@@ -116,9 +116,9 @@ Studio 提供 **83 个 App，45 个通用安装槽**，也支持本地兼容的 
 
 ## 安装与升级
 
-1. **备份本机校准。** 确认机型和引导版本，正常开机，用桌面 Chrome 或 Edge 打开 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=122#flash)。连接 USB-C，点「读取校准」，保存两次读取比对一致的文件。
-2. **刷主固件。** 关机后按住 PTT 开机进入 BL，选择「刷写主固件」中的设备。写完后松开 PTT，正常开机，点「读取开机版本」确认 v1.2.2。
-3. **按需安装资源。** 首次安装点「安装资源与所选 App」。仍在用旧版短波 App 时，点「更新短波广播」即可保留原设置并安装 SW Radio 3.2。使用多人导航请点「更新 APRS 与导航」。
+1. **备份本机校准。** 确认机型和引导版本，正常开机，用桌面 Chrome 或 Edge 打开 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/#flash)。连接 USB-C，点「读取校准」，保存两次读取比对一致的文件。
+2. **刷主固件。** 关机后按住 PTT 开机进入 BL，选择「刷写主固件」中的设备。写完后松开 PTT，正常开机，点「读取开机版本」确认与网页所示版本一致。
+3. **按需安装资源。** 展开「应用管理」，首次安装点「安装资源与所选 App」。仍在用旧版短波 App 时，点「更新短波广播」即可保留原设置并安装 SW Radio 3.2。使用多人导航请点「更新 APRS 与导航」。
 
 字库保存在片外存储中，更新主固件后会保留。若中文字库不完整，正常开机后点「检查并更新字库」。网页会检查机内版本和已有数据，字库阶段应答超时后会尝试重连，匹配同一资源包时跳过已核对的块。请等待弹窗报告完成后再断开。
 

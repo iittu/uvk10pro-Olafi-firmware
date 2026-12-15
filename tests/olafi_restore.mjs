@@ -29,14 +29,43 @@ await assert.rejects(snapshot(radio,'config',progress),/配置标记/);
 ram[0xa17f]=0x51;
 const original=await snapshot(radio,'config',progress);
 assert.deepEqual(await snapshot({...radio,version:'Olafi v1.2.2'},'config',progress),original);
-const backup=await encodeConfig(original);
+const backup=await encodeConfig(original,radio.version);
+assert.equal(JSON.parse(new TextDecoder().decode(backup)).payload.version,radio.version);
+await assert.rejects(encodeConfig(original,'Olafi v1.2.0'),/配置格式/);
 const source=await parseBackup('test.json',backup);
 assert.equal(source.data[0xa138],0);assert.equal(source.data[0xa0b0],0);
 assert.equal(source.data[0xa17f],0);
 const bad=JSON.parse(new TextDecoder().decode(backup));
 bad.payload.values[0]='';
 await assert.rejects(parseBackup('bad.json',new TextEncoder().encode(JSON.stringify(bad))),/校验/);
-await assert.rejects(snapshot({...radio,version:'Olafi v1.2.0'},'config',progress),/1.2.1/);
+await assert.rejects(snapshot({...radio,version:'Olafi v1.2.0'},'config',progress),/配置格式/);
+
+// Future releases must explicitly declare this layout in a digest-checked manifest.
+{
+  const previous = globalThis.fetch;
+  const version = 'v9.8.7';
+  const future = {...radio,version:'Olafi '+version};
+  const index = {};
+  const manifest = async configSchema => {
+    const raw = new TextEncoder().encode(JSON.stringify({version,configSchema}));
+    index[version] = await sha(raw);
+    globalThis.fetch = async () => new Response(raw);
+  };
+  globalThis.document = {baseURI:'https://studio.test/'};
+  try {
+    for (const schema of [undefined,'Olafi-K10-Pro/2']) {
+      await manifest(schema);
+      await assert.rejects(snapshot(future,'config',progress,index),/配置格式/);
+    }
+    await manifest('Olafi-K10-Pro/1');
+    await assert.rejects(snapshot(future,'config',progress,{[version]:'0'.repeat(64)}),/清单校验/);
+    assert.deepEqual(await snapshot(future,'config',progress,index),original);
+    globalThis.fetch = () => assert.fail('layout must be cached during restore');
+    const next = await encodeConfig(original,future.version);
+    assert.deepEqual(await parseBackup('test.json',next),source);
+    assert.deepEqual(await snapshot(future,'config',progress),original);
+  } finally { globalThis.fetch = previous; delete globalThis.document; }
+}
 const cal=await parseBackup('calibration.bin',new Uint8Array(4096));
 await assert.rejects(restore(radio,cal,new Uint8Array(4096),[0],1,1024,progress),/仅支持比对/);
 ram[0xa15a]^=0xf8; ram[0x4000]=1;ram[0x4010]=2;

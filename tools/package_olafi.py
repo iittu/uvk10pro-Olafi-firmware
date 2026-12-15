@@ -145,6 +145,7 @@ def package(output, screenshot):
     labelled = BUILD / "Olafi-K10-Pro.bin"
     shutil.copyfile(image, labelled)
     manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.2.2", "bundle": "Olafi-K10-Pro.zip",
+                "configSchema": "Olafi-K10-Pro/1",
                 "commit": git("rev-parse", "HEAD"), "firmware": artifact(labelled, output),
                 "lcd": artifact(BUILD / "OlafiLCD.bin", output), "defaultApps": DEFAULT, "beam": True, "apps": []}
     for info in result:
