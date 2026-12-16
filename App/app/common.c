@@ -46,7 +46,15 @@ void COMMON_SwitchVFOs()
 
     gRequestSaveSettings  = 1;
     gFlagReconfigureVfos  = true;
+#ifdef ENABLE_OLAFI
+    // Give the explicitly selected channel the first dwell. A pending poll
+    // would immediately retune to the old channel and could latch its tail.
+    gRxVfoIsActive = false;
+    gDualWatchCountdown_10ms = dual_watch_count_toggle_10ms;
+    gScheduleDualWatch = false;
+#else
     gScheduleDualWatch = true;
+#endif
 
     gRequestDisplayScreen = DISPLAY_MAIN;
 }

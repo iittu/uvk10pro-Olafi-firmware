@@ -848,6 +848,10 @@ void APP_StartListening(FUNCTION_Type_t function)
         gEeprom.DUAL_WATCH != DUAL_WATCH_OFF)
     {   // not scanning, dual watch is enabled
 
+#ifdef ENABLE_OLAFI
+        // Frozen while receiving. Resume normal polling one dwell after RX ends.
+        gDualWatchCountdown_10ms = dual_watch_count_toggle_10ms;
+#else
         //gDualWatchCountdown_10ms = dual_watch_count_after_2_10ms;
 
         const bool isMainTxDualRx =
@@ -859,6 +863,7 @@ void APP_StartListening(FUNCTION_Type_t function)
             ? dual_watch_count_after_2_10ms / 4 // Short timer = 420 / 4 ...
             : dual_watch_count_after_2_10ms;
 
+#endif
         gScheduleDualWatch       = false;
 
         // when crossband is active only the main VFO should be used for TX

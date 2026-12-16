@@ -590,7 +590,7 @@ void K10_APRS_Page(void)
         if (now == serviced)
             continue;
         serviced = now;
-        K10_GPS_Service10ms();
+        K10_GPS_ServiceRX(rx.active);
         if (now - poll < 5 || (rx.active && rx.length && now - poll < 50))
             continue;
         poll = now;

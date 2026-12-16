@@ -9,6 +9,7 @@ from olafi_boot_upload import BootRadio
 
 def check(build):
     r = BootRadio(build / "f4hwn.k10.elf")
+    r.cpu.mem_write(0x50000410, bytes([255] * 4))  # power switch on
     ee = r.sym["gEeprom"]
     vfo, size, rx, sql, dual = layout(build, [
         "offsetof(__typeof__(gEeprom), VfoInfo)", "sizeof(VFO_Info_t)",
@@ -95,6 +96,10 @@ def check(build):
                 assert r.byte("gCurrentFunction") == 4 and r.byte("gEnableSpeaker")
                 assert r.byte("k10_rgb_flags") & 1
                 assert any(r.cpu.mem_read(r.sym["gFrameBuffer"] + 384 + 62, 65))
+                if connected:
+                    for _ in range(15):
+                        r.call("SysTick_Handler")
+                    assert not r.byte("gScheduleDualWatch")
                 if edge:
                     poll(0, 8)
                 else:
@@ -103,6 +108,13 @@ def check(build):
                 r.call("HandleReceive")
                 assert not r.byte("g_SquelchLost") and not r.byte("gEnableSpeaker")
                 assert not r.byte("k10_rgb_flags") & 1
+                if connected:
+                    for _ in range(9):
+                        r.call("SysTick_Handler")
+                        assert not r.byte("gScheduleDualWatch")
+                    r.call("SysTick_Handler")
+                    assert r.byte("gScheduleDualWatch")
+                    put("gScheduleDualWatch", 0)
 
     tune(0, 2, 4)
     put("gCurrentCodeType", 1)

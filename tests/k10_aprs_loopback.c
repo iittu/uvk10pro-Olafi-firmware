@@ -11,6 +11,7 @@
 struct aprs_station profile = {.device="APZK10", .icon="/["};
 #endif
 
+static int amplitude = 1400;
 static int loopback(uint8_t *frame, size_t size, struct aprs_packet *packet)
 {
     struct aprs_modulator tx;
@@ -24,7 +25,7 @@ static int loopback(uint8_t *frame, size_t size, struct aprs_packet *packet)
         accumulator += 8000;
         while (accumulator >= 1200) {
             phase += 6.283185307179586 * hz / 8000;
-            int sample = (int)(1400 * sin(phase));
+            int sample = (int)(amplitude * sin(phase));
             if (aprs_receive_sample(&rx, sample, packet))
                 count++;
             accumulator -= 1200;
@@ -41,6 +42,9 @@ int main(void)
     aprs_position_frame(f, "N0TEST", "3100.01N", "12100.02E");
     assert(!memcmp(f + 16, "!3100.01N/12100.02E[", 20));
     assert(loopback(f, sizeof(f), &pkt) == 1);
+    amplitude = 16;  /* weak audio must survive the correlator input */
+    assert(loopback(f, sizeof(f), &pkt) == 1);
+    amplitude = 1400;
     assert(!strcmp(pkt.sender, "N0TEST"));
     assert(!strcmp(pkt.text, "!3100.01N/12100.02E["));
     f[13] |= 30; /* maximum SSID */

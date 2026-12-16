@@ -1338,7 +1338,7 @@ void RADIO_PrepareTX(void)
 #endif
     if(TX_freq_check(gCurrentVfo->pTX->Frequency) != 0
 #ifdef ENABLE_FEAT_F4HWN
-        && gCurrentVfo->TX_LOCK == true
+        && (gSetting_F_LOCK == F_LOCK_ALL || gCurrentVfo->TX_LOCK)
 #endif
     ){
         // TX frequency not allowed

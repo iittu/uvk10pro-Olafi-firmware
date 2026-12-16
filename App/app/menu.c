@@ -72,7 +72,7 @@
 #include "ui/ui.h"
 
 
-uint8_t gUnlockAllTxConfCnt;
+
 bool     gScanMixEditorActive;
 uint8_t  gScanMixEditorCursor;
 uint32_t gScanMixEditorMask;
@@ -924,28 +924,10 @@ void MENU_AcceptSetting(void)
             break;
 #endif
 
-        case MENU_F_LOCK: {
-            if(gSubMenuSelection == F_LOCK_NONE) { // select 10 times to enable
-                gUnlockAllTxConfCnt++;
-#ifdef ENABLE_FEAT_F4HWN
-                if(gUnlockAllTxConfCnt < 3)
-#else
-                if(gUnlockAllTxConfCnt < 10)
-#endif
-                    return;
-            }
-            else
-                gUnlockAllTxConfCnt = 0;
-
+        case MENU_F_LOCK:
+            // Global policy must never rewrite individual channel flags.
             gSetting_F_LOCK = gSubMenuSelection;
-
-            #ifdef ENABLE_FEAT_F4HWN
-            if(gSetting_F_LOCK == F_LOCK_ALL) {
-                SETTINGS_ResetTxLock();
-            }
-            #endif
             break;
-        }
 #ifndef ENABLE_FEAT_F4HWN
         case MENU_200TX:
             gSetting_200TX = gSubMenuSelection;
@@ -2262,7 +2244,8 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
     {
         const int m = UI_MENU_GetCurrentMenuId();
 
-        if (m == MENU_RESET  ||
+        if ((m == MENU_F_LOCK && gSubMenuSelection >= F_LOCK_ALL) ||
+            m == MENU_RESET  ||
             m == MENU_MEM_CH ||
             m == MENU_DEL_CH ||
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
@@ -2596,6 +2579,8 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
 
 void MENU_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
+    if (gAskForConfirmation && Key != KEY_MENU && bKeyPressed && UI_MENU_GetCurrentMenuId() == MENU_F_LOCK)
+        gAskForConfirmation = 0;
 #ifdef ENABLE_K10_ZH
     if (!name_pinyin_key(Key, bKeyPressed, bKeyHeld))
 #endif

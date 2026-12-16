@@ -23,7 +23,7 @@
     void writeXtalFreqCal(const int32_t value, const bool update_eeprom);
 #endif
 
-extern uint8_t gUnlockAllTxConfCnt;
+
 extern bool     gScanMixEditorActive;
 extern uint8_t  gScanMixEditorCursor;
 extern uint32_t gScanMixEditorMask;

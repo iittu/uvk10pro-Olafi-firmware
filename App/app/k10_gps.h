@@ -13,6 +13,7 @@ void K10_GPS_DrawDMS(bool fix);
 void K10_GPS_PagePower(bool on);
 void K10_GPS_SetEnabled(bool on);
 void K10_GPS_Service10ms(void);
+void K10_GPS_ServiceRX(bool receiving);
 bool K10_GPS_HasFix(void);
 typedef enum { GPS_OFF, GPS_STARTING, GPS_SEARCHING, GPS_LOCKED } K10_GpsState;
 K10_GpsState K10_GPS_State(void);

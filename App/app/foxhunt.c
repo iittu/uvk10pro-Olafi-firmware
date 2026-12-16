@@ -825,7 +825,7 @@ static void FOXHUNT_EnterHunt(void)
 // to the main display.
 static VfoState_t FOXHUNT_TxState(void)
 {
-    if (TX_freq_check(gTxVfo->pTX->Frequency) != 0 && gTxVfo->TX_LOCK)
+    if (TX_freq_check(gTxVfo->pTX->Frequency) != 0 && (gSetting_F_LOCK == F_LOCK_ALL || gTxVfo->TX_LOCK))
         return VFO_STATE_TX_DISABLE;
     if (gBatteryDisplayLevel == 0)
         return VFO_STATE_BAT_LOW;

@@ -387,13 +387,20 @@ bool K10_GPS_Epoch(uint32_t *t)
 
 void K10_GPS_Service10ms(void)
 {
+    K10_GPS_ServiceRX(false);
+}
+
+void K10_GPS_ServiceRX(bool receiving)
+{
 #ifdef ENABLE_FEAT_F4HWN_SLEEP
     apply(pagePower || ((gSetting_k10_gps || K10_APRS_NeedsGPS()) && !gWakeUp));      /* follows the menu / side-key setting, off in deep sleep */
 #else
     apply(pagePower || gSetting_k10_gps || K10_APRS_NeedsGPS());      /* follows the menu / side-key setting */
 #endif
     if (gApplied) {
-        if (configurePending && SCHEDULER_GetTick10ms() - powerTick >= 100) {
+        // Sending the setup sentence synchronously at 9600 baud interrupts
+        // 8 kHz sampling. Keep draining DMA but defer setup during a packet.
+        if (!receiving && configurePending && SCHEDULER_GetTick10ms() - powerTick >= 100) {
             configurePending = false;
             static const char pcas[] = "$PCAS03,1,0,0,0,1,0,0,0*02\r\n";
             UART_Send(pcas, sizeof(pcas) - 1);

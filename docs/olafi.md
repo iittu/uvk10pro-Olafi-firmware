@@ -1,6 +1,8 @@
 # Olafi · UV-K10 Pro
 
-**Olafi v1.2.5 · Pager TX 1.2**　旧版固件升级前请备份配置和校准数据。低于 v1.2.5 时先在[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)更新主固件，正常开机后再[在线安装 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)。此链接只选发送端。给 BB Pager RX 发中文时请按 `1` 切换到「配对」。
+**[Olafi v1.2.6 在线升级](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=126#flash)**　从 v1.2.5 升级只需刷主固件，请先备份配置和校准。内置 APRS 保留弱音频细节，收包时延后 GPS 配置命令。手动切换 A/B 后先守新通道，双守收听结束后约 100 ms 恢复轮询。隐藏菜单的「全部开放」「全部禁用」选中后按 MENU，看到「确认?」再按 MENU 保存，EXIT 取消。全局禁用保留各信道原有锁设置。请仅在获准的频率和条件下发射。
+
+**Olafi v1.2.6 · Pager TX 1.2**　旧版固件升级前请备份配置和校准数据。低于 v1.2.5 时先在[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)更新主固件，正常开机后再[在线安装 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)。此链接只选发送端。给 BB Pager RX 发中文时请按 `1` 切换到「配对」。
 
 短按 PTT 预览并核对实际发射频率。若显示「有授权按MENU」，仅在已获授权时按 MENU，看到「按PTT单发」再按 PTT。预览 10 秒内有效，退出、超时或本次发送完成后需重新确认。
 
@@ -21,9 +23,9 @@ Olafi 适用于带 GPS 与 Si4732 的泉盛 UV-K10 Pro，Studio 自动识别中�
 
 **安装字库时提示有未识别的数据。** 点击「下载原数据」，再点「选择备份文件核验」选回刚保存的 BIN。当前字库涉及 0x102000–0x122FFF 共 132 KiB。此文件只保存上述区域，不能代替校准或整机备份，还原原数据时请保留文件名，使用「备份与分项还原」。若要保留旧固件功能或无法确定数据用途，请取消安装。确认可以覆盖时，点「覆盖字库区并继续安装」。Studio 会再次读取机内数据，与备份不一致就停止。
 
-从 v1.1.1 至 v1.1.4 升级到 v1.2.5 时，刷写主固件并正常开机后，在「应用管理」另点 **更新短波广播**，保留原设置，无需重刷字库。只刷主固件会保留旧 App 的按键和提示。
+从 v1.1.1 至 v1.1.4 升级到 v1.2.6 时，刷写主固件并正常开机后，在「应用管理」另点 **更新短波广播**，保留原设置，无需重刷字库。只刷主固件会保留旧 App 的按键和提示。
 
-从 v1.1.0、v1.0.3、v1.0.2、v1.0.1、v1.0.0 或 v0.3.5 升级无需重刷字库。主固件升到 v1.2.5 后正常开机，在「应用管理」点 **更新 APRS 与导航**，安装 APRS TX 1.13、APRS Edit 1.5、APRS RX 1.8 和 GeoNav 0.8。只刷主固件会保留旧 App。上次关机停在 APRS RX 或 GeoNav 时，本版开机回主页。Studio 连接 APRS RX、GeoNav 或 APRS TX 时会让手台回主页，临时接收记录会清空。APRS TX 正在发包时会先结束本包。首次安装请先点「安装资源与所选 App」。短波另点「更新短波广播」。从 v1.0.0 或更早升级时，可另选 BroadcastFM 更新调频广播。
+从 v1.1.0、v1.0.3、v1.0.2、v1.0.1、v1.0.0 或 v0.3.5 升级无需重刷字库。主固件升到 v1.2.6 后正常开机，在「应用管理」点 **更新 APRS 与导航**，安装 APRS TX 1.13、APRS Edit 1.5、APRS RX 1.8 和 GeoNav 0.8。只刷主固件会保留旧 App。上次关机停在 APRS RX 或 GeoNav 时，本版开机回主页。Studio 连接 APRS RX、GeoNav 或 APRS TX 时会让手台回主页，临时接收记录会清空。APRS TX 正在发包时会先结束本包。首次安装请先点「安装资源与所选 App」。短波另点「更新短波广播」。从 v1.0.0 或更早升级时，可另选 BroadcastFM 更新调频广播。
 
 1. 正常开机并接 USB-C，在 [Olafi Studio](https://iittu.github.io/uvk10pro-Olafi-firmware/) 读取、保存已比对的出厂校准。
 2. 关机后按住 PTT 开机进入 DFU。在「刷写主固件」先点「检测引导程序」。原厂固件版本（如 8.02.16）不能用于判断 BL 版本。若检测失败，请在 Issue 中提供机型、原厂版本和完整提示，无需上传校准文件。使用英文 BL 8.02.05 时，请先确认原机正常启动、已备份校准与信道，备有对应的英文原厂恢复包。请勿跨语言刷原厂包。核对「固件更新」旁的版本，点「选择设备并刷写」并选择 BL 设备，再正常开机。
@@ -232,6 +234,7 @@ python3 tools/package_olafi.py --build-apps
 python3 tests/olafi_startup.py build/Olafi
 python3 tests/olafi_watch.py build/Olafi
 python3 tests/olafi_squelch.py build/Olafi
+python3 tests/olafi_switch_lock.py build/Olafi
 python3 tests/olafi_lcd.py build/Olafi --frames build/Olafi/screens
 python3 tests/olafi_home_status.py build/Olafi
 python3 tests/k10_aprs_beacon.py build/Olafi

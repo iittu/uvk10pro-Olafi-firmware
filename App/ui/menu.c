@@ -1866,14 +1866,7 @@ void UI_DisplayMenu(void)
             goto copy_menu_choice;
 
         case MENU_F_LOCK:
-#ifdef ENABLE_FEAT_F4HWN
-            if(!gIsInSubMenu && gUnlockAllTxConfCnt>0 && gUnlockAllTxConfCnt<3)
-#else
-            if(!gIsInSubMenu && gUnlockAllTxConfCnt>0 && gUnlockAllTxConfCnt<10)
-#endif
-                strcpy(String, K10_TEXT("READ\nMANUAL", "参阅\n手册"));
-            else
-                FW_ASSETS_STRCPY(String, gSubMenu_F_LOCK, gSubMenuSelection);
+            FW_ASSETS_STRCPY(String, gSubMenu_F_LOCK, gSubMenuSelection);
             break;
 
         #ifdef ENABLE_F_CAL_MENU
@@ -2252,7 +2245,8 @@ void UI_DisplayMenu(void)
         UI_MENU_DrawScanMixSummary(menu_item_x1, menu_item_x2);
     }
 
-    if ((m == MENU_RESET    ||
+    if ((m == MENU_F_LOCK   ||
+         m == MENU_RESET    ||
          m == MENU_MEM_CH   ||
          m == MENU_MEM_NAME ||
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT

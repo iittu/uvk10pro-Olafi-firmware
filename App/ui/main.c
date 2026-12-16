@@ -1867,7 +1867,7 @@ void UI_DisplayMain(void)
 #endif
         }
 
-        if((gScanStateDir == SCAN_OFF || vfo_num != gEeprom.RX_VFO) && TX_freq_check(frequency) != 0 && displayVfo->TX_LOCK == true)
+        if((gScanStateDir == SCAN_OFF || vfo_num != gEeprom.RX_VFO) && TX_freq_check(frequency) != 0 && (gSetting_F_LOCK == F_LOCK_ALL || displayVfo->TX_LOCK))
         {
             if (!FUNCTION_IsRx() || RxOnVfofrequency != frequency)
                 FW_ASSETS_COPY(p_line0 + 24, BITMAP_VFO_Lock);

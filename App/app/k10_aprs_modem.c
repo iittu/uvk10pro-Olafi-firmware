@@ -98,7 +98,9 @@ unsigned aprs_receive_sample(struct aprs_demodulator *rx, int16_t sample, struct
         {-30, 10,  15, -29}, {-26, -19,  26,  19}, {  0, -32, -23,  23},
         {26, -19, -19, -26}
     };
-    rx->history[rx->sample] = sample / 32;
+    // Preserve low ADC levels through correlation. For 12-bit differences
+    // the worst pair of squared sums fits int32 after division by 32.
+    rx->history[rx->sample] = sample;
     if (++rx->sample == 7)
         rx->sample = 0;
     int32_t sum[4] = {0};
@@ -110,7 +112,7 @@ unsigned aprs_receive_sample(struct aprs_demodulator *rx, int16_t sample, struct
             index = 0;
     }
     for (unsigned i = 0; i < 4; ++i)
-        sum[i] /= 8;
+        sum[i] /= 32;
     bool tone = sum[2] * sum[2] + sum[3] * sum[3] > sum[0] * sum[0] + sum[1] * sum[1];
     if (tone != rx->tone) {
         rx->tone = tone;

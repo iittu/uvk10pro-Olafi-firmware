@@ -77,6 +77,8 @@ def check(build):
     panel(6, 19)
     assert not r.writes and not position()
     tick(500)
+    r.call("K10_GPS_ServiceRX", 1)
+    assert not writes, "GPS setup interrupted a packet"
     r.call(service)
     assert writes == [b"$PCAS03,1,0,0,0,1,0,0,0*02\r\n"]
     gga = "GNGGA,115959,3823.12345,N,10454.56789,W,1,09,1.2,14.0,M,0,M,,"
