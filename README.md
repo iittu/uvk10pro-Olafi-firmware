@@ -1,10 +1,18 @@
 # Olafi · UV-K10 Pro
 
-**[Olafi v1.2.6 在线升级](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=126#flash)**　从 v1.2.5 升级只需刷主固件，请先备份配置和校准。内置 APRS 保留弱音频细节，收包时延后 GPS 配置命令。手动切换 A/B 后先守新通道，双守收听结束后约 100 ms 恢复轮询。隐藏菜单的「全部开放」「全部禁用」选中后按 MENU，看到「确认?」再按 MENU 保存，EXIT 取消。全局禁用保留各信道原有锁设置。请仅在获准的频率和条件下发射。
+**Olafi v1.2.7**　[Olafi Studio 在线升级](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=127#flash) · 从 v1.2.6 升级只需刷主固件。请先备份配置和校准。
 
-**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 或 v1.2.6 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
+- 关机后按住主 PTT 和侧键 1 开机，在「维护 → Turbo」开启。默认关闭。开启只增加选项，旧信道保持原功率。
+- 在「信道 → 发射功率」选 TURBO。数字优先模式按 F 再按 7，功能优先模式短按 7，依次切换 L、M、H、T。主页显示 T，手动发射显示 TX T。
+- T 限于 144–148 MHz 和 430–450 MHz 的 FM 手动 PTT。使用原厂第三组偏置、原厂频率插值和本机分段增益。缺少有效校准时不提供 T。原有频率限制、低压保护和超时设置继续生效。
+- 维护开关可保存。T 仅临时作用于一个 VFO，重新加载该信道或重启后恢复本来的功率。APRS、信标和自动发射沿用原功率。通过快捷键从 H 切入 T 时，原功率为 H。
+- 已通过 ARM 仿真和屏幕像素验证。T 是原厂配置，实际输出取决于设备和频段，尚无本版功率计实测，不能保证高于 H 或达到 10 W。请仅在获准的频段和功率范围内使用。
 
-**[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 或 v1.2.6 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
+内置 APRS 保留弱音频细节，收包时延后 GPS 配置命令。手动切换 A/B 后先守新通道，双守收听结束后约 100 ms 恢复轮询。隐藏菜单的「全部开放」「全部禁用」选中后按 MENU，看到「确认?」再按 MENU 保存，EXIT 取消。全局禁用保留各信道原有锁设置。请仅在获准的频率和条件下发射。
+
+**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 至 v1.2.7 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
+
+**[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 至 v1.2.7 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
 
 **[安装收发两款 App](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)**　包含 Pager TX 1.2 和 BB Pager RX 1.1。旧版主固件请先备份配置和校准数据，再通过[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)升级到 Olafi v1.2.6。 [按键及频率范围](docs/pager.md)
 

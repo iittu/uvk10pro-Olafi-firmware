@@ -440,6 +440,22 @@ def check(build):
     row_pixels(0, "", "FM L W")
     row_pixels(1, "+0.600", "FM M NR", "R023I", "T023N")
 
+    # T is local to one VFO. Non-PTT transmissions show the base setting.
+    cpu.mem_write(r.sym["gTurboVfo"], struct.pack("<I", a))
+    cpu.mem_write(r.sym["gCurrentVfo"], struct.pack("<I", a))
+    r.call("UI_DisplayMain")
+    row_pixels(0, "", "FM T W")
+    r.set_byte("gCurrentFunction", 1)
+    for held, label in ((0,"L"),(1,"T")):
+        r.set_byte("gPttIsPressed",held)
+        r.call("UI_DisplayMain")
+        glyph = cpu.mem_read(font + (ord(label)-32)*3,3)
+        assert r.frame()[middle+13:middle+16] == bytes(b << 1 for b in glyph)
+    png(figures/"turbo-tx.png",r.frame())
+    cpu.mem_write(r.sym["gTurboVfo"], bytes(4))
+    r.set_byte("gCurrentFunction",0)
+    r.set_byte("gPttIsPressed",0)
+
     def menu(cat, item):
         r.set_byte("gMenuLevel", 1)
         r.set_byte("gMenuCategory", cat)
@@ -473,6 +489,9 @@ def check(build):
     menu(cat_channels, tx_power)
     r.set_byte("gSubMenuSelection", 3)
     expect("高")
+    r.set_byte("gSubMenuSelection", 4)
+    expect("TURBO")
+    png(figures/"turbo-menu.png",r.frame())
     menu(cat_channels, shared_power)
     r.set_byte("gSubMenuSelection", 2)
     expect("高")

@@ -4,6 +4,7 @@
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **v1.2.7** | 新增默认关闭的 Turbo。手动 PTT 使用原厂分段校准，保留 L/M/H 和自动发射原功率。 |
 | **v1.2.6** | [#4](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/4) 内置 APRS 改善低电平首包解码，接收期间延后 GPS 配置。双守收听结束后约 100 ms 恢复轮询，手动 A/B 清除旧轮询。全局发射限制改为明确确认，禁用时保留信道数据。ARM 仿真与软件回环通过，实机联调待复测。 |
 | **v1.2.5** | Pager TX 增加单次发射确认。后续独立更新 Pager TX 1.2 和 BB Pager RX 1.1。 |
 | [传呼机 1.0](docs/pager.md) | [在线选装](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps) Pager TX 和 BB Pager RX。支持数字、英文、中文和只响铃，接收端暂存最近 10 条。兼容 v1.2.4，主固件和原归档不变。 |
