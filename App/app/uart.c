@@ -1129,6 +1129,12 @@ void UART_K10_ForwardAprs(const uint8_t *f, uint16_t n)
 }
 
 static bool k10_ble_handshake;
+#ifdef ENABLE_OLAFI
+bool UART_K10_BleProgramming(void)
+{
+    return k10_ble_handshake && K10_BLE_RxBusy();
+}
+#endif
 void UART_K10_EndBleSession(void)
 {
     k10_ble_handshake = false;

@@ -309,9 +309,13 @@ static __attribute__((noinline)) void watch_packet(void)
 }
 #endif
 
+#ifdef ENABLE_OLAFI
+__attribute__((noinline))
+#endif
 void K10_APRS_Service(void)
 {
 #ifdef ENABLE_OLAFI
+    if (UART_K10_BleProgramming()) return;
     if (aprs_log.frequency && gCurrentFunction==FUNCTION_RECEIVE &&
         gScreenToDisplay==DISPLAY_MAIN && g_SquelchLost && !gPttIsPressed &&
         gScanStateDir==SCAN_OFF && !SerialConfigInProgress() &&

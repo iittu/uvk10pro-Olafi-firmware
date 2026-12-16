@@ -1,0 +1,130 @@
+"""Exercise UV CPS fixed-size channel writes all the way to USART3 output."""
+import struct
+import sys
+from pathlib import Path
+from k10_panel_elf import Radio, REGS
+
+
+class Link(Radio):
+    def hook(self, symbol, handler):
+        if symbol != 'K10_BLE_SendFrame':
+            super().hook(symbol, handler)
+
+    def __init__(self, elf):
+        super().__init__(elf)
+        self.nor.extend(b"\xff" * (0x200000-len(self.nor)))
+        self.cpu.mem_map(0x40000000, 0x30000)
+        self.cpu.mem_map(0x50000000, 0x3000)
+        self.cpu.mem_map(0x48000000, 0x3000)
+        self.cpu.mem_write(0x50000410,b"\xff"*4)
+        for name in ('gOn', 'gSetting_k10_ble'):
+            self.cpu.mem_write(self.sym[name], b'\1')
+        self.output = bytearray()
+        self.hook('K10_BLE_Send', lambda a,n,*_: self.output.extend(self.cpu.mem_read(a,n)))
+        self.pos = self.clock = 0
+        self.interruptions = []
+        # Trace the blocking receiver's entry point without simulating RF.
+        # Preserve the order in APP_TimeSlice10ms, including the TX queue.
+        self.hook('watch_packet',lambda *_: self.interruptions.append(
+            (self.clock, self.byte('gPendLen') != 0)))
+        self.hook('beacon_due',lambda *_: self.cpu.reg_write(REGS[0],0))
+        self.call('RADIO_SelectVfos')
+        vfo=struct.unpack('<I',self.cpu.mem_read(self.sym['gRxVfo'],4))[0]
+        self.call('RADIO_InitInfo',vfo,1000,43880000)
+        self.cpu.mem_write(self.sym['aprs_log'],struct.pack('<I',43880000))
+        self.cpu.mem_write(self.sym['g_SquelchLost'],b'\x01')
+
+    def tick(self):
+        self.clock += 1
+        self.call('SysTick_Handler')
+        self.call('K10_APRS_Service')
+        self.call('K10_BLE_Service10ms')
+        if self.call('UART_IsCommandAvailable', 2):
+            self.call('UART_HandleCommand', 2)
+
+    def send(self, data):
+        for byte in data:
+            self.cpu.mem_write(self.sym['BLE_DMA_Buffer']+self.pos,bytes([byte]))
+            self.pos=(self.pos+1)%256
+        self.cpu.mem_write(0x40020070,struct.pack('<I',256-self.pos))
+        self.tick()
+
+    def exchange(self, frame, split=0):
+        self.output.clear()
+        if split:
+            self.send(frame[:split])
+        self.send(frame[split:])
+        for _ in range(12):
+            if self.output:
+                break
+            self.tick()
+        return bytes(self.output)
+
+
+def encode(cmd, data):
+    raw=struct.pack('<HH',cmd,len(data))+data
+    crc=65535
+    for value in raw:
+        crc ^= value
+        for _ in range(8):
+            crc=(crc>>1)^(0x8408 if crc&1 else 0)
+    return b'\xab\xcd'+struct.pack('<H',len(raw))+raw+struct.pack('<H',crc^65535)+b'\xdc\xba'
+
+
+def check(elf):
+    r=Link(elf)
+    token=0x12345678
+    hello=encode(0x02bc,struct.pack('<II',token,0)+bytes(16))
+    assert r.exchange(hello)[4:8] == struct.pack('<HH',0x2bd,52), r.output.hex()
+    r.cpu.mem_write(r.sym['gCurrentFunction'],b'\x04')  # FM squelch open
+    def request(addr, data):
+        return encode(0x2c5,struct.pack('<IHHI',addr,len(data),1,token)+data.ljust(128,b'\0'))
+    def write(addr,data,split):
+        got=r.exchange(request(addr,data),split)
+        assert got == encode(0x2c6,struct.pack('<I',addr)), (addr,got.hex())
+    def read(addr,n):
+        got=r.exchange(encode(0x2c3,struct.pack('<IHHI',addr,n,0,token)))
+        assert len(got)==20+n and got==encode(0x2c4,struct.pack('<IHH',addr,n,0)+got[16:-4])
+        return got[16:-4]
+    records=[]
+    for i in range(100):
+        data=bytearray(64)
+        struct.pack_into('<I',data,0,43800000+i*1250)
+        data[23]=4
+        data[24:29]=b'TEST0'
+        write(i*64,data,1+(i*19)%151)
+        records.append(data)
+    print('100 ACKs, elapsed ticks',r.clock,'serial hold',r.byte('gSerialConfigCountDown_500ms'))
+    attrs=b'\x05'*100+b'\xff'*924
+    for offset in range(0,1024,128):
+        addr=0x11000+offset
+        page=attrs[offset:offset+128]
+        write(addr,page,20)
+        write(addr,page,0)
+        assert read(addr,128)==page
+    for i,data in enumerate(records):
+        assert read(i*64,64)==data
+    print('Background entries during transfer / with a reply queued:',
+          len(r.interruptions), sum(queued for _,queued in r.interruptions))
+    assert not r.interruptions
+    for _ in range(16):
+        r.tick()
+    assert r.interruptions, 'Background reception did not resume'
+    # Disconnect and reconnect cannot reuse the old programming handshake.
+    before=bytes(r.nor)
+    r.send(encode(0x0323,b'\0'))
+    r.interruptions.clear()
+    assert not r.exchange(request(0,bytes(64)))
+    assert r.interruptions, 'A disconnected peer must not keep APRS paused'
+    assert bytes(r.nor)==before
+    assert r.exchange(hello)[4:8]==struct.pack('<HH',0x2bd,52)
+    # A mismatched table still must not receive a success reply.
+    assert not r.exchange(request(0x11000,b'\x02'+attrs[1:128]))
+    assert not r.exchange(request(0x20000,bytes(64)))
+    assert bytes(r.nor)==before
+    assert all(a+n<=0x8800 for a,n in r.writes)
+    print('All 8 attribute pages, repeats and 100 channel readbacks passed')
+
+
+if __name__=='__main__':
+    check(Path(sys.argv[1]))

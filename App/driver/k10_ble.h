@@ -14,6 +14,9 @@ bool     K10_BLE_IsEnabled(void);
 void     K10_BLE_Send(const void *p, uint32_t n);
 void     K10_BLE_SendFrame(const void *payload, uint16_t n);   /* AB CD .. crc DC BA */
 bool     K10_BLE_Linked(void);
+#ifdef ENABLE_OLAFI
+bool K10_BLE_RxBusy(void);
+#endif
 uint16_t K10_BLE_Crc8408(const uint8_t *p, uint16_t n);   /* stock frame CRC */
 uint16_t K10_BLE_RxPos(void);            /* DMA write index into BLE_DMA_Buffer */
 void     K10_BLE_Service10ms(void);

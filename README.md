@@ -1,6 +1,8 @@
 # Olafi · UV-K10 Pro
 
-**Olafi v1.3.0**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=130#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
+**Olafi v1.3.1**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=131#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
+
+**蓝牙写频**　从 v1.3.0 升级前先备份配置和校准，只需刷主固件。批量读写期间，主屏 APRS 后台收包和自动信标会暂时让出时间。数据停止约 150 毫秒后恢复调度。若小程序提示超时，先重新读频核对信道，避免反复覆盖。详见 [#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5)。
 
 从 v1.2.8 升级先备份配置和校准。刷主固件并正常开机后，点「安装所选 App」。三个新应用各用一个通用槽，可单独选择。原有 App、设置和字库不需要重装。原来的默认安装组合不变。
 
@@ -38,9 +40,9 @@ ARM 回放每秒注入一次 1 毫秒的 GPS 处理占用，11 个有效包中�
 
 内置 APRS 保留弱音频细节，收包时延后 GPS 配置命令。手动切换 A/B 后先守新通道，双守收听结束后约 100 ms 恢复轮询。隐藏菜单的「全部开放」「全部禁用」选中后按 MENU，看到「确认?」再按 MENU 保存，EXIT 取消。全局禁用保留各信道原有锁设置。请仅在获准的频率和条件下发射。
 
-**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 至 v1.3.0 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
+**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 至 v1.3.1 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
 
-**[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 至 v1.3.0 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
+**[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 至 v1.3.1 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
 
 **[安装收发两款 App](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)**　包含 Pager TX 1.2 和 BB Pager RX 1.1。旧版主固件请先备份配置和校准数据，再通过[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)升级到 Olafi v1.2.6。 [按键及频率范围](docs/pager.md)
 

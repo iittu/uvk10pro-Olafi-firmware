@@ -152,6 +152,17 @@ static uint8_t  gTxGap10ms = 255;       /* since the last frame: the module forw
 static uint8_t  gGapTicks = 7, gQuietTicks = 3;   /* tunable: 'G<n>' / 'Q<n>' test lines */
 #define TX_GAP_10MS gGapTicks
 
+#ifdef ENABLE_OLAFI
+/* The handshake hold expires after 6 s, while even 100 channel writes
+ * require at least 7 s. Service the DMA and give the paced reply time
+ * to leave the module before starting a blocking background receiver.
+ * An idle link or outgoing APRS data alone must not suppress reception. */
+bool K10_BLE_RxBusy(void)
+{
+    return gOn && (K10_BLE_RxPos() != gRd || gRxQuiet10ms < 15);
+}
+#endif
+
 static void frame_now(const void *payload, uint16_t n);
 
 void K10_BLE_SendFrame(const void *payload, uint16_t n)
