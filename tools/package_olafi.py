@@ -163,6 +163,8 @@ def package(output, screenshot):
             zipfile.write(output / name, name)
         for item in manifest["apps"]:
             zipfile.write(output / item["file"], item["file"])
+        for name in ("field.html","field.css","field-core.js","ft8.js","field.js"):
+            zipfile.write(ROOT / "web" / name, "studio/" + name)
         zipfile.write(ROOT / "docs/olafi.md", "刷机与验收.md")
         for name in ("LICENSE", "NOTICE"):
             zipfile.write(ROOT / name, name)

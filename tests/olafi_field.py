@@ -2,11 +2,12 @@
 Replace only peripherals. Drop power at each page-program byte boundary."""
 from pathlib import Path
 import sys, zlib, struct
-from unicorn import UC_HOOK_MEM_READ, UC_HOOK_BLOCK
+from unicorn import UC_HOOK_MEM_READ
 from unicorn.arm_const import UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC
 from olafi_geo import setup, sample_battery, afsk, png, REGS, RETURN, SCRATCH
 
 build = Path(sys.argv[1])
+(build/'screens').mkdir(exist_ok=True)
 base = 0x160000
 blank = b'\xff'*256
 def frame(info):

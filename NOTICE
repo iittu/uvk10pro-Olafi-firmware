@@ -113,3 +113,10 @@ See App/app/k10_aprs.LICENSE for the MIT license and copyright notice.
 Olafi additions
 ---------------
 K10 radio UI, spectrum, FM, Si4732, SMS and MDC1200 adapted from losehu/uv-k5-firmware-custom. The TLE application incorporates its doppler branch near-Earth SGP4 source and azimuth plot. See App/ui/fonts/losehu/NOTICE, App/apps/olafi_sat/UPSTREAM and App/apps/siradio/UPSTREAM for provenance.
+
+Olafi 1.3.0 receive tools
+-------------------------
+APRS history, BLE interoperability, receiver priority, FT8 and offline AirCopy
+checks were informed by guanzi008/uv-k10pro-firmware, v7 tree at f9d2cbc.
+The FT8 parity matrix and protocol constants in web/ft8.js are from
+kgoba/ft8_lib via that project. The full MIT notice is included in that file.

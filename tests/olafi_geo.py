@@ -240,12 +240,27 @@ def afsk(frame, corrupt=False):
             acc-=1200
 
 
-def tracking(build):
+def tracking(build,with_log=False):
     """Feed audio at the ADC boundary while GeoNav is on screen."""
     from collections import deque
     audio=deque()
     r,cpu,word,stub,dest=setup(build,("aprsrx","geonav"),audio)
     sample_battery(r)
+    if with_log:
+        log=r.sym['aprs_log']
+        cpu.mem_write(log+20,b"\1\1")
+        r.set_byte("gOn",1)
+        r.set_byte("gBleLinked",1)
+        stub("K10_Clock_Utc",lambda:1739999900)
+        def program(addr,ptr,n,_):
+            assert 0x160000<=addr<addr+n<=0x16f000
+            r.nor[addr:addr+n]=cpu.mem_read(ptr,n)
+        r.hook("SectorProgram",program)
+        low=0x20004000
+        def watch(cpu,*args):
+            nonlocal low
+            low=min(low,cpu.reg_read(UC_ARM_REG_SP))
+        cpu.hook_add(UC_HOOK_MEM_WRITE,watch,begin=r.sym["_ebss"]-512,end=low-1)
     now=100
     stub("app_ticks_ms",lambda:now)
     stub("app_rssi_dbm",lambda:0xffffffa0)
@@ -340,6 +355,10 @@ def tracking(build):
     assert len(handoffs)==2 and all(m.startswith(b"TEST01-9\0") for m in handoffs)
     assert struct.unpack_from("<ii",handoffs[1],12)==(31*360000+1400*60,121*360000+3050*60)
     assert not r.writes
+    if with_log:
+        print("GeoNav with BLE and log: stack margin",low-r.sym["_ebss"],"bytes, frames",len(r.replies))
+        assert low-r.sym["_ebss"]>=384
+        assert len(r.replies)==word(log+16)==word(log+4)+word(log+8)==8
     print("Live ADC: SSID, invalid position, text, FCS, plain and Mic-E movement, history wrap and EXIT passed")
 
 
@@ -462,6 +481,7 @@ if __name__ == "__main__":
     check(Path(sys.argv[1]), "fix", True)
     usb_exit(Path(sys.argv[1]))
     tracking(Path(sys.argv[1]))
+    tracking(Path(sys.argv[1]),with_log=True)
     shared_position(Path(sys.argv[1]))
     for fix in ("fix","no-fix","saved"):
         check(Path(sys.argv[1]), fix)
