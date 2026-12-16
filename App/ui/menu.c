@@ -107,6 +107,9 @@ const char gSubMenu_TXP[][6] FW_ASSET =
     LCD_LABEL(L_LOW, "LOW", "低"),
     LCD_LABEL(L_MID, "MID", "中"),
     LCD_LABEL(L_HIGH, "HIGH", "高")
+#ifdef ENABLE_OLAFI
+    , "TURBO"
+#endif
 #else
     "LOW 1",
     "LOW 2",
@@ -490,31 +493,12 @@ int UI_MENU_GetCurrentMenuId() {
     return MenuListId[ARRAY_SIZE(MenuListId)-1];
 }
 
-/* Derive indices from the same conditional list that defines MenuListId.
- * A missing item has no index, distinct from the first menu entry (0). */
-#ifdef ENABLE_OLAFI
-#define MENU_SKIP_END
-enum {
-#define MENU_ITEM(name, id) MENU_INDEX_##id,
-#include "menu_list.def"
-#undef MENU_ITEM
-};
-#endif
-
+// 8-bit IDs are already stored in display order. Avoid a second inverse table.
 static uint8_t menu_find_idx(uint8_t id)
 {
-#ifdef ENABLE_OLAFI
-    switch (id) {
-#define MENU_ITEM(name, key) case key: return MENU_INDEX_##key;
-#include "menu_list.def"
-#undef MENU_ITEM
-#undef MENU_SKIP_END
-    }
-#else
     for (uint8_t i = 0; MenuListId[i] != 0xFF; i++)
         if (MenuListId[i] == id)
             return i;
-#endif
     return 0xFF;
 }
 
@@ -652,7 +636,11 @@ static const uint8_t CatDtmf[]    = {
     MENU_UPCODE, MENU_DWCODE, MENU_D_ST, MENU_D_PRE, MENU_D_LIVE_DEC };
 #ifdef ENABLE_K10
 static const uint8_t CatK10[]     = { MENU_K10_GPS, MENU_K10_POSITION, MENU_K10_APRS, MENU_K10_BLE, MENU_K10_PROGRAM, MENU_K10_CLOCK, MENU_K10_TZ };
-static const uint8_t CatService[] = { MENU_F_LOCK, MENU_BATCAL, MENU_RESET };
+static const uint8_t CatService[] = { MENU_F_LOCK,
+#ifdef ENABLE_OLAFI
+    MENU_TURBO,
+#endif
+    MENU_BATCAL, MENU_RESET };
 #else
 static const uint8_t CatService[] = { MENU_F_LOCK, MENU_350EN, MENU_BATCAL, MENU_BATTYP, MENU_SET_NAV, MENU_RESET };
 #endif
@@ -1488,6 +1476,9 @@ void UI_DisplayMenu(void)
 #endif
 #ifdef ENABLE_K10
         case MENU_K10_GPS:
+#ifdef ENABLE_OLAFI
+        case MENU_TURBO:
+#endif
         case MENU_K10_PROGRAM:
         case MENU_K10_BLE:
 #endif

@@ -188,7 +188,7 @@ enum
 #endif
 #ifdef ENABLE_OLAFI
     MENU_OLAFI_APPS, MENU_OLAFI_SMS, MENU_OLAFI_MDC, MENU_OLAFI_SAT,
-    MENU_OLAFI_KEYS,
+    MENU_OLAFI_KEYS, MENU_TURBO,
 #endif
 };
 
@@ -234,7 +234,11 @@ extern const uint8_t MenuListId[];
 extern const char    MenuListName[][MENU_NAME_SIZE];
 
 #ifdef ENABLE_K10
-extern const char            gSubMenu_TXP[4][6];
+#ifdef ENABLE_OLAFI
+extern const char gSubMenu_TXP[5][6];
+#else
+extern const char gSubMenu_TXP[4][6];
+#endif
 #else
 extern const char            gSubMenu_TXP[8][6];
 #endif

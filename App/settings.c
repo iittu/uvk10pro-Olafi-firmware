@@ -495,6 +495,14 @@ void SETTINGS_InitEEPROM(void)
         // 1FF0..0x1FF7
         // TODO: address TBD
         PY25Q16_ReadBuffer(0x00A158, Data, 8);
+#ifdef ENABLE_OLAFI
+#ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
+#error "Olafi reserves bits 2..3 for Turbo"
+#endif
+        // 10 opts in. Erased (11) and legacy (00) records default to off.
+        gTurboEnabled = (Data[7] & 12) == 8;
+        if (gTurboEnabled) Data[7] &= ~8u;
+#endif
         const uint8_t set_ptt_scn_sav = Data[7] & 0x0F;
         const bool set_ptt_scn_sav_erased = Data[7] == 0xFF;
 #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
@@ -1356,6 +1364,10 @@ void SETTINGS_SaveSettings(void)
 #endif
 
     State[7] = ((gSetting_set_pwr << 4) | set_ptt_scn_sav);
+#ifdef ENABLE_OLAFI
+    State[7] |= gTurboEnabled << 3;
+#endif
+
 
     PY25Q16_WriteBuffer(0x00A158, SecBuf, 8, false);
 #endif

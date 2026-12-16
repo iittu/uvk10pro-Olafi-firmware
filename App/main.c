@@ -93,8 +93,8 @@ void _putchar(__attribute__((unused)) char c)
 }
 
 #ifdef ENABLE_OLAFI
-// Newlib invokes this legacy hook before walking .init_array.
-__attribute__((weak)) void _init(void) {}
+// Pure C image. The Olafi linker asserts both constructor lists are empty.
+void __libc_init_array(void) {}
 
 static __attribute__((noinline)) void olafi_idle(void)
 {

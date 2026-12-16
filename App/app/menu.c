@@ -314,6 +314,10 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
         case MENU_TXP:
             //*pMin = 0;
             *pMax = ARRAY_SIZE(gSubMenu_TXP) - 1;
+#ifdef ENABLE_OLAFI
+            if (!RADIO_TurboAvailable(gTxVfo)) --*pMax;
+#endif
+
             break;
 
         case MENU_SFT_D:
@@ -585,6 +589,9 @@ void MENU_AcceptSetting(void)
         if (menu_id == MENU_K10_LANGUAGE) ZH_RefreshLanguage();
 #endif
         if (menu_id == MENU_K10_RGB && BACKLIGHT_IsOn()) BACKLIGHT_TurnOn();
+#ifdef ENABLE_OLAFI
+        if (menu_id == MENU_TURBO) gTurboVfo = NULL;
+#endif
         if (menu_id == MENU_K10_PROGRAM) return; /* local session only */
 #endif
         gRequestSaveSettings = true;
@@ -623,6 +630,13 @@ void MENU_AcceptSetting(void)
             return;
 
         case MENU_TXP:
+#ifdef ENABLE_OLAFI
+            gTurboVfo = NULL;
+            if (gSubMenuSelection == 4) {
+                gTurboVfo = gTxVfo;
+                return;
+            }
+#endif
 #ifdef ENABLE_K10
             if (gSubMenuSelection == 0)
                 gTxVfo->OUTPUT_POWER = OUTPUT_POWER_USER;
@@ -1107,6 +1121,9 @@ void MENU_ShowCurrentSetting(void)
             break;
 
         case MENU_TXP:
+#ifdef ENABLE_OLAFI
+            if (RADIO_TurboSelected(gTxVfo)) { gSubMenuSelection = 4; break; }
+#endif
 #ifdef ENABLE_K10
             if (gTxVfo->OUTPUT_POWER == OUTPUT_POWER_USER)
                 gSubMenuSelection = 0;

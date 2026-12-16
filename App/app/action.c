@@ -199,6 +199,16 @@ bool ACTION_IsAvailable(uint8_t action)
 
 void ACTION_Power(void)
 {
+#ifdef ENABLE_OLAFI
+    if (gTxVfo == gTurboVfo) {
+        gTurboVfo = NULL;
+        gTxVfo->OUTPUT_POWER = OUTPUT_POWER_LOW1;
+    } else if (gTxVfo->OUTPUT_POWER == OUTPUT_POWER_HIGH && RADIO_TurboAvailable(gTxVfo)) {
+        gTurboVfo = gTxVfo;
+        gRequestDisplayScreen = gScreenToDisplay;
+        return;
+    } else
+#endif
 #ifdef ENABLE_K10
     if (gTxVfo->OUTPUT_POWER == OUTPUT_POWER_MID)
         gTxVfo->OUTPUT_POWER = OUTPUT_POWER_HIGH;

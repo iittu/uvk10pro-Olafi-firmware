@@ -3196,7 +3196,13 @@ Skip:
     }
 
     if (gFlagPrepareTX) {
+#ifdef ENABLE_OLAFI
+        gTurboPTT = Key == KEY_PTT && bKeyPressed && gPttIsPressed;
+#endif
         RADIO_PrepareTX();
+#ifdef ENABLE_OLAFI
+        gTurboPTT = false;
+#endif
         gFlagPrepareTX = false;
     }
 

@@ -270,8 +270,42 @@ uint16_t RADIO_FindNextChannel(uint16_t Channel, int8_t Direction, bool bCheckSc
     return 0xFFFF;
 }
 
+#ifdef ENABLE_OLAFI
+// T belongs to a live VFO only. Never encode it in an old channel or an App profile.
+uint8_t gTurboEnabled;
+VFO_Info_t *gTurboVfo;
+bool gTurboPTT;
+static uint16_t turboPA;
+
+bool RADIO_TurboSelected(const VFO_Info_t *v)
+{
+    return v == gTurboVfo && (gCurrentFunction != FUNCTION_TRANSMIT || gPttIsPressed);
+}
+
+bool RADIO_TurboAvailable(const VFO_Info_t *v)
+{
+    if (!gTurboEnabled || v->Modulation != MODULATION_FM) return false;
+    uint32_t f = v->pTX->Frequency;
+    bool vhf = f >= 14400000 && f <= 14800000;
+    if (!vhf && (f < 43000000 || f > 45000000)) return false;
+    // Stock calibration group 2 plus the band gain, never an extrapolated fourth row.
+    uint8_t t[4];
+    PY25Q16_ReadBuffer(0x200ae + (vhf ? 2 : 5)*16, t, sizeof(t));
+    if (t[3] > 63) return false;
+    for (unsigned i=0; i<3; i++) if (!t[i] || t[i] == 255) return false;
+    uint8_t bias = FREQUENCY_CalculateOutputPower(t[0], t[1], t[2],
+        vhf ? 13600000 : 40000000, vhf ? 14600000 : 43500000,
+        vhf ? 17399990 : 46999990, f);
+    turboPA = (bias << 8) | 0x80 | t[3];
+    return true;
+}
+
+#endif
 void RADIO_InitInfo(VFO_Info_t *pInfo, const uint16_t ChannelSave, const uint32_t Frequency)
 {
+#ifdef ENABLE_OLAFI
+    if (pInfo == gTurboVfo) gTurboVfo = NULL;
+#endif
     memset(pInfo, 0, sizeof(*pInfo));
 
     pInfo->Band                     = FREQUENCY_GetBand(Frequency);
@@ -317,6 +351,10 @@ void RADIO_ValidateAndSetCode(FREQ_Config_t *pFreq_Config, uint8_t tmp) {
 void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure)
 {
     VFO_Info_t *pVfo = &gEeprom.VfoInfo[VFO];
+#ifdef ENABLE_OLAFI
+    if (pVfo == gTurboVfo) gTurboVfo = NULL;
+#endif
+
 
 #ifndef ENABLE_K10
     if (!gSetting_350EN) {
@@ -1091,6 +1129,11 @@ static void RADIO_SetTxParametersEx(bool fm)
 
     SYSTEM_DelayMs(fm * 5);
 
+#ifdef ENABLE_OLAFI
+    if (gTurboPTT && gCurrentVfo == gTurboVfo)
+        BK4819_WriteRegister(BK4819_REG_36, turboPA);
+    else
+#endif
     BK4819_SetupPowerAmplifier(gCurrentVfo->TXP_CalculatedSetting, gCurrentVfo->pTX->Frequency);
 #ifdef ENABLE_K10
     K10_PROTO_PaHook();                 /* stock 0x02C9 TX calibration bias / gain */
@@ -1374,6 +1417,11 @@ void RADIO_PrepareTX(void)
         State = VFO_STATE_TX_DISABLE;
     }
 
+#ifdef ENABLE_OLAFI
+    // Revalidate before the PA is enabled. A failed T request cannot fall through to H.
+    if (gTurboPTT && gCurrentVfo == gTurboVfo && !RADIO_TurboAvailable(gCurrentVfo))
+        State = VFO_STATE_TX_DISABLE;
+#endif
     if (State != VFO_STATE_NORMAL) {
 #ifdef ENABLE_OLAFI
         if (gPttOnB) RADIO_SelectCurrentVfo();

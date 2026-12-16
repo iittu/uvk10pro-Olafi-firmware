@@ -174,7 +174,7 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
     if (solo && tx == rx) GUI_DrawTiny("SIMPLEX", 2, y);
     if (solo && !vfo->pRX->CodeType && !vfo->pTX->CodeType)
         GUI_DrawTiny("TONE OFF", 94, y);
-    sprintf(text, "%s %c %c%c", mod, "LMH"[RADIO_K10PowerLevel(vfo->OUTPUT_POWER)],
+    sprintf(text, "%s %c %c%c", mod, RADIO_TurboSelected(vfo) ? 'T' : "LMH"[RADIO_K10PowerLevel(vfo->OUTPUT_POWER)],
             vfo->CHANNEL_BANDWIDTH == BANDWIDTH_WIDE ? 'W' : 'N', vfo->FrequencyReverse ? 'R' : ' ');
     GUI_DrawTiny(text, solo ? 46 : 44, y);
     olafi_draw_tone(76, y, 'R', vfo->pRX);
@@ -224,10 +224,10 @@ static void olafi_draw_main(void)
         center_line = CENTER_LINE_DTMF_DEC; // Let the 500 ms expiry timer run.
         GUI_DrawTiny(gDTMF_RX_live, 2, y + 1);
     } else if (gCurrentFunction == FUNCTION_TRANSMIT) {
-        const unsigned power = RADIO_K10PowerLevel(gCurrentVfo->OUTPUT_POWER);
-        sprintf(text, "TX %c", "LMH"[power]);
+        const unsigned power = RADIO_TurboSelected(gCurrentVfo) ? 3 : RADIO_K10PowerLevel(gCurrentVfo->OUTPUT_POWER);
+        sprintf(text, "TX %c", "LMHT"[power]);
         GUI_DrawTiny(text, 1, y + 1);
-        for (unsigned i = 0; i < 3u * (power + 1u); ++i)
+        for (unsigned i = 0; i < (power == 3 ? 9u : 3u * (power + 1u)); ++i)
             memset(&gFrameBuffer[page][24u + i*5u], 0x3e, 4);
 #ifdef ENABLE_AUDIO_BAR
         if (gSetting_mic_bar) {

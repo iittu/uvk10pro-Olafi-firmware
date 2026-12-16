@@ -129,7 +129,7 @@ if(ENABLE_OLAFI)
     if(NOT ENABLE_K10 OR NOT ENABLE_K10_ZH OR NOT ENABLE_FEAT_F4HWN_OVERLAY_APPS)
         message(FATAL_ERROR "Olafi requires the bilingual K10 board and app loader")
     endif()
-    target_sources(${EXE_NAME} PRIVATE App/olafi_float.c)
+    target_sources(${EXE_NAME} PRIVATE App/olafi_float.c App/olafi_div.s)
     set_source_files_properties(App/olafi_float.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
     # One LTO unit can address adjacent globals from a shared Thumb base
     # register. Per-variable sections prevent GCC from forming those anchors.

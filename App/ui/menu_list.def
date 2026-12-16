@@ -182,6 +182,9 @@
     // hidden menu items from here on
     // enabled if pressing both the PTT and upper side button at power-on
     MENU_ITEM(LCD_LABEL(L_F_LOCK, "F Lock", "频段锁"),      MENU_F_LOCK        )
+#ifdef ENABLE_OLAFI
+    MENU_ITEM("Turbo", MENU_TURBO)
+#endif
 #ifndef ENABLE_FEAT_F4HWN
     MENU_ITEM(LCD_LABEL(L_TX_200, "Tx 200", "发200"),      MENU_200TX         ) // was "200TX"
     MENU_ITEM(LCD_LABEL(L_TX_350, "Tx 350", "发350"),      MENU_350TX         ) // was "350TX"

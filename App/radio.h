@@ -160,6 +160,13 @@ uint16_t RADIO_FindNextChannel(uint16_t ChNum, int8_t Direction, bool bCheckScan
 void     RADIO_InitInfo(VFO_Info_t *pInfo, const uint16_t ChannelSave, const uint32_t Frequency);
 void     RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure);
 #ifdef ENABLE_K10
+#ifdef ENABLE_OLAFI
+extern uint8_t gTurboEnabled;
+extern VFO_Info_t *gTurboVfo;
+extern bool gTurboPTT;
+bool RADIO_TurboAvailable(const VFO_Info_t *v);
+bool RADIO_TurboSelected(const VFO_Info_t *v);
+#endif
 /* Index into the stock low/mid/high PA calibration table. */
 uint8_t  RADIO_K10PowerLevel(uint8_t setting);
 #endif
