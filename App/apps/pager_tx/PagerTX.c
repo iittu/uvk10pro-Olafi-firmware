@@ -280,7 +280,7 @@ static bool handle(const app_api_t *a, Editor *e, unsigned key)
     } else if (key == APP_KEY_PTT) {
         e->tapped = a->ticks_ms();
         if (!*len && m != TONE) e->notice = T_EMPTY;
-        else if (a->api_size < sizeof(*a) || !a->pager_status) e->notice = T_UPDATE;
+        else if (a->api_size < APP_API_SIZE_OLAFI_PAGER || !a->pager_status) e->notice = T_UPDATE;
         else {
             e->preview_freq = a->tx_freq();
             a->battery_sample();

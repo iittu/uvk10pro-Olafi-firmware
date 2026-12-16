@@ -596,6 +596,7 @@ typedef struct app_api {
 #define APP_API_SIZE_OLAFI_APRS 492u
 #define APP_API_SIZE_OLAFI_MODEM 496u
 #define APP_API_SIZE_OLAFI_TRACK 508u
+#define APP_API_SIZE_OLAFI_PAGER 520u
 #define APP_API_SIZE_OLAFI_LOG 528u
 #define APP_RX_SESSION_BYTES 1032u
 
@@ -623,7 +624,7 @@ _Static_assert(offsetof(app_api_t, handoff) == 356u &&
 #if defined(ENABLE_K10) || defined(APP_K10)
                offsetof(app_api_t, ui_english) == APP_API_SIZE_K10 && offsetof(app_api_t, fm_shortcut) == 436u &&
                offsetof(app_api_t, utc_seconds) == 440u &&
-               offsetof(app_api_t, sms_history) == APP_API_SIZE_OLAFI && offsetof(app_api_t, orbit_read) == APP_API_SIZE_OLAFI_SMS && offsetof(app_api_t, si_control) == APP_API_SIZE_OLAFI_ORBIT && offsetof(app_api_t, sat_radio) == APP_API_SIZE_OLAFI_SI && offsetof(app_api_t, ime_key) == APP_API_SIZE_OLAFI_TUNER && offsetof(app_api_t, aprs_read) == APP_API_SIZE_OLAFI_IME && offsetof(app_api_t, aprs_sample) == APP_API_SIZE_OLAFI_APRS && offsetof(app_api_t, aprs_push) == APP_API_SIZE_OLAFI_MODEM && offsetof(app_api_t, aprs_station) == APP_API_SIZE_OLAFI_TRACK && offsetof(app_api_t, pager_status) == 516u && offsetof(app_api_t, aprs_log) == 520u && offsetof(app_api_t, rx_filter) == 524u && sizeof(app_api_t) == 528u,
+               offsetof(app_api_t, sms_history) == APP_API_SIZE_OLAFI && offsetof(app_api_t, orbit_read) == APP_API_SIZE_OLAFI_SMS && offsetof(app_api_t, si_control) == APP_API_SIZE_OLAFI_ORBIT && offsetof(app_api_t, sat_radio) == APP_API_SIZE_OLAFI_SI && offsetof(app_api_t, ime_key) == APP_API_SIZE_OLAFI_TUNER && offsetof(app_api_t, aprs_read) == APP_API_SIZE_OLAFI_IME && offsetof(app_api_t, aprs_sample) == APP_API_SIZE_OLAFI_APRS && offsetof(app_api_t, aprs_push) == APP_API_SIZE_OLAFI_MODEM && offsetof(app_api_t, aprs_station) == APP_API_SIZE_OLAFI_TRACK && offsetof(app_api_t, pager_status) == 516u && offsetof(app_api_t, aprs_log) == APP_API_SIZE_OLAFI_PAGER && offsetof(app_api_t, rx_filter) == 524u && sizeof(app_api_t) == 528u,
 #else
                sizeof(app_api_t) == 408u,
 #endif
