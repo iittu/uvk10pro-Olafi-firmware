@@ -1,13 +1,13 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v1.2.5",
+  "version": "v1.2.6",
   "bundle": "Olafi-K10-Pro.zip",
   "configSchema": "Olafi-K10-Pro/2",
-  "commit": "e32296039e164324d71c96d7f0d0a6c19307d98d",
+  "commit": "5f2703df756d6cd1d97a05d6d518041a3a255c2b",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122728,
-    "sha256": "7b0ff5eaa75a273979c5996022dc8f4695da3da121ee9cf25a6de6292d3174ab"
+    "bytes": 122488,
+    "sha256": "3d30ce6a0342f6ef0383d6363e365c685012b5d930086ca09c14a60a98484c12"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -625,27 +625,27 @@
     },
     {
       "name": "BB Pager RX",
-      "code": 4064,
-      "assets": 556,
+      "code": 4080,
+      "assets": 2554,
       "api_min": 4,
-      "sha256": "a09581f5a692c99a36ed8d315b7fdf630e6f5c88e0a7741c6020953665271d93",
+      "sha256": "aa544dcb15f3872cc5e5128ffbc991bb1ed454de3c80fe952bd25447e8e5eb04",
       "needsBeam": false,
       "id": "pager_rx",
-      "label": "BB Pager RX · 个人传呼机",
+      "label": "BB Pager RX 1.1 · 中文传呼接收",
       "file": "apps/pager_rx.app",
-      "bytes": 4684
+      "bytes": 6698
     },
     {
       "name": "Pager TX",
-      "code": 4036,
-      "assets": 706,
+      "code": 4076,
+      "assets": 698,
       "api_min": 4,
-      "sha256": "d42adfc8451638ec35c780e1e06e1d48dc7e2b0c39538f99d40b8856ceabcbe4",
+      "sha256": "c0aeb0e6ae1ad193bd0338f03a8df00f7ad8f0321bf0edb00795254c59c5e5de",
       "needsBeam": false,
       "id": "pager_tx",
-      "label": "Pager TX 1.1 · POCSAG 传呼发射",
+      "label": "Pager TX 1.2 · 中文传呼发射",
       "file": "apps/pager_tx.app",
-      "bytes": 4806
+      "bytes": 4838
     },
     {
       "name": "PICKRAY",
