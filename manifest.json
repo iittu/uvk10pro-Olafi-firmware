@@ -1,13 +1,13 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v1.2.8",
+  "version": "v1.3.0",
   "bundle": "Olafi-K10-Pro.zip",
   "configSchema": "Olafi-K10-Pro/2",
-  "commit": "4256deb84536fe753078ccf04f1cf8d62d5d3d6f",
+  "commit": "d87c5f65dcb9950a0cdf4850e7ee60863597fac6",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122844,
-    "sha256": "48ff61b95735b999a3c958dcf8ef5c20afe5430d65b85b7e6578e794fae9a3ac"
+    "bytes": 122696,
+    "sha256": "1dabb461863dbcf6a20bdb007b36c0e8210e3855cece36ca4f5111db53f0438b"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -130,6 +130,18 @@
       "label": "APRS Link TX",
       "file": "apps/aprslinktx.app",
       "bytes": 6433
+    },
+    {
+      "name": "APRS Log",
+      "code": 3360,
+      "assets": 0,
+      "api_min": 4,
+      "sha256": "274e8f777ca0fecf9707dab598f9400ad3bc74d48ea298ca24850917e7cc8943",
+      "needsBeam": false,
+      "id": "aprslog",
+      "label": "APRS Log · 后台接收与历史",
+      "file": "apps/aprslog.app",
+      "bytes": 3424
     },
     {
       "name": "APRS RX",
@@ -432,6 +444,18 @@
       "bytes": 2537
     },
     {
+      "name": "FM Watch",
+      "code": 1500,
+      "assets": 0,
+      "api_min": 4,
+      "sha256": "6dbe95128bc59953c6545846ab11fddcd954d2db391159f75016ab15d392a72d",
+      "needsBeam": false,
+      "id": "fmwatch",
+      "label": "FM Watch · 对讲优先",
+      "file": "apps/fmwatch.app",
+      "bytes": 1564
+    },
+    {
       "name": "FoxHunt",
       "code": 3008,
       "assets": 197,
@@ -442,6 +466,18 @@
       "label": "FoxHunt",
       "file": "apps/foxhunt.app",
       "bytes": 3269
+    },
+    {
+      "name": "FT8 Link",
+      "code": 1528,
+      "assets": 0,
+      "api_min": 4,
+      "sha256": "a3e0f0538bce11b0e5860b0afa6fb320f7c2dcd47ec721be24ad1d20f1a44165",
+      "needsBeam": false,
+      "id": "ft8link",
+      "label": "FT8 Link · USB 接收音频",
+      "file": "apps/ft8link.app",
+      "bytes": 1592
     },
     {
       "name": "GeoNav",

@@ -539,9 +539,15 @@ try {
   for (const [mode, button] of [['shortwave', 'sw-upgrade'], ['radio', 'radio-upgrade']]) {
     $(button).hidden = recovery || !groups[mode].every(id => manifest.apps.some(app => app.id === id));
   }
-  // Select the pair or either pager. Installation still requires a click.
+  // A shared link only selects apps. Installation still requires a click.
   const preset = new URL(location.href).searchParams.get('apps');
-  if (!recovery && ['pager', 'pager_rx', 'pager_tx'].includes(preset)) {
+  const field=['aprslog','fmwatch','ft8link'];
+  if (!recovery && (preset==='field' || field.includes(preset))) {
+    for(const item of manifest.apps)
+      if(preset==='field' ? field.includes(item.id) : item.id===preset) selected.add(item.id);
+    $('filter').value=preset==='field'?'':preset;
+    renderApps();
+  } else if (!recovery && ['pager', 'pager_rx', 'pager_tx'].includes(preset)) {
     $('filter').value = preset;
     for (const item of manifest.apps) {
       if (preset === 'pager' ? ['pager_tx', 'pager_rx'].includes(item.id) : item.id === preset) selected.add(item.id);

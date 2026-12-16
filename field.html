@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b0b15">
+  <title>电台接收室 · Olafi Studio</title>
+  <link rel="stylesheet" href="field.css">
+  <script defer src="field-core.js"></script>
+  <script defer src="ft8.js"></script>
+  <script defer src="field.js"></script>
+</head>
+<body>
+<header><a href="./" class="brand"><svg viewBox="0 0 44 36" aria-hidden="true"><path stroke="#b7ff63" d="M4 17v4m6-12v18m6-23v14"/><path stroke="#a28aff" d="M16 24v7m6-20v15m6-18v12"/><path stroke="#ff7dbd" d="M28 26v2m6-14v7"/></svg>Olafi <span>Studio</span></a>
+  <a class="install" href="./?apps=field#apps">安装三个接收应用 ↗</a>
+</header>
+<main>
+  <div class="intro"><div><small>UV-K10 PRO　 /　V1.3</small><h1>电台接收室</h1></div><p>位置与录音只在当前浏览器处理。<br>刷新页面后会清空本页数据。</p></div>
+  <nav aria-label="接收工具"><a href="#aprs">APRS 队友</a><a href="#ft8">FT8 解码</a><a href="#aircopy">空中复制检查</a></nav>
+  <section id="aprs">
+    <div class="split">
+      <div>
+        <h2>接收位置与消息</h2>
+        <p>打开手台蓝牙，在 APRS Log 按 2 确认转发。按 1 绑定当前 FM 频率，退出到主屏，或使用 APRS 接收页。</p>
+        <div class="controls"><button id="connect">连接蓝牙</button><label class="button">导入历史<input type="file" id="backup" accept=".bin"></label></div>
+        <p id="ble" role="status">未连接。可导入完整 USB 备份解压后的 pass1.bin 或 pass2.bin。</p>
+        <p id="importStatus" role="status"></p>
+        <div class="controls"><button class="secondary" id="export" disabled>导出奥维 KML</button><button class="quiet" id="clear">清空本页</button></div>
+        <p>导出每个呼号最新的接收位置，再到奥维地图导入文件。蓝牙每帧最多 128 字节，转发也包含消息正文。</p>
+      </div>
+      <div class="plot"><div class="plotTitle"><span>相对位置 · 北向上</span><strong id="stations">0 个呼号</strong></div><canvas id="sky" role="img" aria-label="接收位置分布"></canvas><p id="scale">等待接收位置</p></div>
+    </div>
+    <div id="points"></div>
+    <div class="row"><h2>收发记录</h2><span id="count">0 条</span></div>
+    <div id="messages" class="table"></div>
+  </section>
+  <section id="ft8" hidden>
+    <div class="split">
+      <div><h2>本地 FT8 解码</h2><p>手台调到接收频率并选择合适的解调模式，打开 FT8 Link。连接 USB 后，在 15 秒时隙开始前按手台 MENU 采音。EXIT 可中断。</p>
+        <label>音频中心频率 <input id="center" type="number" min="200" max="3500" value="1250"> Hz</label>
+        <p>搜索中心左右各 150 Hz。支持标准呼号、网格、信号报告及自由文本。仅显示通过纠错与 CRC 校验的消息。</p>
+        <div class="controls"><button id="usb">连接 USB 采音</button><label class="button">打开录音<input id="audio" type="file" accept=".wav,.pcm,.raw"></label></div>
+        <p>可使用 12.5–20 秒的 WAV 录音或 8 kHz 单声道、16 位小端 PCM。</p>
+      </div>
+      <div class="plot"><div class="plotTitle"><span>音频波形</span><strong id="duration">8 kHz</strong></div><canvas id="wave" role="img" aria-label="接收音频的幅度"></canvas><p id="ftStatus" role="status">等待音频</p></div>
+    </div>
+    <div class="row"><h2>解码结果</h2><button class="secondary" id="again" disabled>重新解码</button></div>
+    <div id="results" class="table"></div>
+  </section>
+  <section id="aircopy" hidden>
+    <h2>原厂空中复制帧检查</h2>
+    <p>仅用于检查中文版 8.01.49 的 BK4829 FIFO 原始录制文件，每帧 72 字节。逐帧核对 CRC、分组、重复内容和结束帧数量。完整后只导出信道号、接收频率和频段。</p>
+    <div class="controls"><label class="button">打开帧文件<input id="air" type="file" accept=".bin,.raw,.fifo"></label><button class="secondary" id="csv" disabled>导出信道 CSV</button></div>
+    <p id="airStatus" role="status">只读工具。不会收发无线复制指令，也不会改写手台配置。</p>
+    <div id="channels" class="table"></div>
+  </section>
+</main>
+</body></html>
