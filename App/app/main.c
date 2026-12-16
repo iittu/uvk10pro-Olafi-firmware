@@ -1303,7 +1303,9 @@ static bool k10_main_key(KEY_Code_t key, bool pressed, bool held)
     if (!held && (gInputBoxIndex || prefixed == gSetting_function_first))
         MAIN_Key_DIGITS(key, false, false);
     else if (!gInputBoxIndex)
-        k10_digit(key, held);
+        // In digit-first mode holding a digit is the printed shortcut.
+        // Prefix a hold for the secondary function. Retain function-first holds.
+        k10_digit(key, held && (prefixed || gSetting_function_first));
 #else
     if (gK10DialArmed || gInputBoxIndex) {
         if (!pressed && !held) {

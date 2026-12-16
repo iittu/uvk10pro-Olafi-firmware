@@ -1367,7 +1367,9 @@ void RADIO_PrepareTX(void)
 
 #ifdef ENABLE_OLAFI
     if (gPttOnB)
-        gCurrentVfo = &gEeprom.VfoInfo[1];
+        // In the dual-row layout the LCD maps row B to selected XOR 1.
+        gCurrentVfo = &gEeprom.VfoInfo[(gEeprom.DUAL_WATCH || gEeprom.CROSS_BAND_RX_TX)
+                                      ? (gEeprom.TX_VFO ^ 1u) : 1u];
     else
 #endif
         RADIO_SelectCurrentVfo();

@@ -56,7 +56,14 @@ def check(build):
         assert r.byte("gCurrentFunction") == 1 and regs[0x30] & 4
         assert regs[0x39] << 16 | regs[0x38] == pair[1-first]
         r.call("GENERIC_Key_PTT", 0)
-    print("A to B and B to A with pending dual-watch poll passed")
+        put("gPttOnB", 1)
+        r.call("RADIO_PrepareTX")
+        assert r.byte("gCurrentFunction") == 1 and regs[0x30] & 4
+        assert regs[0x39] << 16 | regs[0x38] == pair[first]
+        r.call("GENERIC_Key_PTT", 0)
+        put("gPttOnB", 0)
+        assert r.cpu.mem_read(ee+tx,1)[0] == 1-first
+    print("A/B swap both ways: primary and lower-row PTT passed")
     for choice in (off, full, off):
         put("gF_LOCK", 1)
         put("gScreenToDisplay", 1)

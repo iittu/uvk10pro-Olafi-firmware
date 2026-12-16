@@ -563,7 +563,9 @@ void K10_APRS_Page(void)
     show(&profile, &packet, offset, status);
     KEY_Code_t last = KEYBOARD_GetKey();
     uint32_t deadline = SCHEDULER_Cycles(), poll = SCHEDULER_GetTick10ms();
-    uint32_t serviced = poll;
+#ifdef ENABLE_OLAFI
+    char received[12];
+#endif
     const uint32_t cycles_per_sample = SystemCoreClock / 8000;
     int32_t dc = 2048 * 256;
     for (;;) {
@@ -579,21 +581,22 @@ void K10_APRS_Page(void)
         if (len) {
 #ifdef ENABLE_OLAFI
             s->count=aprs_push(s,s->count,rx.frame,len);
-            s->nOk++;
+            sprintf(received, "RX %u", ++s->nOk);
+            status = received;
+#else
+            status = K10_TEXT("Received", "已收到");
 #endif
             offset = 0;
-            status = K10_TEXT("Received", "已收到");
             show(&profile, &packet, offset, status);
             deadline = SCHEDULER_Cycles();
         }
         uint32_t now = SCHEDULER_GetTick10ms();
-        if (now == serviced)
-            continue;
-        serviced = now;
-        K10_GPS_ServiceRX(rx.active);
-        if (now - poll < 5 || (rx.active && rx.length && now - poll < 50))
+        // Like GeoNav, yield between frames. A 330-byte AX.25 body with
+        // stuffing fits in 2.7 s. Bound the wait even on continuous noise.
+        if (now - poll < 5 || (rx.active && rx.length && now - poll < 270))
             continue;
         poll = now;
+        K10_GPS_ServiceRX(rx.active);
         KEY_Code_t key = KEYBOARD_GetKey();
         if (key != last && key != KEY_INVALID) {
             if (key == KEY_EXIT) { last=key; break; }

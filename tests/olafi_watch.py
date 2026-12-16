@@ -39,6 +39,8 @@ def watch(build, elf):
         r = cold(nor)
         assert mode(r) == (0, 0, selected), mode(r)
         for desired in (selected + 1, 0):
+            r.call("ProcessKey", 15, 1, 0)
+            r.call("ProcessKey", 15, 0, 0)
             for pressed, held in [(1, 0), (1, 1), (0, 1)]:
                 r.call("ProcessKey", key, pressed, held)
             assert bool(mode(r)[0]) == bool(desired), mode(r)

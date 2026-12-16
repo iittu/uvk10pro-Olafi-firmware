@@ -260,7 +260,7 @@ def check(elf):
     delays = []
     for pair in ((43850000, 43880000), (14550000, 43880000)):
         for selected, fixed, side in ((0, False, 0), (1, False, 0), (0, True, 0),
-                                      (1, True, 0), (0, False, 1)):
+                                      (1, True, 0), (1, False, 3), (1, True, 3), (0, False, 1)):
             store(ee + tx_sel, selected)
             store(ee + dw, selected + 1)
             store(ee + cross, selected + 1 if fixed else 0)
@@ -272,7 +272,7 @@ def check(elf):
             put("gScheduleDualWatch", 0, "<B")
             put("gDualWatchCountdown_10ms", 300, "<H")
             ticks(side, main=not side)
-            assert r.byte("gCurrentFunction") == 1 and frequency() == pair[1 if side else selected]
+            assert r.byte("gCurrentFunction") == 1 and frequency() == pair[selected ^ bool(side)]
             delay = remaining()
             for _ in range(15):
                 r.call("SysTick_Handler")
@@ -290,7 +290,7 @@ def check(elf):
             assert frequency() == pair[1 - selected] and remaining() == 10
             assert r.cpu.mem_read(ee + tx_sel, 1)[0] == selected
             delays.append(delay)
-        print("Post-TX dual watch", pair, "A/B, fixed A/B, side B (ms)", [n * 10 for n in delays[-5:]])
+        print("Post-TX dual watch", pair, "A/B, fixed A/B, side B (ms)", [n * 10 for n in delays[-7:]])
     assert all(n == 10 for n in delays), delays
 
     # Last toggle put RX on B with A selected. B PTT must return there.

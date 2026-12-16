@@ -66,6 +66,9 @@ def keypad(build):
     assert r.cpu.mem_read(r.sym["gFontF"], 9) in r.cpu.mem_read(r.sym["gStatusLine"], 128)
     key(2)
     assert not ticks() and actions == ["APRS"]
+    key(2, True)
+    assert actions.pop()=="APRS"
+    key(prefix)
     key(6, True)
     assert actions == ["APRS", "Apps"]
     for cancel in (prefix, back):
@@ -80,6 +83,8 @@ def keypad(build):
     save(1)
     r = cold()
     assert r.byte("gSetting_function_first")
+    key(6, True)
+    assert actions.pop() == "Apps"
     key(2)
     assert actions == ["APRS", "Apps", "APRS"]
     key(prefix)
