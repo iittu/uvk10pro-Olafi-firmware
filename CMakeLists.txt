@@ -133,13 +133,15 @@ if(ENABLE_OLAFI)
     set_source_files_properties(App/olafi_float.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
     # One LTO unit can address adjacent globals from a shared Thumb base
     # register. Per-variable sections prevent GCC from forming those anchors.
-    target_compile_options(${EXE_NAME} PRIVATE -Oz -finline-limit=360 -fno-move-loop-invariants -fno-tree-loop-im
+    # Size tuning measured on GCC 13.3 with the resident receive pipeline.
+    set(OLAFI_SIZE -fno-tree-scev-cprop -fno-ipa-ra -fno-tree-loop-ivcanon --param=case-values-threshold=8)
+    target_compile_options(${EXE_NAME} PRIVATE ${OLAFI_SIZE} -Oz -finline-limit=360 -fno-move-loop-invariants -fno-tree-loop-im
         -fno-tree-forwprop -fno-tree-dominator-opts -fno-data-sections -fsection-anchors)
     # Core/startup_py32f071xx.s already provides reset, data/BSS and
     # __libc_init_array. Omit the hosted CRT and its unused teardown code.
     target_link_options(${EXE_NAME} PRIVATE -nostartfiles)
     # LTO pointer analysis reduces the Olafi image on the 120 KiB target.
-    target_link_options(${EXE_NAME} PRIVATE -Oz -finline-limit=360 -fno-data-sections -fsection-anchors -fipa-pta -flto-partition=one -Wl,--sort-section=alignment)
+    target_link_options(${EXE_NAME} PRIVATE ${OLAFI_SIZE} -Oz -finline-limit=360 -fno-data-sections -fsection-anchors -fipa-pta -flto-partition=one -Wl,--sort-section=alignment)
     set(lcd_header "${CMAKE_CURRENT_BINARY_DIR}/olafi_lcd.h")
     set(lcd_pack "${CMAKE_CURRENT_BINARY_DIR}/OlafiLCD.bin")
     add_custom_command(OUTPUT "${lcd_header}" "${lcd_pack}"

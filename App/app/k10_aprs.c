@@ -9,6 +9,9 @@
 #include "apps/aprs_station.h"
 #ifdef ENABLE_OLAFI
 #include "apps/aprs_history.h"
+#include "apps/aprs_log.h"
+#include "app/uart.h"
+#include "driver/k10_ble.h"
 #endif
 #include "app/k10_aprs_modem.h"
 #include "app/k10_gps.h"
@@ -180,6 +183,9 @@ static const char *transmit(const uint8_t *frame, unsigned len, bool automatic)
     BK4819_EnterTxMute();
     BK4819_ToggleGpioOut(BK4819_GPIO1_PIN29_PA_ENABLE, false);
     BK4819_WriteRegister(BK4819_REG_70, 0);  /* release the AFSK tone generator */
+#ifdef ENABLE_OLAFI
+    if (!cancelled && !automatic) APRS_Record(frame,len,true);
+#endif
     return cancelled ? K10_TEXT("Listening", "接收中") : NULL;
 #endif
 }
@@ -270,8 +276,48 @@ static const char *beacon_due(bool in_page)
     return status;
 }
 
+#ifdef ENABLE_OLAFI
+/* On the selected FM channel, sample only when the receiver actually opens.
+ * Hand control back after a short search on ordinary speech. A real HDLC
+ * frame gets a continuous sampling interval with a hard limit and PTT abort. */
+static __attribute__((noinline)) void watch_packet(void)
+{
+    struct aprs_demodulator rx={0};
+    struct aprs_packet packet;
+    uint32_t ranks=ADC1->SQR3, sampling=ADC1->SMPR3;
+    LL_ADC_SetChannelSamplingTime(ADC1,LL_ADC_CHANNEL_9,LL_ADC_SAMPLINGTIME_41CYCLES_5);
+    LL_ADC_REG_SetSequencerRanks(ADC1,LL_ADC_REG_RANK_1,LL_ADC_CHANNEL_9);
+    uint32_t deadline=SCHEDULER_Cycles(), period=SystemCoreClock/8000;
+    int32_t dc=2048*256;
+    unsigned len=0;
+    for (unsigned i=0;i<21600;i++) {
+        if (!(i%80) && (KEYBOARD_K10TxKeyDown() || (i>=160 && !rx.active))) break;
+        deadline+=period;
+        while ((int32_t)(SCHEDULER_Cycles()-deadline)<0) {}
+        LL_ADC_REG_StartConversionSWStart(ADC1);
+        unsigned timeout=2000;
+        while(!LL_ADC_IsActiveFlag_EOS(ADC1) && --timeout) {}
+        if (!timeout) break;
+        int sample=LL_ADC_REG_ReadConversionData12(ADC1);
+        dc+=sample-(dc>>8);
+        len=aprs_receive_sample(&rx,sample-(dc>>8),&packet);
+        if (len) break;
+    }
+    ADC1->SMPR3=sampling;
+    ADC1->SQR3=ranks;
+    if (len) APRS_Record(rx.frame,len,false);
+}
+#endif
+
 void K10_APRS_Service(void)
 {
+#ifdef ENABLE_OLAFI
+    if (aprs_log.frequency && gCurrentFunction==FUNCTION_RECEIVE &&
+        gScreenToDisplay==DISPLAY_MAIN && g_SquelchLost && !gPttIsPressed &&
+        gScanStateDir==SCAN_OFF && !SerialConfigInProgress() &&
+        gRxVfo->Modulation==MODULATION_FM && gRxVfo->pRX->Frequency==aprs_log.frequency)
+        watch_packet();
+#endif
     (void)beacon_due(false);
 }
 
@@ -530,7 +576,14 @@ static const char *send_message(const struct aprs_station *p, const char *sender
     if (!p->call[0])
         return K10_TEXT("1:Call", "按1设置呼号");
     char to[10] = "", text[68] = "";
-    strcpy(to,sender);
+#ifdef ENABLE_OLAFI
+    if (aprs_log.ack[0]) {
+        strcpy(to,aprs_log.to);
+        strcpy(text,aprs_log.ack);
+        aprs_log.ack[0]=0;  /* Cancel also consumes it. No background reply. */
+    } else
+#endif
+        strcpy(to,sender);
     if (!edit_text(K10_TEXT("To: call-SSID", "目标呼号"), to, 9, K10_TEXT("MENU Next", "MENU继续")) ||
         !edit_text(K10_TEXT("Message", "消息正文"), text, 67, K10_TEXT("MENU Send", "MENU发送")))
         return K10_TEXT("Listening", "接收中");
@@ -597,6 +650,9 @@ void K10_APRS_Page(void)
             continue;
         poll = now;
         K10_GPS_ServiceRX(rx.active);
+#ifdef ENABLE_OLAFI
+        if (aprs_log.ble) K10_BLE_Service10ms();
+#endif
         KEY_Code_t key = KEYBOARD_GetKey();
         if (key != last && key != KEY_INVALID) {
             if (key == KEY_EXIT) { last=key; break; }

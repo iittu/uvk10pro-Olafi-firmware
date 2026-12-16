@@ -1120,7 +1120,7 @@ void UART_K10_ForwardAprs(const uint8_t *f, uint16_t n)
 {
     if (!K10_BLE_IsEnabled() || !K10_BLE_Linked())
         return;
-    static uint8_t r[4 + 4 + 128] __attribute__((aligned(4)));
+    uint8_t r[4 + 4 + 128] __attribute__((aligned(4)));
     if (n > 128) n = 128;
     memset(r, 0, sizeof(r));
     r[4] = (uint8_t)n; r[5] = (uint8_t)(n >> 8);

@@ -1,14 +1,8 @@
 /* UV-K10 Pro BLE link. Stock: power on = BK4829 GPIO5 + PB10/PB11 AF4 with
  * pull-up (0x8018994 / 0x801ab38), USART3 115200, RX by DMA; power off returns
  * PB10 to an input. Here the link carries the same K5 programming protocol as
- * USB/UART (app/uart.c, UART_PORT_BLE) plus a throughput test compatible with
- * uv-k10pro/bletest/ble_rate.py:
- *   phone -> radio  "R<n>\n"  stream 32 B packets at n B/s (0 = stop)
- *                   "E<x>\n"  echo the line back
- *   radio -> phone  55 AA seq16 27 B (seq+i) sum8        data
- *                   55 AB tx32 rx32 ovr16 rate16 up16 err16 ... sum8, once a second
- * The radio sends nothing on its own until the phone sent a test line, so a
- * plain protocol client never sees test packets. */
+ * USB/UART. Raw ASCII throughput commands belong in engineering builds only.
+ * A binary peer must never start that test stream by accident. */
 
 #include <string.h>
 #include "driver/k10_ble.h"
@@ -22,18 +16,27 @@
 #include "py32f071_ll_system.h"
 #include "py32f071_ll_usart.h"
 
+#ifdef ENABLE_OLAFI
+#include "k10_serial.h"
+#endif
 #define BLE_DMA LL_DMA_CHANNEL_6
 
 uint8_t BLE_DMA_Buffer[256];
 
 static bool     gOn;
 static uint8_t  gRd;                 /* test-line parser read index */
+static uint16_t gPendLen;
+static uint8_t gMfLen;
+static bool gBleLinked, gNameDue;
+#ifdef K10_BLE_BENCH
 static char     gLine[24];
 static uint8_t  gLineLen;
 static bool     gTestArmed;
 static uint16_t gRate, gSeq, gErr, gTick;
 static uint32_t gCredit, gTx, gRxCount, gUp;
 uint8_t  gK10BleRaw[128];            /* first 128 bytes after enable/clear, raw */
+
+#endif
 
 static void pins(bool af)
 {
@@ -53,6 +56,8 @@ void K10_BLE_SetEnabled(bool on)
     if (on == gOn)
         return;
     gOn = on;
+    gBleLinked = gNameDue = false;
+    gPendLen = gMfLen = 0;
     if (!on)
         UART_K10_EndBleSession();
     if (on) {
@@ -63,6 +68,9 @@ void K10_BLE_SetEnabled(bool on)
         pins(true);
 
         LL_DMA_DisableChannel(DMA1, BLE_DMA);
+#ifdef ENABLE_OLAFI
+        K10_RxDma(BLE_DMA,USART3,BLE_DMA_Buffer,LL_DMA_PRIORITY_MEDIUM);
+#else
         LL_DMA_InitTypeDef d;
         LL_DMA_StructInit(&d);
         d.Direction = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;
@@ -76,23 +84,30 @@ void K10_BLE_SetEnabled(bool on)
         d.NbData = sizeof(BLE_DMA_Buffer);
         d.Priority = LL_DMA_PRIORITY_MEDIUM;
         LL_DMA_Init(DMA1, BLE_DMA, &d);
+#endif
         LL_SYSCFG_SetDMARemap(DMA1, BLE_DMA, LL_SYSCFG_DMA_MAP_USART3_RD);
 
         LL_APB1_GRP1_ForceReset(LL_APB1_GRP1_PERIPH_USART3);
         LL_APB1_GRP1_ReleaseReset(LL_APB1_GRP1_PERIPH_USART3);
+#ifdef ENABLE_OLAFI
+        K10_SerialInit(USART3,115200);
+#else
         LL_USART_InitTypeDef u;
         LL_USART_StructInit(&u);
         u.BaudRate = 115200;
         u.TransferDirection = LL_USART_DIRECTION_TX_RX;
         LL_USART_Init(USART3, &u);
+#endif
         LL_USART_EnableDMAReq_RX(USART3);
         LL_DMA_EnableChannel(DMA1, BLE_DMA);
         LL_USART_Enable(USART3);
 
         gRd = (uint8_t)K10_BLE_RxPos();
+#ifdef K10_BLE_BENCH
         gLineLen = 0;
         gTestArmed = false;
         gRate = 0;
+#endif
     } else {
         LL_USART_Disable(USART3);
         LL_DMA_DisableChannel(DMA1, BLE_DMA);
@@ -122,7 +137,9 @@ void K10_BLE_Send(const void *p, uint32_t n)
         if (!t)
             return;
         LL_USART_TransmitData8(USART3, *b++);
+#ifdef K10_BLE_BENCH
         gTx++;
+#endif
     }
 }
 
@@ -130,7 +147,6 @@ void K10_BLE_Send(const void *p, uint32_t n)
  * MCU bytes that arrive while it is still handling the phone's write (the
  * echo / handshake answers went missing, spontaneous frames got through). */
 static uint8_t  gPend[400];
-static uint16_t gPendLen;
 static uint8_t  gRxQuiet10ms = 255;
 static uint8_t  gTxGap10ms = 255;       /* since the last frame: the module forwards ~16 frames/s */
 static uint8_t  gGapTicks = 7, gQuietTicks = 3;   /* tunable: 'G<n>' / 'Q<n>' test lines */
@@ -180,9 +196,7 @@ static void frame_now(const void *payload, uint16_t n)
  * version, 6 B address) at power-up, answered with 0x0321 + 16 B name like
  * stock (0x8002c20); 0x0323 = link state (1 connected / 0 not). */
 static uint8_t  gMf[40];
-static uint8_t  gMfLen;
-static bool     gBleLinked;
-static bool     gNameDue;
+
 
 bool K10_BLE_Linked(void) { return gOn && gBleLinked; }   /* module off = not linked */
 
@@ -190,10 +204,12 @@ static void module_byte(uint8_t b)
 {
     if (gMfLen == 0 && b != 0xAB) return;
     if (gMfLen == 1 && b != 0xCD) { gMfLen = (b == 0xAB) ? 1 : 0; return; }
+#ifdef K10_BLE_BENCH
     if (gMfLen == 1) {                  /* AB CD: a programming frame or a module event: */
         gTestArmed = false;             /* stop the throughput-test stream / status packets */
         gRate = 0;
     }
+#endif
     if (gMfLen >= sizeof(gMf)) { gMfLen = 0; return; }
     gMf[gMfLen++] = b;
     if (gMfLen < 4) return;
@@ -210,11 +226,15 @@ static void module_byte(uint8_t b)
         const bool l = gMf[8] != 0;
         if (l != gBleLinked)
             gUpdateStatus = true;       /* status bar: BT icon inverted while linked */
-        if (!l && gBleLinked) UART_K10_EndBleSession();
+        if (!l) {
+            gPendLen = 0;
+            UART_K10_EndBleSession();
+        }
         gBleLinked = l;
     }
 }
 
+#ifdef K10_BLE_BENCH
 static void test_line(void)
 {
     gLine[gLineLen] = 0;
@@ -243,6 +263,8 @@ static void test_line(void)
     }
 }
 
+#endif
+
 void K10_BLE_Service10ms(void)
 {
 #ifdef ENABLE_FEAT_F4HWN_SLEEP
@@ -257,11 +279,12 @@ void K10_BLE_Service10ms(void)
     const uint8_t wr = (uint8_t)K10_BLE_RxPos();
     while (gRd != wr) {
         const char c = (char)BLE_DMA_Buffer[gRd++];
+        gRxQuiet10ms = 0;
+        module_byte((uint8_t)c);
+#ifdef K10_BLE_BENCH
         if (gRxCount < sizeof(gK10BleRaw))
             gK10BleRaw[gRxCount] = (uint8_t)c;
         gRxCount++;
-        gRxQuiet10ms = 0;
-        module_byte((uint8_t)c);
         if (c == 0)
             continue;               /* the module emits 0x00 runs around (dis)connects */
         if ((uint8_t)c < 0x20 && c != '\n' && c != '\r') {
@@ -281,6 +304,7 @@ void K10_BLE_Service10ms(void)
         } else {
             gLineLen = 0;
         }
+#endif
     }
 
     if (gRxQuiet10ms < 255)
@@ -301,6 +325,7 @@ void K10_BLE_Service10ms(void)
         K10_BLE_SendFrame(m, sizeof(m));
     }
 
+#ifdef K10_BLE_BENCH
     if (!gTestArmed)
         return;
 
@@ -349,8 +374,10 @@ void K10_BLE_Service10ms(void)
         age = 0;
     }
     if (!gRate) { nb = 0; age = 0; }
+#endif
 }
 
+#ifdef K10_BLE_BENCH
 void K10_BLE_Diag(uint32_t out[18])
 {
     out[0] = gOn | (gTestArmed << 1) | ((uint32_t)gLineLen << 8);
@@ -387,3 +414,4 @@ void K10_BLE_SetBrr(uint16_t brr)
     gLineLen = 0;
     memset(gK10BleRaw, 0xEE, sizeof(gK10BleRaw));
 }
+#endif

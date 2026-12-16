@@ -23,6 +23,9 @@
 #include "py32f071_ll_gpio.h"
 #include "py32f071_ll_rcc.h"
 #include "py32f071_ll_usart.h"
+#ifdef ENABLE_OLAFI
+#include "k10_serial.h"
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN_K5VIEWER
 #include "driver/keyboard.h"
@@ -69,6 +72,9 @@ void UART_Init(void)
     {
         LL_DMA_DisableChannel(DMA1, DMA_CHANNEL);
 
+#ifdef ENABLE_OLAFI
+        K10_RxDma(DMA_CHANNEL,USARTx,UART_DMA_Buffer,LL_DMA_PRIORITY_HIGH);
+#else
         LL_DMA_InitTypeDef DMA_InitStruct;
         LL_DMA_StructInit(&DMA_InitStruct);
 
@@ -85,6 +91,7 @@ void UART_Init(void)
 
         LL_DMA_Init(DMA1, DMA_CHANNEL, &DMA_InitStruct);
 
+#endif
         LL_SYSCFG_SetDMARemap(DMA1, DMA_CHANNEL, LL_SYSCFG_DMA_MAP_USART1_RD);
 
     } while (0);
@@ -97,12 +104,16 @@ void UART_Init(void)
     {
         LL_USART_Disable(USARTx);
 
+#ifdef ENABLE_OLAFI
+        K10_SerialInit(USARTx,38400);
+#else
         LL_USART_InitTypeDef USART_InitStruct;
         LL_USART_StructInit(&USART_InitStruct);
 
         USART_InitStruct.BaudRate = 38400;
         USART_InitStruct.TransferDirection = LL_USART_DIRECTION_TX_RX;
         LL_USART_Init(USARTx, &USART_InitStruct);
+#endif
 
         LL_USART_EnableDMAReq_RX(USARTx);
 
@@ -117,7 +128,9 @@ void UART_Init(void)
 bool UART_SetBaudRate(uint32_t BaudRate)
 {
     uint32_t timeout = UART_TX_TIMEOUT_ITERATIONS;
+#ifndef ENABLE_OLAFI
     LL_RCC_ClocksTypeDef clocks;
+#endif
 
     // Never change BRR while the final byte of a frame is still on the wire.
     while (!LL_USART_IsActiveFlag_TC(USARTx) && timeout > 0u)
@@ -126,6 +139,11 @@ bool UART_SetBaudRate(uint32_t BaudRate)
     if (!LL_USART_IsActiveFlag_TC(USARTx))
         return false;
 
+#ifdef ENABLE_OLAFI
+    if (!BaudRate) return false;
+    LL_USART_Disable(USARTx);
+    USARTx->BRR=K10_Brr(BaudRate);
+#else
     LL_RCC_GetSystemClocksFreq(&clocks);
     if (BaudRate == 0u || clocks.PCLK1_Frequency == LL_RCC_PERIPH_FREQUENCY_NO)
         return false;
@@ -136,6 +154,7 @@ bool UART_SetBaudRate(uint32_t BaudRate)
                         LL_USART_GetOverSampling(USARTx), BaudRate);
 #else
     LL_USART_SetBaudRate(USARTx, clocks.PCLK1_Frequency, BaudRate);
+#endif
 #endif
     LL_USART_Enable(USARTx);
     return true;

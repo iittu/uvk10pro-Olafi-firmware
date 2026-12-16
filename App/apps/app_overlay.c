@@ -22,6 +22,7 @@
 #include "apps/app_menu.h"
 #ifdef ENABLE_OLAFI
 #include "app/k10_aprs.h"
+#include "apps/aprs_log.h"
 #include "apps/aprs_station.h"
 #include "app/k10_aprs_modem.h"
 #include "apps/aprs_history.h"
@@ -287,7 +288,7 @@ static uint8_t app_get_key(void)
 #endif
     static uint32_t gps_tick;
     uint32_t tick=SCHEDULER_GetTick10ms();
-    if (gps_tick!=tick) { gps_tick=tick; K10_GPS_Service10ms(); }
+    if (gps_tick!=tick) { gps_tick=tick; K10_GPS_Service10ms(); if (aprs_log.ble) K10_BLE_Service10ms(); }
 #endif
 #ifdef ENABLE_K10
     /* Top-row shortcuts belong to the main screen. A modal app receives
@@ -1056,6 +1057,7 @@ unsigned aprs_push(void *session, unsigned count, const uint8_t *body, uint16_t 
         if (s->team.list[j].index<HISTORY) s->team.list[j].index++;
     remember(&s->team,s,0);
     f->rssi=app_rssi_dbm();
+    APRS_Record(body,n,false);
     return count;
 }
 
@@ -1880,6 +1882,8 @@ static const app_api_t app_api = {
     .pager_status     = pager_status,
     .fm_shortcut      = &fm_shortcut,
 #ifdef ENABLE_OLAFI
+    .aprs_log = &aprs_log,
+    .rx_filter = BK4819_PickRXFilterPathBasedOnFrequency,
     .si_control = app_si_control,
     .sat_radio = app_sat_radio,
     .ime_key = Olafi_IME_Key,

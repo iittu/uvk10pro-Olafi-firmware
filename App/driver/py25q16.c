@@ -497,6 +497,18 @@ void PY25Q16_WriteBuffer(uint32_t Address, const void *pBuffer, uint32_t Size, b
 #endif
 }
 
+#ifdef ENABLE_OLAFI
+#include "apps/aprs_log.h"
+void PY25Q16_ProgramLogPage(uint32_t address,const uint8_t *data)
+{
+    if (address<LOG_BASE || address>=LOG_BASE+3*LOG_SLOTS*256 || (address&255)) return;
+    PY25Q16_InvalidateCache();
+    /* Finalize with the magic only after the body and CRC are programmed. */
+    SectorProgram(address+4,data+4,252,CMD_PROGRAM);
+    SectorProgram(address,data,4,CMD_PROGRAM);
+}
+#endif
+
 void PY25Q16_SectorErase(uint32_t Address)
 {
     Address = BankMap(Address);

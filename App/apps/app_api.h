@@ -215,6 +215,7 @@ enum {
 struct olafi_mailbox;
 struct app_si_receiver;
 struct olafi_ime;
+struct aprs_log;
 typedef struct app_api {
     /* Fixed four-byte prefix; services remain naturally pointer-aligned. */
     uint8_t   abi_major;            /* == APP_ABI_MAJOR                         */
@@ -579,6 +580,9 @@ typedef struct app_api {
     unsigned (*aprs_frame)(uint8_t *frame);
     /* Query only. No state is stored and ordinary TX checks never consult this. */
     uint8_t (*pager_status)(void);
+    /* v1.3.0. Volatile opt-in, never persisted by the app loader. */
+    struct aprs_log *aprs_log;
+    void (*rx_filter)(uint32_t frequency);
 
 #endif
 } app_api_t;
@@ -592,6 +596,7 @@ typedef struct app_api {
 #define APP_API_SIZE_OLAFI_APRS 492u
 #define APP_API_SIZE_OLAFI_MODEM 496u
 #define APP_API_SIZE_OLAFI_TRACK 508u
+#define APP_API_SIZE_OLAFI_LOG 528u
 #define APP_RX_SESSION_BYTES 1032u
 
 /* Serial ports and serial_ctl state bits (API level 3). */
@@ -618,7 +623,7 @@ _Static_assert(offsetof(app_api_t, handoff) == 356u &&
 #if defined(ENABLE_K10) || defined(APP_K10)
                offsetof(app_api_t, ui_english) == APP_API_SIZE_K10 && offsetof(app_api_t, fm_shortcut) == 436u &&
                offsetof(app_api_t, utc_seconds) == 440u &&
-               offsetof(app_api_t, sms_history) == APP_API_SIZE_OLAFI && offsetof(app_api_t, orbit_read) == APP_API_SIZE_OLAFI_SMS && offsetof(app_api_t, si_control) == APP_API_SIZE_OLAFI_ORBIT && offsetof(app_api_t, sat_radio) == APP_API_SIZE_OLAFI_SI && offsetof(app_api_t, ime_key) == APP_API_SIZE_OLAFI_TUNER && offsetof(app_api_t, aprs_read) == APP_API_SIZE_OLAFI_IME && offsetof(app_api_t, aprs_sample) == APP_API_SIZE_OLAFI_APRS && offsetof(app_api_t, aprs_push) == APP_API_SIZE_OLAFI_MODEM && offsetof(app_api_t, aprs_station) == APP_API_SIZE_OLAFI_TRACK && offsetof(app_api_t, pager_status) == 516u && sizeof(app_api_t) == 520u,
+               offsetof(app_api_t, sms_history) == APP_API_SIZE_OLAFI && offsetof(app_api_t, orbit_read) == APP_API_SIZE_OLAFI_SMS && offsetof(app_api_t, si_control) == APP_API_SIZE_OLAFI_ORBIT && offsetof(app_api_t, sat_radio) == APP_API_SIZE_OLAFI_SI && offsetof(app_api_t, ime_key) == APP_API_SIZE_OLAFI_TUNER && offsetof(app_api_t, aprs_read) == APP_API_SIZE_OLAFI_IME && offsetof(app_api_t, aprs_sample) == APP_API_SIZE_OLAFI_APRS && offsetof(app_api_t, aprs_push) == APP_API_SIZE_OLAFI_MODEM && offsetof(app_api_t, aprs_station) == APP_API_SIZE_OLAFI_TRACK && offsetof(app_api_t, pager_status) == 516u && offsetof(app_api_t, aprs_log) == 520u && offsetof(app_api_t, rx_filter) == 524u && sizeof(app_api_t) == 528u,
 #else
                sizeof(app_api_t) == 408u,
 #endif
