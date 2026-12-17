@@ -256,6 +256,12 @@ void UI_PrintStringSmall(const char *pString, uint8_t Start, uint8_t End, uint8_
 }
 
 
+// Radio frequencies use units of 10 Hz.
+int UI_FormatMHz(char *text, uint32_t frequency)
+{
+    return sprintf(text, "%u.%05u", frequency / 100000u, frequency % 100000u);
+}
+
 void UI_PrintStringSmallNormal(const char *pString, uint8_t Start, uint8_t End, uint8_t Line)
 {
     UI_PrintStringSmall(pString, Start, End, Line, FONT_GetSmallFont(UI_FONT_SETTING, false));

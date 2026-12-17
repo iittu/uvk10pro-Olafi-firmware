@@ -134,6 +134,7 @@ def burst(build, elf):
         r.cpu.mem_write(r.sym["gRxIdleMode"], b"\x01")
         samples.clear()
         r.call("APP_StartListening", 4)
+        assert struct.unpack("<I", r.cpu.mem_read(r.sym["gLastHeard"], 4))[0] == ((43850000+30000*v)<<1)|v
         r.call("UI_DisplayMain")
         levels = struct.unpack("<hh", r.cpu.mem_read(r.sym["gK10VfoRssi"], 4))
         assert levels[1 - v] == -200 and -100 < levels[v] < -50, levels

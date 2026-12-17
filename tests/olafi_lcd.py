@@ -216,9 +216,13 @@ def check(build, out):
         screen.call(status_symbol)
     frame = screen.frame()
     for start in (8, 40):
-        assert any(pixel(frame, x, y) for x in range(32, 126) for y in range(start, start + 12))
-        assert not any(pixel(frame, x, y) for x in range(32, 126) for y in range(start + 12, start + 16))
-        assert any(pixel(frame, x, y) for x in range(32, 126) for y in range(start + 16, start + 23))
+        # One page each for name, dial, and tuning information. Require
+        # a wide frequency and narrow, centered simplex parameter string.
+        assert any(pixel(frame,x,y) for x in range(32,126) for y in range(start,start+8))
+        for left in (50,94):
+            assert any(pixel(frame,x,y) for x in range(left,left+12) for y in range(start+8,start+16))
+        assert any(pixel(frame,x,y) for x in range(44,76) for y in range(start+16,start+24))
+        assert not any(pixel(frame,x,y) for x in range(76,128) for y in range(start+16,start+24))
     out.mkdir(parents=True, exist_ok=True)
     png(out / "olafi-screen.png", frame)
 

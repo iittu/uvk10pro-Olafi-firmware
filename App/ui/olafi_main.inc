@@ -22,8 +22,7 @@ static void olafi_highlight_frequency(unsigned page, bool under_name)
         }
         unsigned mask = left | current | right;
         if (under_name) {
-            /* Preserve the fine one-dot contour across the name page. */
-            if (current & 1u) gFrameBuffer[page - 1u][x] |= 0x80u;
+            /* The preceding page now belongs entirely to the channel name. */
             mask |= (current << 1) | (current >> 1);
         } else {
             /* Two dots on each side, one above and below, rounded ends. */
@@ -36,12 +35,6 @@ static void olafi_highlight_frequency(unsigned page, bool under_name)
         current = right;
         right = right2;
     }
-}
-
-// Radio frequencies use units of 10 Hz.
-static int olafi_format_mhz(char *text, uint32_t frequency)
-{
-    return sprintf(text, "%u.%05u", frequency / 100000u, frequency % 100000u);
 }
 
 static void olafi_draw_tone(uint8_t x, uint8_t y, char side, const FREQ_Config_t *config)
@@ -60,7 +53,7 @@ static void olafi_draw_tone(uint8_t x, uint8_t y, char side, const FREQ_Config_t
     GUI_DrawTiny(text, x, y);
 }
 
-static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
+static __attribute__((noinline)) void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
 {
     const VFO_Info_t *vfo = &gEeprom.VfoInfo[v];
     const uint16_t channel = gEeprom.ScreenChannel[v];
@@ -74,6 +67,8 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
                sizeof(olafi_VFO_Default));
     if (active && !solo)
         memcpy(gFrameBuffer[line] + 14, transmit ? olafi_SEND : olafi_RECV, sizeof(olafi_SEND));
+    if (!solo && !active && gLastHeard == ((vfo->pRX->Frequency << 1) | v))
+        GUI_DrawTiny("LAST", 13, line * 8u + 1);
     if (memory) {
         if (gInputBoxIndex && selected)
             sprintf(text, "M%.4s", INPUTBOX_GetAscii());
@@ -128,25 +123,27 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
         else
             UI_DisplayFrequency(text, 32, line, false);
     } else if (solo) {
-        int length = olafi_format_mhz(text, f);
+        int length = UI_FormatMHz(text, f);
         UI_DisplayFrequency(text, (125 - (length - 1) * 13) / 2, line, false);
         if (active) olafi_highlight_frequency(line, false);
     } else if (memory && (name_freq || (!transmit && gEeprom.CHANNEL_DISPLAY_MODE != MDF_FREQUENCY))) {
-        if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_CHANNEL)
-            sprintf(text, "CH-%04u", channel + 1u);
-        else {
+        text[0] = 0;
+        if (gEeprom.CHANNEL_DISPLAY_MODE != MDF_CHANNEL)
             SETTINGS_FetchChannelName(text, channel);
-            if (!text[0]) sprintf(text, "CH-%04u", channel + 1u);
-        }
-        ZH_Draw(text, 32, 127, line * 8u, 7);
+        if (!text[0]) sprintf(text, "CH-%04u", channel + 1u);
         if (name_freq) {
-            olafi_format_mhz(text, f);
-            UI_PrintStringSmallNormal(text, 32, 127, line + 2u);
-            if (active) olafi_highlight_frequency(line + 2u, true);
-            return;
+            ZH_DrawSmall(text, 32, 127, line * 8u, 7);
+            UI_FormatMHz(text, f);
+            UI_PrintStringSmallNormal(text, 32, 127, line + 1u);
+            if (active) olafi_highlight_frequency(line + 1u, true);
+        } else {
+            ZH_Draw(text, 32, 127, line * 8u, 7);
         }
     } else {
-        sprintf(text, "%3u.%05u", f / 100000u, f % 100000u);
+        // K10 starts at 18 MHz. Pad two-digit MHz values so that
+        // the two fine digits always begin at column seven.
+        text[0] = ' ';
+        UI_FormatMHz(text + (f < 10000000u), f);
         if (f < _1GHz_in_KHz) {
             UI_PrintStringSmallNormal(text + 7, 113, 0, line + 1u);
             text[7] = 0;
@@ -166,7 +163,7 @@ static void olafi_draw_vfo(unsigned v, uint8_t line, bool selected, bool active)
     // 10 Hz precision fits before modulation, power and bandwidth at x=44.
     if (tx != rx) {
         text[0] = tx > rx ? '+' : '-';
-        int end = 1 + olafi_format_mhz(text + 1, tx > rx ? tx - rx : rx - tx);
+        int end = 1 + UI_FormatMHz(text + 1, tx > rx ? tx - rx : rx - tx);
         for (unsigned i = 0; i < 2 && text[end-1] == '0'; ++i)
             text[--end] = 0;
         GUI_DrawTiny(text, 0, y);
@@ -204,9 +201,9 @@ static void olafi_draw_main(void)
         const bool in_use = active == &gEeprom.VfoInfo[v];
         if (gScanRangeStart && v != selected && !in_use) {
             ZH_DrawSmall(LCD_STR("Scan range", "扫描范围"), 2, 0, line * 8u, 7);
-            olafi_format_mhz(text, gScanRangeStart);
+            UI_FormatMHz(text, gScanRangeStart);
             UI_PrintStringSmallNormal(text, 57, 0, line + 1u);
-            olafi_format_mhz(text, gScanRangeStop);
+            UI_FormatMHz(text, gScanRangeStop);
             UI_PrintStringSmallNormal(text, 57, 0, line + 2u);
         } else if (row < rows) {
             olafi_draw_vfo(v, line, row == 0, in_use);
@@ -236,6 +233,12 @@ static void olafi_draw_main(void)
             olafi_draw_mic_level(page);
         }
 #endif
+    } else if (gCpsDisplay_500ms) {
+        unsigned address = gCpsAddress;
+        bool attr = address >= 0x11000;
+        sprintf(text, "BT %c%04u %c", attr ? 'A' : 'M',
+                1 + (attr ? address - 0x11000 : address / 64), gCpsResult);
+        UI_PrintStringSmallNormal(text, 2, 0, page);
     } else if (FUNCTION_IsRx()) {
         /* Mooi's 13-segment geometry, using K10's band-corrected dBm and
          * VHF/UHF scale (S9 = -93 dBm, 6 dB/S-unit, 10 dB/over-range bar). */
@@ -287,7 +290,7 @@ static void olafi_draw_main(void)
             bool a = gEeprom.VfoInfo[selected].pTX->Frequency == beacon;
             bool b = rows == 2 && gEeprom.VfoInfo[selected ^ 1u].pTX->Frequency == beacon;
             int end = sprintf(text, "APRS %s", a ? (b ? "AB " : "A ") : (b ? "B " : ""));
-            olafi_format_mhz(text + end, beacon);
+            UI_FormatMHz(text + end, beacon);
             GUI_DrawTiny(text, 40, y + 1);
         }
     }

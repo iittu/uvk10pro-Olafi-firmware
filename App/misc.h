@@ -381,6 +381,10 @@ extern bool                  gEndOfRxDetectedMaybe;
 
 extern int16_t               gVFO_RSSI[2];
 extern uint8_t               gVFO_RSSI_bar_level[2];
+extern uint32_t gCpsAddress;
+extern char gCpsResult;
+extern volatile uint8_t gCpsDisplay_500ms;
+extern uint32_t gLastHeard; // RX frequency in 10 Hz units, VFO index in bit 0 after shift
 
 // battery critical, limit functionality to minimum
 extern uint8_t               gReducedService;

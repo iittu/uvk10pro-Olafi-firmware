@@ -71,19 +71,15 @@ def check(build):
                 if ink:
                     silhouette.update((x, y) for y in range(min(ink), max(ink)+1))
             assert silhouette
-            # The small frequency under the name starts on bit 0. Its top
-            # contour belongs to the last blank row of the preceding page.
-            ymin = -1 if first == 2 else 0
-            radius = 1 if first == 2 else 2
+            # Name and parameters own all their pixels, even during RX/TX.
+            ymin = 0
+            radius = 1 if first == 1 else 2
             if first == 0:
                 assert min(y for x, y in silhouette) >= 1
                 assert max(y for x, y in silhouette) < height-1
             outline = {(x+dx, y+dy) for x,y in silhouette
                        for dy in range(-1, 2) for dx in range(-radius+abs(dy), radius-abs(dy)+1)
                        if 0 <= x+dx < 128 and ymin <= y+dy < height}
-            if first == 2:
-                assert any(y == -1 for x, y in outline)
-                assert not any(b & 0x80 for b in expected[128+32:256])
             for x, y in outline:
                 expected[(first + y//8)*128+x] ^= 1 << (y%8)
             # Preserve background inside the text bounds, including above dots.
@@ -258,7 +254,7 @@ def check(build):
         cpu.mem_write(ee+rx, bytes([v]))
         cpu.mem_write(r.sym["gRxVfo"], struct.pack("<I", ee+vfo+v*size))
         for mode, tuning, pages in (
-            (name_freq, 14550000, (2,)), (name_freq, 43886725, (2,)),
+            (name_freq, 14550000, (1,)), (name_freq, 43886725, (1,)),
             (name, 14550000, ()),
             (channel_only, 14550000, ()), (freq, 2950000, (0,1)),
             (freq, 16795234, (0,1)), (freq, 11111111, (0,1)),
@@ -304,14 +300,16 @@ def check(build):
                 cpu.mem_write(addr+p_rx, struct.pack("<I", addr+tx_frequency))
                 cpu.mem_write(addr+p_tx, struct.pack("<I", addr+rx_frequency))
             resting = draw(0)
-            # Full-height Chinese glyphs, not the ASCII CH-xxxx fallback.
-            assert any(b & 0x0c for b in resting[start+160:start+256])
-            assert resting[start:start+256] == uplink[start:start+256]
-            assert (resting[start+256:start+384] == uplink[start+256:start+384]) == (down == up)
+            # Compact Chinese glyphs, not the ASCII CH-xxxx fallback.
+            assert any(b & 0x0c for b in resting[start+32:start+128])
+            assert resting[start:start+128] == uplink[start:start+128]
+            assert (resting[start+128:start+256] == uplink[start+128:start+256]) == (down == up)
             receiving = draw(3)
-            active_check(receiving, v, "olafi_RECV", resting, (2,))
+            active_check(receiving, v, "olafi_RECV", resting, (1,))
             sending = draw(1)
-            active_check(sending, v, "olafi_SEND", uplink, (2,))
+            expected = bytearray(uplink)
+            expected[start+256:start+384] = resting[start+256:start+384]
+            active_check(sending, v, "olafi_SEND", expected, (1,))
             r.call("UI_DisplayAudioBar")
             assert r.frame()[start:start+384] == sending[start:start+384]
             assert draw(0) == resting
@@ -325,7 +323,7 @@ def check(build):
     r.nor[0x4010:0x4020] = bytes(16)
     fallback = draw(0)
     assert any(fallback[5*128+32:6*128])
-    active_check(draw(1), 1, "olafi_SEND", fallback, (2,))
+    active_check(draw(1), 1, "olafi_SEND", fallback, (1,))
     cpu.mem_write(ee+mode_offset, bytes([freq]))
     numeric = draw(0)
     for mode in (name, channel_only):
@@ -406,6 +404,40 @@ def check(build):
     row_pixels(0, "+5.000", "FM L W", tx_tone="T100.0")
     row_pixels(1, "-0.600", "FM M N", "R023N", "T023I")
     png(figures/"olafi-vfo-indicators.png", r.frame())
+    tx_select, = layout(build, ["offsetof(__typeof__(gEeprom), TX_VFO)"])
+    for v in (0, 1):
+        cpu.mem_write(ee+channel+2*v,struct.pack("<H",v))
+    for display in (name, channel_only, freq, name_freq):
+        cpu.mem_write(ee+mode_offset,bytes([display]))
+        draw(0)
+        row_pixels(0, "+5.000", "FM L W", tx_tone="T100.0")
+        row_pixels(1, "-0.600", "FM M N", "R023N", "T023I")
+    r.nor[0x4010:0x4020]="应急中继".encode("gb2312").ljust(16,bytes(1))
+    cpu.mem_write(r.sym["gLastHeard"],struct.pack("<I",(43880000<<1)|1))
+    normal=draw(0)
+    marker=normal[653:669]
+    assert any(marker) and not any(normal[141:157])
+    png(figures/"olafi-channel-last.png",normal)
+    cpu.mem_write(r.sym["gCpsAddress"], struct.pack("<I",0x11080))
+    r.set_byte("gCpsResult",ord("!"))
+    r.set_byte("gCpsDisplay_500ms",24)
+    status = draw(0)
+    png(figures/"olafi-channel-ble.png",status)
+    assert status[:middle] == normal[:middle] and status[middle+128:] == normal[middle+128:]
+    r.set_byte("gCpsResult",ord("+"))
+    assert draw(0) != status != normal
+    r.set_byte("gCpsDisplay_500ms",0)
+    assert draw(0) == normal
+    cpu.mem_write(ee+tx_select,b"\1")
+    swapped=draw(0)
+    assert swapped[141:157]==marker and not any(swapped[653:669])
+    cpu.mem_write(b+rx_cfg,struct.pack("<I",43881250))
+    assert not any(draw(0)[141:157])
+    cpu.mem_write(b+rx_cfg,struct.pack("<I",43880000))
+    cpu.mem_write(ee+tx_select,b"\0")
+    cpu.mem_write(r.sym["gLastHeard"],bytes(4))
+    for v in (0, 1):
+        cpu.mem_write(ee+channel+2*v,struct.pack("<H",vfo_first+2))
     cpu.mem_write(b+rev, bytes([1]))
     cpu.mem_write(b+p_rx, struct.pack("<I", b+tx_cfg))
     cpu.mem_write(b+p_tx, struct.pack("<I", b+rx_cfg))

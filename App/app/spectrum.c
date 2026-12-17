@@ -1703,7 +1703,7 @@ static void ShowChannelName(uint32_t f)
 #endif
 
 static void FormatFrequency(uint32_t freq, char *buffer) {
-    sprintf(buffer, "%u.%05u", freq / 100000, freq % 100000);
+    UI_FormatMHz(buffer, freq);
 }
 
 static void DrawF(uint32_t f)

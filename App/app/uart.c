@@ -1229,11 +1229,17 @@ static bool K10_StockCommand(uint32_t Port, uint8_t *b)
             rd16(b+2) < 12 || rd32(b+12) != BLE_Timestamp)
             return true;
         const uint16_t n = rd16(b+8);
+        // Keep the last local result visible across disconnects without
+        // prolonging the radio's programming lock or exposing user data.
+        gCpsDisplay_500ms = 24;
+        gCpsAddress = rd32(b+4);
+        gCpsResult = '!';
         /* The stock advance flag can be set on channel writes. The reserved
          * byte must be zero, and K10_CPS_Write still bounds the address. */
         if (n > 128 || rd16(b+2) != 12u+n || rd16(b+10) > 1 ||
-            !K10_CPS_Write(rd32(b+4), b+16, n))
+            !K10_CPS_Write(gCpsAddress, b+16, n))
             return true;
+        gCpsResult = '+';
         memcpy(r+4,b+4,4);
         k10_reply(Port, 0x02C6, r, 4);
         return true;

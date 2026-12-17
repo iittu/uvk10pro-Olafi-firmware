@@ -92,6 +92,9 @@ void SysTick_Handler(void)
         
         DECREMENT_AND_TRIGGER(gTxTimerCountdown_500ms, gTxTimeoutReached);
         DECREMENT(gSerialConfigCountDown_500ms);
+#ifdef ENABLE_OLAFI
+        DECREMENT(gCpsDisplay_500ms);
+#endif
     }
 
     if ((gGlobalSysTickCounter & 3) == 0)

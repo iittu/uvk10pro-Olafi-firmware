@@ -819,6 +819,10 @@ void APP_StartListening(FUNCTION_Type_t function)
 #endif
     const unsigned int vfo = gEeprom.RX_VFO;
 
+    // Latch only accepted audio. A monitor key or scan hit is not a call.
+    if (function == FUNCTION_RECEIVE && gScanStateDir == SCAN_OFF)
+        gLastHeard = (gRxVfo->pRX->Frequency << 1) | vfo;
+
     // clear the other vfo's rssi level (to hide the antenna symbol)
     gVFO_RSSI_bar_level[!vfo] = 0;
 

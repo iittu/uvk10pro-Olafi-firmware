@@ -252,6 +252,10 @@ bool              gEndOfRxDetectedMaybe;
 
 int16_t           gVFO_RSSI[2];
 uint8_t           gVFO_RSSI_bar_level[2];
+uint32_t gCpsAddress;
+char gCpsResult;
+volatile uint8_t gCpsDisplay_500ms;
+uint32_t gLastHeard;
 
 uint8_t           gReducedService;
 uint8_t           gBatteryVoltageIndex;

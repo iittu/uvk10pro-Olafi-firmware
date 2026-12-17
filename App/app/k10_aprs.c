@@ -349,8 +349,8 @@ static __attribute__((noinline)) const char *edit_interval(void)
         UI_PrintStringSmallBold(K10_TEXT("Interval", "信标间隔"), 0, 127, 0);
         sprintf(line, "%u s", seconds);
         UI_PrintStringSmallNormal(line, 1, 0, 2);
-        sprintf(line, "TX %u.%05u", gTxVfo->pTX->Frequency / 100000u,
-                gTxVfo->pTX->Frequency % 100000u);
+        memcpy(line, "TX ", 3);
+        UI_FormatMHz(line + 3, gTxVfo->pTX->Frequency);
         GUI_DrawTiny(line, 59, 18);
         UI_PrintStringSmallNormal(K10_TEXT("0=OFF  5-3600 s", "0关闭 5-3600秒"), 0, 127, 4);
         UI_PrintStringSmallNormal("MENU OK  * DEL", 0, 127, 6);

@@ -66,6 +66,7 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
     void UI_PrintStringWithFont(const char *pString, uint8_t Start, uint8_t End,
                                 uint8_t Line, uint8_t Width, uint8_t font);
 #endif
+int UI_FormatMHz(char *text, uint32_t frequency);
 void UI_PrintStringSmallNormal(const char *pString, uint8_t Start, uint8_t End, uint8_t Line);
 void UI_PrintStringSmallNormalInverse(const char *pString, uint8_t Start, uint8_t End, uint8_t Line);
 void UI_PrintStringSmallBold(const char *pString, uint8_t Start, uint8_t End, uint8_t Line);

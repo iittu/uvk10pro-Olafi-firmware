@@ -76,6 +76,8 @@ def check(elf):
     token=0x12345678
     hello=encode(0x02bc,struct.pack('<II',token,0)+bytes(16))
     assert r.exchange(hello)[4:8] == struct.pack('<HH',0x2bd,52), r.output.hex()
+    # At least 30 ms from the last observed RX byte, not the previous tick.
+    assert r.clock >= 4
     r.cpu.mem_write(r.sym['gCurrentFunction'],b'\x04')  # FM squelch open
     def request(addr, data):
         return encode(0x2c5,struct.pack('<IHHI',addr,len(data),1,token)+data.ljust(128,b'\0'))
@@ -102,6 +104,21 @@ def check(elf):
         write(addr,page,20)
         write(addr,page,0)
         assert read(addr,128)==page
+    # Reproduce a list shorter than a page. Empty-page verification must
+    # not touch the name or data area. Active slots remain authoritative.
+    before=bytes(r.nor)
+    for pad in (0x07,0x0f,0x00):
+        write(0x11000,attrs[:100]+bytes([pad])*28,20)
+        write(0x11080,bytes([pad])*128,1)
+    assert read(0x11000,128)==attrs[:128]
+    assert bytes(r.nor)==before
+    assert not r.exchange(request(0x11000,bytes(128)))
+    assert not r.exchange(request(0x11080,b'\x00'))
+    assert not r.exchange(request(0x11080,b'\x05'*128))
+    assert r.byte('gCpsResult') == ord('!')
+    write(0x11380,attrs[896:],64)
+    assert r.byte('gCpsResult') == ord('+')
+    assert struct.unpack('<I', r.cpu.mem_read(r.sym['gCpsAddress'],4))[0] == 0x11380
     for i,data in enumerate(records):
         assert read(i*64,64)==data
     print('Background entries during transfer / with a reply queued:',

@@ -149,7 +149,9 @@ void K10_BLE_Send(const void *p, uint32_t n)
 static uint8_t  gPend[400];
 static uint8_t  gRxQuiet10ms = 255;
 static uint8_t  gTxGap10ms = 255;       /* since the last frame: the module forwards ~16 frames/s */
-static uint8_t  gGapTicks = 7, gQuietTicks = 3;   /* tunable: 'G<n>' / 'Q<n>' test lines */
+// The service counts the tick that observed the final RX byte as tick
+// one. Wait three further intervals before handing a reply to the module.
+static uint8_t  gGapTicks = 7, gQuietTicks = 4;   /* tunable: 'G<n>' / 'Q<n>' test lines */
 #define TX_GAP_10MS gGapTicks
 
 #ifdef ENABLE_OLAFI

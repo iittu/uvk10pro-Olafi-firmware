@@ -34,13 +34,19 @@ static bool empty(const channel_t *c)
 }
 
 /* The mobile client's band boundaries differ from the F4HWN bands. */
-static uint8_t mobile_band(const channel_t *c)
+static uint8_t mobile_band(unsigned ch)
 {
     static const uint32_t upper[] = {7600000, 13600000, 17400000, 35000000, 40000000, 47000000};
-    if (empty(c))
-        return 0xff;
+    // Empty pages are common after a short list. Avoid 256 data/name
+    // transfers per page. Only the native validity flag and RX are needed.
+    ChannelAttributes_t attr;
+    MR_LoadChannelAttributesFromFlash(ch, &attr);
+    if (attr.band == 7) return 0xff;
+    uint32_t freq;
+    PY25Q16_ReadBuffer(16 * ch, &freq, sizeof(freq));
+    if (!freq || freq == UINT32_MAX) return 0xff;
     unsigned i = 0;
-    while (i < sizeof(upper) / sizeof(upper[0]) && get32(c->data) >= upper[i])
+    while (i < sizeof(upper) / sizeof(upper[0]) && freq >= upper[i])
         i++;
     return i;
 }
@@ -142,8 +148,7 @@ bool K10_CPS_Read(uint32_t addr, uint8_t *dst, unsigned n)
     channel_t c;
     if (addr >= ATTR && addr - ATTR <= MR_CHANNELS_MAX - n) {
         for (unsigned i = 0; i < n; i++) {
-            load(addr - ATTR + i, &c);
-            dst[i] = mobile_band(&c);
+            dst[i] = mobile_band(addr - ATTR + i);
         }
         return true;
     }
@@ -225,9 +230,16 @@ bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n)
     if (!n || n > 128)
         return false;
     if (addr >= ATTR && addr - ATTR <= MR_CHANNELS_MAX - n) {
-        /* The associated record write already committed the native attributes. */
-        uint8_t actual[128];
-        return K10_CPS_Read(addr, actual, n) && !memcmp(actual, src, n);
+        // The record write already committed the native attributes. Stock
+        // marks unused slots by a low nibble >= 7. A full page may also
+        // contain zero padding. Never treat a populated slot as padding.
+        for (unsigned i = 0; i < n; i++) {
+            unsigned actual = mobile_band(addr - ATTR + i);
+            if (actual == src[i]) continue;
+            if (actual != 0xff || ((src[i] & 15) < 7 && (n != 128 || src[i])))
+                return false;
+        }
+        return true;
     }
     if (addr % RECORD || n % RECORD || addr > RECORD * MR_CHANNELS_MAX - n)
         return false;
