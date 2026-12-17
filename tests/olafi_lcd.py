@@ -215,12 +215,18 @@ def check(build, out):
         screen.set_byte("gBatteryDisplayLevel", 4)
         screen.call(status_symbol)
     frame = screen.frame()
-    for start in (8, 40):
-        # One page each for name, dial, and tuning information. Require
-        # a wide frequency and narrow, centered simplex parameter string.
-        assert any(pixel(frame,x,y) for x in range(32,126) for y in range(start,start+8))
-        for left in (50,94):
-            assert any(pixel(frame,x,y) for x in range(left,left+12) for y in range(start+8,start+16))
+    for start, label, dial in [(8, "中国无线电", "438.80000"), (40, "应急中继", "145.50000")]:
+        # Every stroke of the original 11x12 glyph inside the 12x12 cell.
+        for i, char in enumerate(label):
+            left = 28 + (60 - 12*len(label))//2 + 12*i
+            for dx in range(11):
+                for dy in range(12):
+                    assert pixel(frame,left+dx,start+1+dy) == glyph_pixel(raw,char,dx,dy), (char,dx,dy)
+        for i, char in enumerate(dial):
+            glyph = screen.cpu.mem_read(screen.sym["gOlafiTiny"]+3*(ord(char)-32),3)
+            for dx, col in enumerate(glyph):
+                for dy in range(5):
+                    assert pixel(frame,90+4*i+dx,start+5+dy) == bool(col & (1<<dy))
         assert any(pixel(frame,x,y) for x in range(44,76) for y in range(start+16,start+24))
         assert not any(pixel(frame,x,y) for x in range(76,128) for y in range(start+16,start+24))
     out.mkdir(parents=True, exist_ok=True)

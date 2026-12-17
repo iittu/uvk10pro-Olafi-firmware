@@ -61,7 +61,12 @@ def check(build):
         assert frame[other:other+384] == baseline[other:other+384]
         expected = bytearray(baseline[top:top+384])
         expected[14:27] = cpu.mem_read(r.sym[marker], 13)
-        if frequency_pages:
+        if frequency_pages == (1,):
+            # Invert just the 40x9 dial. The name and parameter line are immutable.
+            for x in range(88,128):
+                expected[x] ^= 0xf8
+                expected[x+128] ^= 0x0f
+        elif frequency_pages:
             first = frequency_pages[0]
             height = len(frequency_pages)*8
             silhouette = set()
@@ -73,7 +78,7 @@ def check(build):
             assert silhouette
             # Name and parameters own all their pixels, even during RX/TX.
             ymin = 0
-            radius = 1 if first == 1 else 2
+            radius = 2
             if first == 0:
                 assert min(y for x, y in silhouette) >= 1
                 assert max(y for x, y in silhouette) < height-1
@@ -255,6 +260,7 @@ def check(build):
         cpu.mem_write(r.sym["gRxVfo"], struct.pack("<I", ee+vfo+v*size))
         for mode, tuning, pages in (
             (name_freq, 14550000, (1,)), (name_freq, 43886725, (1,)),
+            (name_freq, 2950000, (1,)), (name_freq, 120050000, (1,)),
             (name, 14550000, ()),
             (channel_only, 14550000, ()), (freq, 2950000, (0,1)),
             (freq, 16795234, (0,1)), (freq, 11111111, (0,1)),
@@ -300,10 +306,11 @@ def check(build):
                 cpu.mem_write(addr+p_rx, struct.pack("<I", addr+tx_frequency))
                 cpu.mem_write(addr+p_tx, struct.pack("<I", addr+rx_frequency))
             resting = draw(0)
-            # Compact Chinese glyphs, not the ASCII CH-xxxx fallback.
-            assert any(b & 0x0c for b in resting[start+32:start+128])
-            assert resting[start:start+128] == uplink[start:start+128]
-            assert (resting[start+128:start+256] == uplink[start+128:start+256]) == (down == up)
+            for page in (start,start+128):
+                assert resting[page:page+88] == uplink[page:page+88]
+            down_pixels = resting[start+88:start+128] + resting[start+216:start+256]
+            up_pixels = uplink[start+88:start+128] + uplink[start+216:start+256]
+            assert (down_pixels == up_pixels) == (down == up)
             receiving = draw(3)
             active_check(receiving, v, "olafi_RECV", resting, (1,))
             sending = draw(1)
@@ -415,8 +422,8 @@ def check(build):
     r.nor[0x4010:0x4020]="应急中继".encode("gb2312").ljust(16,bytes(1))
     cpu.mem_write(r.sym["gLastHeard"],struct.pack("<I",(43880000<<1)|1))
     normal=draw(0)
-    marker=normal[653:669]
-    assert any(marker) and not any(normal[141:157])
+    marker=normal[652:667]
+    assert any(marker) and not any(normal[140:155])
     png(figures/"olafi-channel-last.png",normal)
     cpu.mem_write(r.sym["gCpsAddress"], struct.pack("<I",0x11080))
     r.set_byte("gCpsResult",ord("!"))
@@ -430,9 +437,9 @@ def check(build):
     assert draw(0) == normal
     cpu.mem_write(ee+tx_select,b"\1")
     swapped=draw(0)
-    assert swapped[141:157]==marker and not any(swapped[653:669])
+    assert swapped[140:155]==marker and not any(swapped[652:667])
     cpu.mem_write(b+rx_cfg,struct.pack("<I",43881250))
-    assert not any(draw(0)[141:157])
+    assert not any(draw(0)[140:155])
     cpu.mem_write(b+rx_cfg,struct.pack("<I",43880000))
     cpu.mem_write(ee+tx_select,b"\0")
     cpu.mem_write(r.sym["gLastHeard"],bytes(4))
@@ -570,7 +577,7 @@ def check(build):
     state = 0
     r.hook("K10_GPS_State", lambda *_: cpu.reg_write(REGS[0], state))
     for state, label in enumerate(("已关闭", "启动中", "搜星中")): expect(label)
-    print("ARM: installed Apps and GPS previews, contoured RX/TX digits in all channel display modes, independent RX/TX tones, numeric offsets, simplex and reverse on both VFOs, 13 Mooi segments, L/M/H fixed and inherited TX lengths, independent MIC and interleaved redraws passed")
+    print("ARM: installed Apps and GPS previews, active RX/TX dials in all channel display modes, independent RX/TX tones, numeric offsets, simplex and reverse on both VFOs, 13 Mooi segments, L/M/H fixed and inherited TX lengths, independent MIC and interleaved redraws passed")
 
 
 if __name__ == "__main__":
