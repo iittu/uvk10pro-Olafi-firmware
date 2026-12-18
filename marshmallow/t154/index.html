@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-VCjFtUk4DlCUbEwQ2pRKFiD9L80VNiKyZg8ZgKF/Icc='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Marshmallow · T154 在线刷机</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9Ii42NSI+PHN0b3Agc3RvcC1jb2xvcj0iIzY0ZmZjNyIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjNjhkYWZhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYWI5MWZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxnIHRyYW5zZm9ybT0icm90YXRlKC0xMCAyMCAyMCkiPjxyZWN0IHg9IjMiIHk9IjMiIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgcng9IjEyIiBmaWxsPSJ1cmwoI20pIi8+CjxwYXRoIGQ9Ik0xMCAyNVYxNWMwLTMgNS00IDcgMGwzIDggMy04YzItNCA3LTMgNyAwdjEwIiBzdHJva2U9IiMxMDE3MmEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PC9nPjwvc3ZnPg==">
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#090b13;--ink:#f3f6ff;--muted:#a9b2c8;--line:#2a3043;--aqua:#60eed4;--blue:#83b3ff;--amber:#f2c386;--mono:ui-monospace,"SF Mono",Consolas,monospace}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 46% 45% at 72% 12%,#1a1c35aa,transparent),var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft Yahei",sans-serif}
+header,main{width:min(1064px,92vw);margin:auto}
+header,.brand,.head-actions,.intro,.release,.actions,.diag-head,.gallery,.progress-line,.under,.unit,footer{display:flex;align-items:center;gap:14px}
+header,.intro,.unit,.progress-line,footer{justify-content:space-between}
+header{height:76px;border-bottom:1px solid #ffffff1a}
+.brand{gap:10px;font-size:21px;letter-spacing:-.65px;font-weight:720}
+.head-actions{gap:24px;font-size:13px}
+.dot{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.dot:before{content:"";width:7px;height:7px;border-radius:100%;background:currentColor}
+.ok{color:var(--aqua)}.ok:before{box-shadow:0 0 10px #55eeca77}.bad{color:#ffab97!important}
+button{font:inherit;font-weight:610;border:1px solid #434c66;background:#1d2335;color:var(--ink);border-radius:11px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:background .17s,box-shadow .17s;padding:10px 21px}
+button:enabled:hover{background:#303954;border-color:#6980a0}
+button:disabled{cursor:default;opacity:.43}
+button.primary{background:linear-gradient(112deg,#64f3d2,#74def0 94%);border-color:transparent;color:#05191f}
+button.primary:enabled:hover{background:#96ffe8;box-shadow:0 0 24px #68f9ea22}
+button.link,a{padding:0;background:none;border:0;color:#d3dbf1;font-size:13px;text-decoration:none}
+button.link:hover,a:hover{color:var(--aqua);background:none}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--aqua);outline-offset:5px}
+[hidden]{display:none!important}p,h1,h2,dl,dd{margin:0}
+.intro{padding:36px 0 24px;align-items:flex-end}
+.eyebrow{color:var(--aqua);font:650 13px var(--mono);letter-spacing:1.6px}
+.eyebrow i{display:inline-block;margin:0 8px 0 2px;width:17px;height:10px;transform:skew(-23deg);background:repeating-linear-gradient(to right,currentColor 0 3px,transparent 3px 6px)}
+.eyebrow span,footer b{color:#677087;font-weight:400}
+h1{font-size:clamp(30px,4vw,43px);line-height:1.22;letter-spacing:-1.35px;margin-top:9px}
+.edition{color:#b4bdd5;font-size:14px;margin-bottom:4px}.edition span,.caption span{margin:0 5px;color:#63728b}
+.layout{display:grid;grid-template-columns:45fr 55fr;gap:20px}
+section,dialog{border:1px solid var(--line);background:#121622;border-radius:21px}
+.preview{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-flow:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 82% 43%,#7534ac55,transparent 53%),radial-gradient(ellipse at 18% 38%,#0567916b,transparent 58%),linear-gradient(137deg,#0d192a,#17152f 78%,#111628);padding:34px 18px 23px}
+.preview:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(#9db9dd44 1px,transparent 1px) 0 0/16px 16px;mask-image:linear-gradient(black,transparent 91%)}
+.scope{position:absolute;top:0;bottom:0;display:flex;width:100%;align-items:center;z-index:-1}
+.scope svg{width:100%;margin-top:-54px}
+.device{width:min(83%,307px);padding:0 18px;border-radius:22px;background:linear-gradient(150deg,#292d3d,#141721 60%,#181b27);border:1px solid #040511;box-shadow:inset 0 2px 2px #74788d99,inset 0 -4px 0 #090c16,0 24px 55px #020414b0,0 0 0 3px #03051333}
+.unit,.under{height:34px;color:#b0b8cf;font:10px var(--mono);letter-spacing:1px}
+.unit b{margin-left:auto;font-weight:500}
+.unit i{width:5px;height:5px;border-radius:50%;background:var(--aqua);box-shadow:0 0 8px var(--aqua)}
+.slits{width:53px;background:repeating-linear-gradient(90deg,#060814 0 3px,transparent 3px 7px);height:9px;transform:skew(-24deg)}
+.under i{height:1px;flex:1;background:#303345}
+.under b{font:italic 900 14px Arial;color:#72788f}
+.screen{border:8px solid black;border-radius:9px;overflow:hidden;background:black;box-shadow:0 1px 1px #62667761,0 0 0 2px #0a0b0f}
+.screen img{display:block;image-rendering:pixelated;width:100%;height:auto;aspect-ratio:4/3}
+.gallery{margin-top:25px;gap:4px;padding:4px;background:#090b19d9;border-radius:12px;border:1px solid #30344a}
+.gallery button{background:transparent;border-color:transparent;padding:4px 20px;border-radius:8px;color:var(--muted);font-size:13px}
+.gallery button[aria-pressed=true]{color:#fff;background:#343952;border-color:#454b6b}
+.caption{color:#9ea9c4;font:12px/1.5 var(--mono);margin-top:14px;text-align:center}
+.update{padding:26px 30px;display:flex;flex-direction:column;justify-content:center}
+.release{gap:12px}.release h2{font-size:38px;line-height:1.1;letter-spacing:-1px}
+.release em{font-size:12px;letter-spacing:.2px;font-style:normal;color:#cfbeff;padding:3px 9px;border-radius:6px;background:#2a2143}
+.spacer{flex:1}.compat{margin-top:13px;font-size:14px;color:#b7c1d7}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);margin:21px 0 18px}
+.facts div+div{border-left:1px solid #ffffff1c;padding-left:20px}
+small{display:block;color:#98a4be;font-size:12px;margin-bottom:3px}
+strong{font-size:14px;font-weight:600}.facts strong{font:600 14px/1.4 var(--mono);white-space:nowrap}
+.notice{background:#e6a6430d;color:#ebc695;border-radius:10px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.55}
+.notice svg{flex-shrink:0;margin-top:1px}
+.progress-line{margin-top:19px;gap:8px}
+#count{color:#adbbd4;font:13px var(--mono)}
+progress{display:block;margin:9px 0 7px;width:100%;height:5px;border:none;border-radius:12px;background:#2a3146;appearance:none;overflow:hidden}
+progress::-webkit-progress-bar{background:#2a3146}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#558cff,#63f3d3)}
+#status,#notes{font-size:13px;color:#acb7cf;min-height:21px;overflow-wrap:anywhere}
+.actions{margin-top:18px;gap:12px}.actions button{flex:1;min-height:47px}
+.diagnostics{padding:22px 27px;margin:20px 0 12px}
+.diag-head h2{font-size:18px}.diag-head p,details p,dialog p,dialog li{color:var(--muted);font-size:14px}
+.pulse{color:var(--aqua);display:grid;place-items:center;background:#142e33;border-radius:13px;width:45px;height:45px;flex-shrink:0}
+#result{border-top:1px solid var(--line);margin-top:19px}
+#fields{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0}
+dt{font-size:12px;color:var(--muted)}dd{font-size:14px;overflow-wrap:anywhere}
+details{border-bottom:1px solid #242939;padding:0 6px}
+summary{cursor:pointer;display:flex;align-items:center;list-style:none;padding:16px 0;font-size:14px;color:#d4dbed}
+summary::-webkit-details-marker{display:none}summary:after{content:"+";margin-left:auto;color:#aab2ce;font-size:18px;line-height:1}
+details[open] summary:after{content:"−"}summary span{margin-left:12px;font:12px var(--mono);color:#909cbd}
+details p,code{display:block;margin-bottom:10px}code{word-break:break-all;color:var(--aqua);margin-bottom:21px}
+#codes{columns:2;list-style-position:inside;padding:0}#codes li{padding:4px 0;font-size:14px}#codes li::marker{font:14px var(--mono);color:var(--aqua)}
+footer{font-size:12px;padding:22px 0 34px;color:#8792ac;flex-wrap:wrap}
+dialog{color:inherit;max-width:min(490px,92vw);padding:27px;box-shadow:0 30px 120px #000a}
+dialog::backdrop{background:#060710d9;backdrop-filter:blur(5px)}
+dialog h2{font-size:22px}dialog p{margin:13px 0}dialog ol{padding-left:1.4em}dialog li{margin-bottom:8px}
+dialog label{display:flex;gap:10px;background:#e8ad590d;color:var(--amber);padding:16px;font-size:14px;border-radius:10px;cursor:pointer}
+input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:right}
+@media(max-width:900px){.layout{gap:14px;grid-template-columns:43fr 57fr}.update{padding:22px}.facts div+div{padding-left:10px}.facts strong{font-size:13px}.device{width:95%}.gallery button{padding:4px 15px}}
+@media(max-width:755px){header{height:64px}.brand{font-size:18px;gap:7px}.brand img{width:29px}.head-actions{gap:12px}.intro{padding:24px 0 17px}.edition{font-size:12px}.layout{display:flex;flex-direction:column}.update{order:-1;padding:22px 20px}.preview{padding:25px 13px 17px}.gallery{margin-top:19px}.caption{font-size:11px}.diagnostics{padding:19px;margin:14px 0 6px}.diag-head{flex-wrap:wrap}.diag-head .spacer,.pulse{display:none}.diag-head button{width:100%}#fields{grid-template-columns:repeat(2,1fr)}#codes{columns:1}.facts{margin:17px 0}.facts strong{font-size:12px}footer{gap:10px}footer span:nth-child(2){display:none}.actions button{padding:9px}.actions{gap:8px}}
+@media(max-width:460px){.edition{display:none}.caption span{margin:0}.brand{font-size:17px}.head-actions{gap:10px}.head-actions .dot,button.link{font-size:12px}.release h2{font-size:32px}.release{gap:8px}.update{padding:19px 16px}.facts div+div{padding-left:8px}.notice{padding:10px}.gallery button{padding:4px 16px}}
+@media(max-width:365px){.head-actions .dot{display:none}.facts strong{font-size:11px}.facts div+div{padding-left:5px}.release .dot{font-size:12px}.actions button{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img width="34" height="34" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9Ii42NSI+PHN0b3Agc3RvcC1jb2xvcj0iIzY0ZmZjNyIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjNjhkYWZhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYWI5MWZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxnIHRyYW5zZm9ybT0icm90YXRlKC0xMCAyMCAyMCkiPjxyZWN0IHg9IjMiIHk9IjMiIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgcng9IjEyIiBmaWxsPSJ1cmwoI20pIi8+CjxwYXRoIGQ9Ik0xMCAyNVYxNWMwLTMgNS00IDcgMGwzIDggMy04YzItNCA3LTMgNyAwdjEwIiBzdHJva2U9IiMxMDE3MmEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PC9nPjwvc3ZnPg==">Marshmallow</div>
+  <div class="head-actions"><span id="connection" class="dot">未连接</span><button id="guide" class="link">使用说明 <span aria-hidden="true">↗</span></button></div>
+</header>
+<main>
+<div class="intro">
+  <div><p class="eyebrow"><i></i> UV-K10 PRO <span>/</span> T154</p>
+  <h1>彩屏固件更新</h1></div>
+  <div class="edition">NEON 180 <span>·</span> 倒装彩屏专用</div>
+</div>
+<div class="layout">
+  <section class="preview" aria-label="固件画面预览">
+    <div class="scope" aria-hidden="true"><svg viewBox="0 0 500 310" fill="none"><defs><linearGradient id="wave"><stop stop-color="#56ffcf"/><stop offset=".6" stop-color="#599cff"/><stop offset="1" stop-color="#d398ff"/></linearGradient></defs><path d="M-12 73 C65 95 34 210 140 195 S315 270 390 185 S440 45 512 40" stroke="url(#wave)" stroke-width=".9" opacity="0.240"/><path d="M-12 81 C65 97 34 213 140 191 S315 259 390 182 S440 56 512 50" stroke="url(#wave)" stroke-width=".9" opacity="0.253"/><path d="M-12 89 C65 99 34 216 140 187 S315 248 390 179 S440 67 512 60" stroke="url(#wave)" stroke-width=".9" opacity="0.266"/><path d="M-12 97 C65 101 34 219 140 183 S315 237 390 176 S440 78 512 70" stroke="url(#wave)" stroke-width=".9" opacity="0.279"/><path d="M-12 105 C65 103 34 222 140 179 S315 226 390 173 S440 89 512 80" stroke="url(#wave)" stroke-width=".9" opacity="0.292"/><path d="M-12 113 C65 105 34 225 140 175 S315 215 390 170 S440 100 512 90" stroke="url(#wave)" stroke-width=".9" opacity="0.305"/><path d="M-12 121 C65 107 34 228 140 171 S315 204 390 167 S440 111 512 100" stroke="url(#wave)" stroke-width=".9" opacity="0.318"/><path d="M-12 129 C65 109 34 231 140 167 S315 193 390 164 S440 122 512 110" stroke="url(#wave)" stroke-width=".9" opacity="0.331"/><path d="M-12 137 C65 111 34 234 140 163 S315 182 390 161 S440 133 512 120" stroke="url(#wave)" stroke-width=".9" opacity="0.344"/><path d="M-12 145 C65 113 34 237 140 159 S315 171 390 158 S440 144 512 130" stroke="url(#wave)" stroke-width=".9" opacity="0.357"/><path d="M-12 153 C65 115 34 240 140 155 S315 160 390 155 S440 155 512 140" stroke="url(#wave)" stroke-width=".9" opacity="0.370"/><path d="M-12 161 C65 117 34 243 140 151 S315 149 390 152 S440 166 512 150" stroke="url(#wave)" stroke-width=".9" opacity="0.383"/><path d="M-12 169 C65 119 34 246 140 147 S315 138 390 149 S440 177 512 160" stroke="url(#wave)" stroke-width=".9" opacity="0.396"/><path d="M-12 177 C65 121 34 249 140 143 S315 127 390 146 S440 188 512 170" stroke="url(#wave)" stroke-width=".9" opacity="0.409"/><path d="M-12 185 C65 123 34 252 140 139 S315 116 390 143 S440 199 512 180" stroke="url(#wave)" stroke-width=".9" opacity="0.422"/><path d="M-12 193 C65 125 34 255 140 135 S315 105 390 140 S440 210 512 190" stroke="url(#wave)" stroke-width=".9" opacity="0.435"/><path d="M-12 201 C65 127 34 258 140 131 S315 94 390 137 S440 221 512 200" stroke="url(#wave)" stroke-width=".9" opacity="0.448"/><path d="M-12 209 C65 129 34 261 140 127 S315 83 390 134 S440 232 512 210" stroke="url(#wave)" stroke-width=".9" opacity="0.461"/></svg></div>
+    <div class="device">
+      <div class="unit"><span class="slits"></span><b>UV-K10 PRO</b><i></i></div>
+      <div class="screen">
+        <img id="home" src="data:image/png;base64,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" width="240" height="180" alt="双守界面仿真画面">
+        <img id="solo" hidden src="data:image/png;base64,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" width="240" height="180" alt="单守界面仿真画面">
+        <img id="menu" hidden src="data:image/png;base64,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" width="240" height="180" alt="菜单仿真画面">
+      </div>
+      <div class="under"><i></i><b>M</b><i></i></div>
+    </div>
+    <div class="gallery" aria-label="切换仿真画面" role="group">
+      <button data-screen="home" aria-pressed="true">双守</button>
+      <button data-screen="solo" aria-pressed="false">单守</button>
+      <button data-screen="menu" aria-pressed="false">菜单</button>
+    </div>
+    <div class="caption">固件仿真预览 <span>·</span> 240 × 180 <span>·</span> RGB666 <span>·</span> 24&nbsp;MHz&nbsp;DMA</div>
+  </section>
+  <section class="update" aria-label="更新主程序">
+    <div class="release"><h2>ND16</h2><em>台架测试版</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
+    <p class="compat">仅限已安装 NEON 180 资源的 T154B7-H12-07 V2 改屏机。原厂单色屏、其他屏序和引导版本不适用。</p>
+    <div class="facts">
+      <div><small>目标引导</small><strong>8.01.10</strong></div>
+      <div><small>主程序</small><strong>122,856 B</strong></div>
+      <div><small>写入范围</small><strong>仅 MCU 应用</strong></div>
+    </div>
+    <div class="notice"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a1.7 1.7 0 0 1 3 0L22 19a1.4 1.4 0 0 1-1.3 2H3.3A1.4 1.4 0 0 1 2 19Z M12 9v5 M12 17v.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><div>仅经离线验证，仍可发射。须由维修台隔离功放并可独立断电。曾失控发射或异常发热的设备请先停用检修。</div></div>
+    <div class="progress-line"><strong id="stage">准备固件</strong><span id="count">0 / 480 页</span></div>
+    <progress id="progress" max="480" value="0" aria-label="已确认页数"></progress>
+    <p id="status" role="status" aria-live="polite">正在核对主程序和 SHA-256…</p>
+    <div class="actions">
+      <button id="connect" class="primary" disabled><svg width="17" height="19" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3m-3 3 3-4 3 4M10 15l-6-4V8m6 4 6-3V6"/><circle cx="10" cy="19" r="2"/><circle cx="4" cy="7" r="1"/><path d="M15 4h2v2h-2z"/></svg>连接引导</button>
+      <button id="install" disabled>写入 ND16 <span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+</div>
+<section id="diagnostics" class="diagnostics">
+  <div class="diag-head">
+   <div class="pulse"><svg width="25" height="25" viewBox="0 0 26 26" aria-hidden="true"><path d="M2 13h5l3-9 5.5 18 3.5-12 1.5 3H24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+   <div><h2>设备诊断</h2><p>正常模式下读取 ND16 状态和故障记录，数据只留在本机。</p></div>
+   <span class="spacer"></span><button id="read" disabled>读取诊断</button>
+  </div>
+  <div id="result" hidden>
+   <div class="progress-line"><strong id="summary"></strong><button id="save" class="link" hidden>保存 JSON ↓</button></div>
+   <dl id="fields"></dl>
+   <p id="notes"></p>
+  </div>
+</section>
+<details><summary>键盘灯故障码 <span>1 – 8</span></summary>
+<p>保护触发时，按两次长停顿之间的闪烁次数查表。保护锁定时 USB 不再响应。不要为观察灯号而延迟断电。</p>
+<ol id="codes"></ol></details>
+<details><summary>版本与校验信息</summary>
+  <p>当前版本使用已装的 NEON 180 资源、菜单与字库。网页只写主程序，不擦写片外 Flash、频道或校准。已完成 19 组离线测试。实机音质、功率和可靠关断仍待验证。</p>
+  <p>主程序 SHA-256</p><code>dc6cf04f5474686d741df71716479b21919d71c59566c791981db082cf84bebe</code>
+</details>
+<footer><span>Marshmallow <b>/</b> ND16</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
+</main>
+<dialog id="confirm" aria-labelledby="confirm-title">
+<h2 id="confirm-title">确认写入 ND16</h2>
+<p>已识别 8.01.10 引导。引导无法判断屏幕和资源类型。写入将覆盖现有主程序，期间请勿刷新页面或断开连接。</p>
+<label><input id="accept" type="checkbox"><span>确认是已装 NEON 180 的倒装 T154 改屏机，已备份，维修台已隔离功放并可独立断电。</span></label>
+<div class="actions"><button id="cancel" autofocus>取消</button><button id="write" class="primary" disabled>确认写入</button></div>
+</dialog>
+<dialog id="help" aria-labelledby="help-title">
+<h2 id="help-title">使用说明</h2>
+<p>仅供台架更新。手台需已检修、功放已物理隔离，使用可独立切断的限流供电。无法确认这些条件时请保持断电。</p>
+<ol>
+<li>用桌面版 Chrome 或 Edge 打开此页。保留备份，关闭占用串口的其他工具，只连接目标手台。</li>
+<li>在维修台确认手台已处于 8.01.10 引导模式，松开 PTT。点「连接引导」，选择引导 USB 串口。此时只监听广播。</li>
+<li>核对改屏型号与资源后点「写入 ND16」。页面会重新核对版本及设备，逐页检查应答。传输异常时自动停止，不会自动重试。</li>
+<li>待维修台确认可以正常启动后，点「读取诊断」，选择正常模式串口。只读结果可保存为 JSON。设备完全断电或引导程序覆盖 RAM 后，故障记录可能丢失。</li>
+</ol>
+<p>网页不上传设备信息。指示灯和寄存器读数不能证明实际射频已停止。</p>
+<form method="dialog"><button class="primary">知道了</button></form>
+</dialog>
+<noscript>此页面需要 JavaScript 才能核对固件并操作本地串口。</noscript>
+<script>(()=>{
+'use strict';
+const release={"version":"ND16","revision":16,"size":122856,"sha256":"dc6cf04f5474686d741df71716479b21919d71c59566c791981db082cf84bebe","file":"ND16-dc6cf04f5474.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
+const bytes = (...parts) => Uint8Array.from(parts.flatMap(p => Array.from(p)));
+const key=Uint8Array.from([22,108,20,230,46,145,13,64,33,53,213,64,19,3,233,128]);
+const word=n=>[n&255,n>>>8&255], uint=n=>[...word(n),...word(n>>>16)];
+const u16=(a,i)=>a[i]|a[i+1]<<8;
+const u32=(a,i)=>(u16(a,i)|u16(a,i+2)<<16)>>>0;
+const id=()=>crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+const text=a=>new TextDecoder().decode(a).split('\0')[0].trim();
+// Releases through v0.2.2 used the legacy handshake. Keep existing radios upgradable.
+const supportsRuntime = name => /^Olafi v[0-9]+\.[0-9]+\.[0-9]+$/.test(name) || name === 'F4HWN v7.0.0';
+const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function check(ok,msg){if(!ok)throw Error(msg);}
+function packet(cmd,data,dialect){
+  const body=bytes(word(cmd),word(data.length),data,data.length%2?[0]:[]);
+  const stock=dialect!=='runtime'; let crc=stock?65535:0;
+  for(const b of body){
+    crc^=stock?b:b<<8;
+    for(let i=0;i<8;i++)crc=stock?(crc>>>1)^((crc&1)?0x8408:0):((crc<<1)^((crc&0x8000)?0x1021:0))&65535;
+  }
+  const payload=bytes(body,word(stock?crc^65535:crc));
+  if(dialect!=='plain')payload.forEach((b,i)=>payload[i]=b^key[i%16]);
+  return bytes([171,205],word(body.length),payload,[220,186]);
+}
+class FramingError extends Error {}
+class ResponseTimeout extends Error {}
+const readCommands=new Set([0x02bc,0x0514,0x0760,0x02c3,0x051b]);
+// Check echoed addresses before accepting a resource ACK or data block.
+// A retry can leave a duplicate in the next command's input stream.
+function matchesReply(cmd,request,reply){
+  switch(cmd){
+    case 0x0760: return reply.length>=8 && reply[0]===request[0] && u32(reply,4)===u32(request,2);
+    case 0x02c3: return reply.length===8+u16(request,4) && u32(reply,0)===u32(request,0) && u16(reply,4)===u16(request,4);
+    case 0x02e2: {
+      // T154 probes and temporary SW9 timing requests append four bytes.
+      const op=u16(request,6);
+      const probe=u32(request,0)===0x125000 && u16(request,4)===4 &&
+        ([0x5300,0x5302,0x5400,0x5402].includes(op) || (op>=0x5310 && op<=0x5320));
+      return reply.length===(probe?8:4) && u32(reply,0)===u32(request,0);
+    }
+    case 0x051b: return reply.length>=4 && u16(reply,0)===u16(request,0);
+    default: return true;
+  }
+}
+const hex=n=>'0x'+n.toString(16).padStart(4,'0');
+
+class Link {
+  constructor(port){this.port=port;this.buffer=new Uint8Array();this.reader=port.readable.getReader();this.writer=port.writable.getWriter();}
+  async fill(n,until){
+    while(this.buffer.length<n){
+      let timer;
+      try{
+        // A timeout does not cancel a Web Serial read. Its promise must be
+        // reused, or it can silently take the response to the next request.
+        this.pending ??= this.reader.read();
+        const read=await Promise.race([this.pending,new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(new ResponseTimeout('串口应答超时')),Math.max(0,until-Date.now()));
+        })]);
+        this.pending=null;
+        check(!read.done,'对讲机已断开');
+        this.buffer=bytes(this.buffer,read.value);
+      }finally{clearTimeout(timer);}
+    }
+  }
+  async frame(dialect,until){
+    for(;;){
+      if(Date.now()>=until)throw new ResponseTimeout('串口应答超时');
+      await this.fill(2,until);
+      const offset=this.buffer.indexOf(171);
+      if(offset!==0){
+        this.buffer=this.buffer.subarray(offset<0 ? this.buffer.length : offset);
+        continue;
+      }
+      if(this.buffer[1]===205)break;
+      this.buffer=this.buffer.subarray(1);
+    }
+    // Reassemble a complete response across USB packet boundaries.
+    await this.fill(4,until);
+    const n=u16(this.buffer,2);
+    if(n<4||n>512)throw new FramingError('帧长度异常');
+    await this.fill(n+8,until);
+    const data=this.buffer.slice(4,n+6);
+    // Late plain resource responses can precede the runtime hello.
+    if(dialect!=='dfu' && (((n===8||n===12) && u16(data,0)===0x02e3) ||
+        (n>=12 && u16(data,0)===0x02c4)))dialect='plain';
+    if(dialect!=='dfu' && n===40){
+      if(u16(data,0)===0x02bd)dialect='plain';
+      if(u16(data,0)===(0x0515^u16(key,0)))dialect='runtime';
+    }
+    if(dialect!=='plain')data.forEach((b,i)=>data[i]=b^key[i%16]);
+    if(u16(this.buffer,n+6)!==0xbadc)throw new FramingError('串口帧尾异常');
+    if(u16(data,n)!==0xffff)throw new FramingError('串口帧校验异常');
+    const size=u16(data,2);
+    if(size+4>n||size+5<n)throw new FramingError('应答长度异常');
+    this.buffer=this.buffer.subarray(n+8);
+    return [u16(data,0),data.subarray(4,4+size)];
+  }
+  async send(cmd,data,dialect){
+    const frame=packet(cmd,data,dialect);
+    // A full 64-byte USB OUT packet alone will not complete the old 128-byte
+    // receive request. Padding follows the frame, outside its length and CRC.
+    await this.writer.write(cmd===0x02e2 && dialect==='plain' && frame.length===64 ? bytes(frame,[0]) : frame);
+  }
+  async ask(cmd,data,dialect='runtime'){
+    const hello=cmd===0x02bc && dialect==='plain';
+    const retryable=readCommands.has(cmd);
+    const context=cmd===0x0760 || cmd===0x0734 ? '，槽位 '+data[0]+'，偏移 '+u32(data,2)
+      : cmd===0x02e2 || cmd===0x02c3 ? '，资源地址 '+hex(u32(data,0)) : '';
+    const until=Date.now()+6000;
+    let attempts=0,skipped=0;
+    for(;;){
+      await this.send(cmd,data,dialect);
+      attempts++;
+      const deadline=retryable && attempts===1 ? Math.min(until,Date.now()+2000) : until;
+      try{
+        for(;;){
+          const [rc,body]=await this.frame(dialect,deadline);
+          // A late read may arrive after a successful retry. Only accept
+          // the requested slot/offset or address, never an unrelated read.
+          if(rc===cmd+1){
+            if(matchesReply(cmd,data,body))return body;
+            if(cmd!==0x02e2 && cmd!==0x02c3 && !this.repeated?.has(rc))throw new FramingError('读取地址或槽位不匹配');
+          }else if(!(rc===0x02e3 && (body.length===4||body.length===8) && dialect!=='dfu')
+                   && !(rc===0x02c4 && body.length>=8 && (hello || cmd===0x0514))
+                   && !(rc===0x02bd && body.length===36) && !(hello && rc===0x0515 && body.length===36)
+                   && !this.repeated?.has(rc)){
+            throw Error('应答命令不匹配，收到 '+hex(rc));
+          }
+          check(++skipped<=8,'过期串口应答过多');
+        }
+      }catch(error){
+        const damaged=error instanceof FramingError || error instanceof ResponseTimeout;
+        if(!damaged || !retryable || attempts===2 || Date.now()>=until){
+          const hint=hello?'，请确认手台已正常开机并回到主页':'';
+          const message=error.message+'（命令 '+hex(cmd)+context+'，第 '+attempts+' 次）'+hint;
+          if(error instanceof ResponseTimeout)throw new ResponseTimeout(message);
+          throw Error(message);
+        }
+        // Flush the damaged candidate. Arbitrary slot data may itself
+        // contain a sync marker. Only replay an idempotent request.
+        this.buffer=new Uint8Array();
+        (this.repeated ??= new Set()).add(cmd+1);
+      }
+    }
+  }
+  async close(){try{await this.reader.cancel();}finally{this.reader.releaseLock();this.writer.releaseLock();await this.port.close();}}
+}
+async function choose(pid){
+  check(navigator.serial,'请用支持 Web Serial 的桌面 Chrome 或 Edge 打开');
+  return navigator.serial.requestPort({filters:(Array.isArray(pid)?pid:[pid]).map(usbProductId=>({usbVendorId:0x36b7,usbProductId}))});
+}
+async function knownRuntimePorts(serial=navigator.serial){
+  return (await serial.getPorts()).filter(port=>{
+    const info=port.getInfo();
+    return info.usbVendorId===0x36b7&&info.usbProductId===65535;
+  });
+}
+async function waitForRuntime(serial=navigator.serial,timeout=12000){
+  const deadline=Date.now()+timeout;
+  while(Date.now()<deadline){
+    const ports=await knownRuntimePorts(serial);
+    if(ports.length>1)return null;
+    if(ports.length===1)return ports[0];
+    await new Promise(resolve=>setTimeout(resolve,350));
+  }
+  return null;
+}
+async function withPort(port,pid,work,signals=true,baudRate=38400){
+  const info=port.getInfo();
+  check(info.usbVendorId===0x36b7&&info.usbProductId===pid,'USB 模式不匹配');
+  await port.open({baudRate});
+  let link;
+  try{await port.setSignals({dataTerminalReady:signals,requestToSend:signals});link=new Link(port);return await work(link);}
+  finally{if(link)await link.close().catch(()=>{});else await port.close().catch(()=>{});}
+}
+function readBootVersion(port) {
+  return withPort(port, 65535, async link => {
+    const hello = await link.ask(0x02bc, bytes(uint(id()), uint(0), uint(0)), 'plain');
+    const version = text(hello.subarray(0, 16));
+    check(hello.length === 36 && supportsRuntime(version), '未收到正常模式固件的版本应答');
+    return version;
+  });
+}
+const blSeries = new Map([['8.01.10', '8.01'], ['8.02.05', '8.02']]);
+async function readBLFrame(link, identity) {
+  const [cmd, data] = await link.frame('dfu', Date.now() + 4500);
+  check(cmd === 0x2c0 && data.length === 32,
+    '引导程序应答异常（命令 ' + hex(cmd) + '，长度 ' + data.length + '）。请由维修台确认引导模式。');
+  check(!identity || equal(data, identity), '引导程序多次应答不一致，已停止。请重新连接手台再检测。');
+  const version = text(data.slice(16));
+  check(/^\d+\.\d+\.\d+$/.test(version), '无法识别引导程序版本，请重新进入 BL 检测。');
+  check(blSeries.has(version), '检测到引导程序 ' + version + '，此页面仅支持 8.01.10。未写入固件，请反馈此提示和机型。');
+  return {data, version};
+}
+
+// BL announces itself periodically. Never send a handshake or page during detection.
+function detectBL(port) {
+  return withPort(port, 1, async link => {
+    const first = await readBLFrame(link);
+    await readBLFrame(link, first.data);
+    return first.version;
+  });
+}
+// Optional binding for a preflighted unit. Never send even the series
+// handshake after a swap between passive detection and a later user click.
+async function flash(port,image,progress,confirmEnglish,expectedIdentity){
+  const sp=u32(image,0),reset=u32(image,4);
+  check(image.length>=256&&image.length<=122880&&sp>0x20000000&&sp<=0x20004000&&sp%8===0&&reset%2===1&&reset-1>=0x08002000&&reset-1<0x08002000+image.length,'K10 镜像向量表或尺寸无效');
+  const pages=Math.ceil(image.length/256),cookie=id();
+  async function transfer(l,identity,seen){
+    for(let i=seen;i<8;i++){
+      const {version} = await readBLFrame(l,identity);
+      if (i >= 5) await l.send(0x2d8, new TextEncoder().encode(blSeries.get(version)), 'dfu');
+    }
+    for(let i=0;i<pages;i++){
+      const page=new Uint8Array(256);page.set(image.subarray(i*256,(i+1)*256));
+      await l.send(0x2c1,bytes(uint(cookie),word(i),word(pages),uint(0),page),'dfu');
+      const until=Date.now()+8000;let reply;
+      do {
+        reply = await l.frame('dfu',until);
+        if (reply[0] === 0x2c0) check(equal(reply[1], identity), '引导程序身份发生变化，已停止写入。');
+      } while (reply[0] === 0x2c0);
+      const [cmd,b]=reply;
+      check(cmd===0x2c2&&b.length===8&&u32(b,0)===cookie&&u16(b,4)===i&&u16(b,6)===0,'固件页 '+i+' 未确认，请重新进入 DFU');
+      progress('写入主固件 '+(i+1)+' / '+pages,(i+1)/pages);
+    }
+  }
+  const pending = await withPort(port,1,async link=>{
+    const {data,version} = await readBLFrame(link,expectedIdentity);
+    await readBLFrame(link,data);
+    if (version === '8.02.05') return data;
+    await transfer(link,data,2);
+  });
+  if (pending) {
+    // Close before prompting so queued beacons cannot pace the handshake.
+    // Reopen the same port and verify every fresh beacon against the probe.
+    check(confirmEnglish?.() === true, '已取消英文版刷写，未写入固件。');
+    await withPort(port,1,link=>transfer(link,pending,0));
+  }
+}
+// The image, manifest and this page are published together. Port and
+// diagnostic values stay in memory unless the operator explicitly exports JSON.
+const $ = id => document.getElementById(id);
+const faultNames = ['无', '发射时调度节拍中断停滞', '松键未返收或按键扫描停滞',
+  'SysTick 延时计数停滞', '电池 ADC 校准或采样超时', '片外 Flash、SPI2 或 DMA 超时',
+  '返收后功放门控或偏置异常', '话筒 ADC 或解静音异常', 'CPU HardFault'];
+const modeNames = ['前台','发射','监听','有载波，等待放行','接收','省电','频谱'];
+const supported = isSecureContext && !!navigator.serial && !!crypto.subtle && window.top===window.self;
+const pages = Math.ceil(release.size/256);
+let device=null, firmware=null, busy=false, writing=false, result=null, confirmed=0, activePort=null;
+const message = e => e?.name==='NotFoundError' ? '已取消选择串口。'
+ : e?.name==='NetworkError' ? '串口已断开或被占用。请检查 USB 和其他写频工具。'
+ : e?.message || '操作没有完成。';
+function showStatus(stage,description,error=false) {
+  $('stage').textContent=stage;
+  $('status').textContent=description;
+  $('status').classList.toggle('bad',error);
+}
+function paintCount(n) {
+  confirmed=n;
+  $('progress').value=n;
+  $('count').textContent=n+' / '+pages+' 页';
+}
+function connection(label,ok=false) {
+  $('connection').textContent=label;
+  $('connection').classList.toggle('ok',ok);
+}
+function controls() {
+  $('read').disabled=busy || !supported;
+  $('connect').disabled=busy || (!supported && !!firmware);
+  $('install').disabled=busy || !device || !firmware || !supported;
+  $('install').classList.toggle('primary',!!device);
+  $('connect').classList.toggle('primary',!device);
+  $('guide').disabled=writing;
+}
+function clearDevice() {
+  device=null;
+  connection('未连接');
+}
+function resetDiagnosis() {
+  result=null;
+  $('fields').replaceChildren();
+  $('notes').textContent='';
+  $('summary').classList.remove('bad');
+  $('save').hidden=true;
+  $('result').hidden=true;
+}
+async function assertCurrent() {
+  const r=await fetch('./current.json?t='+Date.now(),{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
+  check(r.ok,'未能取得在线版本。请稍后重新加载页面。');
+  const v=await r.json();
+  check(v.sha256===release.sha256 && v.version===release.version && v.size===release.size,
+    '线上版本已更新或缓存不一致。请重新加载页面后再操作。');
+}
+async function validate(image) {
+  check(image.length===release.size && image.length<=122880 && u32(image,0)===0x20004000 &&
+        (u32(image,4)&1) && u32(image,4)>=0x08002001 && u32(image,4)<0x08002000+image.length,
+        '固件大小或向量表异常。');
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',image));
+  check(Array.from(digest,v=>v.toString(16).padStart(2,'0')).join('')===release.sha256,
+    '固件 SHA-256 校验失败。');
+}
+async function init() {
+  busy=true; controls(); clearDevice();
+  if (!supported) {
+    $('validation').textContent='浏览器不支持';
+    $('validation').classList.add('bad');
+    showStatus('需要 Web Serial','请在电脑上使用新版 Chrome 或 Edge，直接打开 HTTPS 页面。',true);
+    return;
+  }
+  try {
+    await assertCurrent();
+    const r=await fetch('./'+release.file,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)});
+    check(r.ok,'固件下载失败。请重新加载页面。');
+    const image=new Uint8Array(await r.arrayBuffer());
+    await validate(image);
+    firmware=image;
+    if ($('connect').textContent==='重新校验') $('connect').textContent='连接引导';
+    $('validation').textContent='校验通过';
+    $('validation').className='dot ok';
+    showStatus('等待连接','请选择已处于引导模式的手台。连接时只读取引导广播。');
+  } catch(e) {
+    firmware=null;
+    $('validation').textContent='未通过';
+    $('validation').className='dot bad';
+    showStatus('未加载固件',message(e),true);
+    $('connect').textContent='重新校验';
+  } finally {
+    busy=false; controls();
+  }
+}
+async function connect() {
+  if (busy) return;
+  if (!firmware) return init();
+  busy=true; clearDevice(); resetDiagnosis(); paintCount(0); controls();
+  showStatus('等待选择','请选择手台的引导 USB 串口。');
+  try {
+    const port=await choose(1);
+    activePort=port;
+    showStatus('识别引导','正在比对两次引导广播，尚未发送命令。');
+    const identity=await withPort(port,1,async link=>{
+      const first=await readBLFrame(link);
+      check(first.version===release.boot,'该版本只适配 '+release.boot+' 引导。未发送刷机命令。');
+      await readBLFrame(link,first.data);
+      return first.data;
+    });
+    check(activePort===port,'识别期间设备已断开。');
+    device={port,identity};
+    connection('已识别引导',true);
+    showStatus('引导 '+release.boot,'核对屏幕和资源后再写入。引导不能识别改屏型号。');
+    $('connect').textContent='重新连接';
+  } catch(e) {
+    clearDevice();
+    showStatus('未写入',message(e),true);
+  } finally {activePort=null;busy=false;controls();}
+}
+async function writeFirmware() {
+  if (busy || !device || !firmware || !$('accept').checked || !$('confirm').open) return;
+  const target=device;
+  busy=true;writing=true;activePort=target.port;
+  $('confirm').close();
+  controls();paintCount(0);resetDiagnosis();
+  showStatus('复核固件','正在核对在线版本、SHA-256 和引导身份。');
+  let started=false, wake;
+  try {
+    await assertCurrent();
+    await validate(firmware);
+    if (navigator.wakeLock) {
+      try {wake=await navigator.wakeLock.request('screen');} catch {}
+    }
+    check(device===target && activePort===target.port,'设备已断开。');
+    started=true;
+    showStatus('正在写入','正在重新识别引导。请保持当前页面和连接。');
+    await flash(target.port,firmware,(_,fraction)=>{
+      paintCount(Math.round(fraction*pages));
+      showStatus('正在写入 '+release.version,'正在逐页核对手台应答。请勿刷新页面或断开连接。');
+    },undefined,target.identity);
+    check(confirmed===pages,'页数不符，请保留现场记录。');
+    showStatus('写入完成 · '+release.version,'全部页面已应答。维修台确认正常启动后，可读取诊断核验版本。');
+  } catch(e) {
+    showStatus(started?'写入已停止':'未开始写入',message(e)+(started?' 已确认 '+confirmed+' 页，未自动重试。':''),true);
+  } finally {
+    if(wake) wake.release().catch(()=>{});
+    writing=false;busy=false;activePort=null;clearDevice();controls();
+  }
+}
+async function readValues(port) {
+  return withPort(port,65535,async link=>{
+    const token=uint(id());
+    const hello=await link.ask(0x02bc,bytes(token,uint(0),uint(0)),'plain');
+    check(hello.length===36 && text(hello.slice(0,16))===release.runtime,
+      '固件不匹配，请确认已正常启动 '+release.version+'。');
+    // Fixed 4-byte proof at a fixed address. No speed selection,
+    // resource writes, clock update, channel read or transmit command.
+    const raw={};
+    async function get(op,name=op.toString(16)) {
+      check(op===0x5300 || op===0x5302 || (op>=0x5314 && op<=0x5320),'查询编号不受支持。');
+      const data=await link.ask(0x02e2,bytes(uint(0x125000),word(4),word(op),token,uint(0xbce2d685)),'plain');
+      check(data.length===8 && u32(data,0)===0x125000,'查询应答不匹配。');
+      return raw[name]=u32(data,4);
+    }
+    check((await get(0x5314)&255)===release.revision,'手台当前运行的不是 '+release.version+'。');
+    check(await get(0x5300)===0x002150c0,'倒装面板参数不符。');
+    check(await get(0x5315)===0xc6140024,'NEON 180 显示包不匹配。');
+    for(let k=0x5316;k<=0x5320;k++) await get(k);
+    await new Promise(resolve=>setTimeout(resolve,160));
+    await get(0x531b,'tick_after');
+    try { await get(0x5302); } catch(e) { if (!(e instanceof ResponseTimeout)) throw e; }
+    return raw;
+  },true,115200);
+}
+function render(raw) {
+  const [st,rf,af,mic,aux]=['5317','5318','5319','531a','5320'].map(k=>raw[k]);
+  const [code,tick,saved,checkWord]=['531c','531d','531e','531f'].map(k=>raw[k]);
+  const reason=code&255, hasCode=code||tick||saved||checkWord;
+  const valid=(code>>>16)===0x4e44 && reason>=1 && reason<=8 && (code^tick^saved^checkWord)===-1;
+  const menu=raw['5302']===0x002150c0, art=raw['5316']===1;
+  const delta=(raw.tick_after-raw['531b'])>>>0;
+  const diag=valid?reason+' · '+faultNames[reason]:hasCode?'校验异常，记录已忽略':'无有效记录';
+  const warn=[];
+  if(valid) warn.push('最近保留的故障码 '+diag+'，节拍 '+tick+'。');
+  if(!art || !menu) warn.push('请检查菜单或显示资源。');
+  if(!delta) warn.push('两次采样间节拍未变化。');
+  if(((st>>>9)^(st>>>10))&1) warn.push('PA6 输出和引脚读值不同，请检查音频功放控制线和相邻焊点。');
+  if((st&255)===3 && !(st&256)) warn.push('有载波，音频尚未放行。');
+  if((rf&0x8020)!==0x8000 || rf>>>24) warn.push('射频回读与返收预期不符，请停止操作。');
+  if(aux>>>24) warn.push('SPI1 异常标志已置位。');
+  const reg=n=>(n&65535).toString(16).padStart(4,'0').toUpperCase();
+  const pair=v=>reg(v)+' / '+reg(v>>>16);
+  const t=raw['5314']>>>16;
+  const rows=[
+    ['运行状态',modeNames[st&255]||'未知'],['节拍增量',String(delta)],
+    ['NEON 180',art?'已加载':'未就绪'],['菜单校验',menu?'通过':'未确认'],
+    ['最近保留故障',diag],['话筒采样峰值',String(aux&65535)],
+    ['喇叭请求',st&256?'开':'关'],['PA6 输出 / 输入',((st>>>9)&1)+' / '+((st>>>10)&1)],
+    ['SPI1',24/(2**((raw['5314']>>>11)&7))+' MHz'],['最近整幅传输',t?(t*1024/48000).toFixed(2)+' ms':'暂无记录'],
+    ['BK 33 / 36',pair(rf)],['BK 47 / 48',pair(af)],['BK 30 / 7D',pair(mic)],
+    ['复位标志','0x'+reg(aux>>>16).slice(2)],['按键音',st&16384?'启用':'关闭'],
+    ['故障前话筒峰值',valid?String(saved>>>16):'—']];
+  for(const [label,value] of rows) {
+    const box=document.createElement('div');
+    for(const [tag,txt] of [['dt',label],['dd',value]]) {
+      const el=document.createElement(tag);el.textContent=txt;box.append(el);
+    }
+    $('fields').append(box);
+  }
+  $('summary').textContent='已识别 '+release.version+(warn.length?' · 请查看提示':' · 查询完成');
+  $('summary').classList.toggle('bad',warn.length>0);
+  $('notes').textContent=warn.join('')+' 记录可能来自更早的故障，也可能随断电丢失。读数不能证明射频已停止。';
+  result={version:release.version,readAt:new Date().toISOString(),raw};
+  $('save').hidden=false;
+}
+async function diagnose() {
+  if (busy) return;
+  const wasConnected=!!device;
+  busy=true;clearDevice();controls();resetDiagnosis();
+  if (wasConnected) showStatus('等待连接','重新写入前请再次识别引导。');
+  $('result').hidden=false;
+  $('summary').textContent='请选择正常模式 USB 串口…';
+  try {
+    const port=await choose(65535);
+    activePort=port;
+    $('summary').textContent='读取固件版本与设备状态…';
+    render(await readValues(port));
+  } catch(e) {
+    $('summary').classList.add('bad');
+    $('summary').textContent=message(e);
+  } finally {activePort=null;busy=false;controls();}
+}
+$('guide').onclick=()=>$('help').showModal();
+$('connect').onclick=connect;
+$('install').onclick=()=>{
+  if(!device || busy) return;
+  $('accept').checked=false;$('write').disabled=true;
+  $('confirm').showModal();
+};
+$('accept').onchange=()=>{$('write').disabled=!$('accept').checked;};
+$('cancel').onclick=()=>$('confirm').close();
+$('write').onclick=writeFirmware;
+$('read').onclick=diagnose;
+$('save').onclick=()=>{
+  if (!result) return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');
+  a.download='marshmallow-'+release.version+'-'+Date.now()+'.json';
+  a.href=url;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+for (const button of document.querySelectorAll('[data-screen]')) {
+  button.onclick=()=>{
+    for(const b of document.querySelectorAll('[data-screen]')) {
+      $(b.dataset.screen).hidden=b!==button;
+      b.setAttribute('aria-pressed',String(b===button));
+    }
+  };
+}
+for(const f of faultNames.slice(1)){
+  const li=document.createElement('li');li.textContent=f;$('codes').append(li);
+}
+if (supported) navigator.serial.addEventListener('disconnect',e=>{
+  if(e.target!==device?.port && e.target!==activePort) return;
+  activePort=null;
+  if(!writing && device) {
+    clearDevice();$('confirm').close();
+    showStatus('引导已断开','如需写入，请重新连接引导。',true);
+    controls();
+  }
+});
+window.addEventListener('beforeunload',e=>{if(writing){e.preventDefault();e.returnValue=true;}});
+init();
+
+})();</script>
+</body></html>
