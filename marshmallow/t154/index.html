@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-VCjFtUk4DlCUbEwQ2pRKFiD9L80VNiKyZg8ZgKF/Icc='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-/BWuYKE4X7tNGC+4uxTvPp6sp6yIw9kfq1oZgcbxFOg='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Marshmallow · T154 在线刷机</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9Ii42NSI+PHN0b3Agc3RvcC1jb2xvcj0iIzY0ZmZjNyIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjNjhkYWZhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYWI5MWZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxnIHRyYW5zZm9ybT0icm90YXRlKC0xMCAyMCAyMCkiPjxyZWN0IHg9IjMiIHk9IjMiIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgcng9IjEyIiBmaWxsPSJ1cmwoI20pIi8+CjxwYXRoIGQ9Ik0xMCAyNVYxNWMwLTMgNS00IDcgMGwzIDggMy04YzItNCA3LTMgNyAwdjEwIiBzdHJva2U9IiMxMDE3MmEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PC9nPjwvc3ZnPg==">
 <style>*{box-sizing:border-box}
@@ -76,6 +76,12 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#558cff,#63f3d
 .diag-head h2{font-size:18px}.diag-head p,details p,dialog p,dialog li{color:var(--muted);font-size:14px}
 .pulse{color:var(--aqua);display:grid;place-items:center;background:#142e33;border-radius:13px;width:45px;height:45px;flex-shrink:0}
 #result{border-top:1px solid var(--line);margin-top:19px}
+#history{margin-top:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+#history h3{font-size:15px;color:var(--aqua);margin-bottom:8px}
+#history details{border-bottom:0;padding:0}
+#history summary{padding:7px 0;font-size:14px}
+#history p,#history code{font-size:13px;margin:5px 0 8px;line-height:1.65;overflow-wrap:anywhere}
+#history p:not(.bad){color:var(--muted)}
 #fields{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0}
 dt{font-size:12px;color:var(--muted)}dd{font-size:14px;overflow-wrap:anywhere}
 details{border-bottom:1px solid #242939;padding:0 6px}
@@ -127,11 +133,11 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
     <div class="caption">固件仿真预览 <span>·</span> 240 × 180 <span>·</span> RGB666 <span>·</span> 24&nbsp;MHz&nbsp;DMA</div>
   </section>
   <section class="update" aria-label="更新主程序">
-    <div class="release"><h2>ND16</h2><em>台架测试版</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
+    <div class="release"><h2>ND17</h2><em>台架测试版</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
     <p class="compat">仅限已安装 NEON 180 资源的 T154B7-H12-07 V2 改屏机。原厂单色屏、其他屏序和引导版本不适用。</p>
     <div class="facts">
       <div><small>目标引导</small><strong>8.01.10</strong></div>
-      <div><small>主程序</small><strong>122,856 B</strong></div>
+      <div><small>主程序</small><strong>122,736 B</strong></div>
       <div><small>写入范围</small><strong>仅 MCU 应用</strong></div>
     </div>
     <div class="notice"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a1.7 1.7 0 0 1 3 0L22 19a1.4 1.4 0 0 1-1.3 2H3.3A1.4 1.4 0 0 1 2 19Z M12 9v5 M12 17v.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><div>仅经离线验证，仍可发射。须由维修台隔离功放并可独立断电。曾失控发射或异常发热的设备请先停用检修。</div></div>
@@ -140,18 +146,19 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
     <p id="status" role="status" aria-live="polite">正在核对主程序和 SHA-256…</p>
     <div class="actions">
       <button id="connect" class="primary" disabled><svg width="17" height="19" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3m-3 3 3-4 3 4M10 15l-6-4V8m6 4 6-3V6"/><circle cx="10" cy="19" r="2"/><circle cx="4" cy="7" r="1"/><path d="M15 4h2v2h-2z"/></svg>连接引导</button>
-      <button id="install" disabled>写入 ND16 <span aria-hidden="true">→</span></button>
+      <button id="install" disabled>写入 ND17 <span aria-hidden="true">→</span></button>
     </div>
   </section>
 </div>
 <section id="diagnostics" class="diagnostics">
   <div class="diag-head">
    <div class="pulse"><svg width="25" height="25" viewBox="0 0 26 26" aria-hidden="true"><path d="M2 13h5l3-9 5.5 18 3.5-12 1.5 3H24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-   <div><h2>设备诊断</h2><p>正常模式下读取 ND16 状态和故障记录，数据只留在本机。</p></div>
+   <div><h2>设备诊断</h2><p>正常开机后读取断电故障记录和当前状态。可保存 JSON，数据只留在本机。</p></div>
    <span class="spacer"></span><button id="read" disabled>读取诊断</button>
   </div>
   <div id="result" hidden>
    <div class="progress-line"><strong id="summary"></strong><button id="save" class="link" hidden>保存 JSON ↓</button></div>
+   <div id="history"></div>
    <dl id="fields"></dl>
    <p id="notes"></p>
   </div>
@@ -160,14 +167,14 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <p>保护触发时，按两次长停顿之间的闪烁次数查表。保护锁定时 USB 不再响应。不要为观察灯号而延迟断电。</p>
 <ol id="codes"></ol></details>
 <details><summary>版本与校验信息</summary>
-  <p>当前版本使用已装的 NEON 180 资源、菜单与字库。网页只写主程序，不擦写片外 Flash、频道或校准。已完成 19 组离线测试。实机音质、功率和可靠关断仍待验证。</p>
-  <p>主程序 SHA-256</p><code>dc6cf04f5474686d741df71716479b21919d71c59566c791981db082cf84bebe</code>
+  <p>当前版本使用已装的 NEON 180 资源、菜单与字库。网页只写主程序，不擦写片外 Flash、频道或校准。固件在保护触发后尝试写入专用故障区，最多保留 16 条，不自动擦除。实机音质、功率和可靠关断仍待验证。</p>
+  <p>主程序 SHA-256</p><code>6f5454d3469e6f950da11991e0c91e5fc64372fb11d11a955587c3c90506e60a</code>
 </details>
-<footer><span>Marshmallow <b>/</b> ND16</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
+<footer><span>Marshmallow <b>/</b> ND17</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
 </main>
 <dialog id="confirm" aria-labelledby="confirm-title">
-<h2 id="confirm-title">确认写入 ND16</h2>
-<p>已识别 8.01.10 引导。引导无法判断屏幕和资源类型。写入将覆盖现有主程序，期间请勿刷新页面或断开连接。</p>
+<h2 id="confirm-title">确认写入 ND17</h2>
+<p>已识别 8.01.10 引导。引导无法判断屏幕和资源类型。写入将覆盖现有主程序，期间请勿刷新页面或断开连接。新版触发保护后会尝试向片外预留区追加故障记录。</p>
 <label><input id="accept" type="checkbox"><span>确认是已装 NEON 180 的倒装 T154 改屏机，已备份，维修台已隔离功放并可独立断电。</span></label>
 <div class="actions"><button id="cancel" autofocus>取消</button><button id="write" class="primary" disabled>确认写入</button></div>
 </dialog>
@@ -177,8 +184,8 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <ol>
 <li>用桌面版 Chrome 或 Edge 打开此页。保留备份，关闭占用串口的其他工具，只连接目标手台。</li>
 <li>在维修台确认手台已处于 8.01.10 引导模式，松开 PTT。点「连接引导」，选择引导 USB 串口。此时只监听广播。</li>
-<li>核对改屏型号与资源后点「写入 ND16」。页面会重新核对版本及设备，逐页检查应答。传输异常时自动停止，不会自动重试。</li>
-<li>待维修台确认可以正常启动后，点「读取诊断」，选择正常模式串口。只读结果可保存为 JSON。设备完全断电或引导程序覆盖 RAM 后，故障记录可能丢失。</li>
+<li>核对改屏型号与资源后点「写入 ND17」。页面会重新核对版本及设备，逐页检查应答。传输异常时自动停止，不会自动重试。</li>
+<li>待维修台确认可以正常启动后，点「读取诊断」，选择正常模式串口。只读结果可保存为 JSON。ND17 能在断电后读回已写完的记录。CPU 完全卡死、总线故障或写入中断时可能没有新记录。不要为了留记录延迟断电。</li>
 </ol>
 <p>网页不上传设备信息。指示灯和寄存器读数不能证明实际射频已停止。</p>
 <form method="dialog"><button class="primary">知道了</button></form>
@@ -186,7 +193,7 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <noscript>此页面需要 JavaScript 才能核对固件并操作本地串口。</noscript>
 <script>(()=>{
 'use strict';
-const release={"version":"ND16","revision":16,"size":122856,"sha256":"dc6cf04f5474686d741df71716479b21919d71c59566c791981db082cf84bebe","file":"ND16-dc6cf04f5474.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
+const release={"version":"ND17","revision":17,"size":122736,"sha256":"6f5454d3469e6f950da11991e0c91e5fc64372fb11d11a955587c3c90506e60a","file":"ND17-6f5454d3469e.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
 const bytes = (...parts) => Uint8Array.from(parts.flatMap(p => Array.from(p)));
 const key=Uint8Array.from([22,108,20,230,46,145,13,64,33,53,213,64,19,3,233,128]);
 const word=n=>[n&255,n>>>8&255], uint=n=>[...word(n),...word(n>>>16)];
@@ -467,6 +474,7 @@ function clearDevice() {
 function resetDiagnosis() {
   result=null;
   $('fields').replaceChildren();
+  $('history').replaceChildren();
   $('notes').textContent='';
   $('summary').classList.remove('bad');
   $('save').hidden=true;
@@ -571,6 +579,90 @@ async function writeFirmware() {
     writing=false;busy=false;activePort=null;clearDevice();controls();
   }
 }
+const logBase=0x1fe000, logPages=16, logPageSize=256;
+function logCRC(data) {
+  let crc=-1;
+  for(const b of data) {
+    crc^=b;
+    for(let bit=0;bit<8;bit++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  }
+  return (~crc)>>>0;
+}
+function validFault(code,tick,saved,checkWord) {
+  const reason=code&255;
+  return (code>>>16)===0x4e44 && reason>0 && reason<faultNames.length &&
+    (code^tick^saved^checkWord)===-1;
+}
+const address=n=>n?'0x'+n.toString(16).padStart(8,'0').toUpperCase():'';
+function journalPage(log,page,slot) {
+  // Never export unknown contents, padding or partially written records.
+  if(page.every(b=>b===255)) {log.blank++;return;}
+  if(log.blank || u32(page,0)!==0x3731444e || !page.subarray(48).every(b=>b===255)) {
+    log.unrecognized.push(slot);return;
+  }
+  const words=Array.from({length:12},(_,i)=>u32(page,4*i));
+  const [,code,tick,saved,checkWord,caller,pc,lr,psr,flags,crc,end]=words;
+  if(end!==0 || logCRC(page.subarray(0,40))!==crc || !validFault(code,tick,saved,checkWord)) {
+    log.damaged.push(slot);return;
+  }
+  const reason=code&255, mode=(code>>>8)&255;
+  log.records.push({slot,reason,condition:faultNames[reason],mode,modeName:modeNames[mode]||'未知',
+    tick10ms:tick,gpio:saved&65535,voicePeak:saved>>>16,caller:address(caller),
+    stackedPC:address(pc),stackedLR:address(lr),stackedPSR:address(psr),
+    exception:flags&255,missedScans:(flags>>>8)&255,upTicks:(flags>>>16)&255,
+    bodyPTT:!!(flags&0x1000000),pressed:!!(flags&0x2000000),words});
+}
+async function readJournal(link,token) {
+  const log={format:'ND17',capacity:logPages,records:[],damaged:[],unrecognized:[],blank:0,scanned:0};
+  const page=new Uint8Array(logPageSize);
+  try {
+    for(let i=0;i<logPages;i++) {
+      $('summary').textContent='正在读取断电故障记录 · '+(i+1)+' / '+logPages;
+      for(const offset of [0,128]) {
+        const addr=logBase+i*logPageSize+offset;
+        const data=await link.ask(0x02c3,bytes(uint(addr),word(128),word(0),token),'plain');
+        check(data.length===136 && u32(data,0)===addr && u16(data,4)===128,'故障区回复不匹配。');
+        page.set(data.subarray(8),offset);
+      }
+      journalPage(log,page,++log.scanned);
+    }
+  } catch(e) {
+    log.status='incomplete';
+    return log;
+  }
+  log.status=log.unrecognized.length?'unknown':log.blank?'ok':'full';
+  return log;
+}
+function showJournal(log) {
+  const root=$('history');
+  function line(tag,txt,host=root) {
+    const el=document.createElement(tag);el.textContent=txt;host.append(el);
+    return el;
+  }
+  if(!log) {
+    line('p','ND16 只保留 RAM 记录，断电后可能丢失。升级 ND17 后才能保存新故障。');
+    return;
+  }
+  const records=log.records.slice().reverse();
+  const count=records.length+' 条有效';
+  line('h3','断电故障记录 · '+count+(log.status==='ok'?' · 剩余 '+log.blank+' 个位置':''));
+  const hint={incomplete:'只读完 '+log.scanned+' / 16 页。可先保存 JSON，部分记录可能缺失。',
+    unknown:'发现未知内容，固件会停写保护。仅导出校验通过的记录。',
+    full:'记录区已满，已停止追加。请先保存 JSON，网页不会擦除记录。'};
+  if(hint[log.status]) line('p',hint[log.status]).className='bad';
+  if(log.damaged.length) line('p','第 '+log.damaged.join('、')+' 条不完整或校验失败，已忽略。').className='bad';
+  if(!records.length) line('p','没有读到完整记录。CPU 停止执行、Flash 忙或突然断电都可能来不及保存。');
+  for(const [i,r] of records.entries()) {
+    const row=line('details','');
+    row.open=i===0;
+    line('summary','#'+r.slot+'　'+r.reason+' · '+r.condition,row);
+    const time=(r.tick10ms/100).toFixed(2);
+    line('p',r.modeName+'　·　开机后 '+time+' 秒　·　话筒峰值 '+r.voicePeak+
+      '　·　主 PTT '+(r.pressed?'按下':'松开'),row);
+    line('code',r.stackedPC?'PC '+r.stackedPC+'　LR '+(r.stackedLR||'—'):'保护调用返回地址 '+(r.caller||'—'),row);
+  }
+  if(records.length) line('p','按写入顺序显示，最新有效记录在最前。记录可能来自更早的开机，读取不会清空。');
+}
 async function readValues(port) {
   return withPort(port,65535,async link=>{
     const token=uint(id());
@@ -586,26 +678,45 @@ async function readValues(port) {
       check(data.length===8 && u32(data,0)===0x125000,'查询应答不匹配。');
       return raw[name]=u32(data,4);
     }
-    check((await get(0x5314)&255)===release.revision,'手台当前运行的不是 '+release.version+'。');
+    const revision=(await get(0x5314))&255;
+    check(revision===17 || revision===16,'手台当前运行的不是 ND17 或 ND16。');
     check(await get(0x5300)===0x002150c0,'倒装面板参数不符。');
     check(await get(0x5315)===0xc6140024,'NEON 180 显示包不匹配。');
-    for(let k=0x5316;k<=0x5320;k++) await get(k);
-    await new Promise(resolve=>setTimeout(resolve,160));
-    await get(0x531b,'tick_after');
-    try { await get(0x5302); } catch(e) { if (!(e instanceof ResponseTimeout)) throw e; }
-    return raw;
+    const log=revision===17?await readJournal(link,token):null;
+    const capture={version:'ND'+revision,readAt:new Date().toISOString(),raw,log,complete:false};
+    if(log?.status==='incomplete') return capture;
+    $('summary').textContent='读取当前运行状态…';
+    try {
+      for(let k=0x5316;k<=0x5320;k++) await get(k);
+      await new Promise(resolve=>setTimeout(resolve,160));
+      await get(0x531b,'tick_after');
+      try { await get(0x5302); } catch(e) { if (!(e instanceof ResponseTimeout)) throw e; }
+      capture.complete=true;
+    } catch(e) {
+      if(!log) throw e;
+    }
+    return capture;
   },true,115200);
 }
-function render(raw) {
+function render(capture) {
+  const {version,raw,log}=capture;
+  showJournal(log);
+  result=capture;
+  $('save').hidden=false;
+  if(!capture.complete) {
+    $('summary').textContent=version+' · 读取中断，可保存已读取的数据';
+    $('summary').classList.add('bad');
+    return;
+  }
   const [st,rf,af,mic,aux]=['5317','5318','5319','531a','5320'].map(k=>raw[k]);
   const [code,tick,saved,checkWord]=['531c','531d','531e','531f'].map(k=>raw[k]);
   const reason=code&255, hasCode=code||tick||saved||checkWord;
-  const valid=(code>>>16)===0x4e44 && reason>=1 && reason<=8 && (code^tick^saved^checkWord)===-1;
+  const valid=validFault(code,tick,saved,checkWord);
   const menu=raw['5302']===0x002150c0, art=raw['5316']===1;
   const delta=(raw.tick_after-raw['531b'])>>>0;
   const diag=valid?reason+' · '+faultNames[reason]:hasCode?'校验异常，记录已忽略':'无有效记录';
   const warn=[];
-  if(valid) warn.push('最近保留的故障码 '+diag+'，节拍 '+tick+'。');
+  if(valid) warn.push('RAM 中的故障码为 '+diag+'，节拍 '+tick+'。');
   if(!art || !menu) warn.push('请检查菜单或显示资源。');
   if(!delta) warn.push('两次采样间节拍未变化。');
   if(((st>>>9)^(st>>>10))&1) warn.push('PA6 输出和引脚读值不同，请检查音频功放控制线和相邻焊点。');
@@ -618,12 +729,12 @@ function render(raw) {
   const rows=[
     ['运行状态',modeNames[st&255]||'未知'],['节拍增量',String(delta)],
     ['NEON 180',art?'已加载':'未就绪'],['菜单校验',menu?'通过':'未确认'],
-    ['最近保留故障',diag],['话筒采样峰值',String(aux&65535)],
+    ['RAM 故障码',diag],['话筒采样峰值',String(aux&65535)],
     ['喇叭请求',st&256?'开':'关'],['PA6 输出 / 输入',((st>>>9)&1)+' / '+((st>>>10)&1)],
     ['SPI1',24/(2**((raw['5314']>>>11)&7))+' MHz'],['最近整幅传输',t?(t*1024/48000).toFixed(2)+' ms':'暂无记录'],
     ['BK 33 / 36',pair(rf)],['BK 47 / 48',pair(af)],['BK 30 / 7D',pair(mic)],
     ['复位标志','0x'+reg(aux>>>16).slice(2)],['按键音',st&16384?'启用':'关闭'],
-    ['故障前话筒峰值',valid?String(saved>>>16):'—']];
+    ['RAM 记录的峰值',valid?String(saved>>>16):'—']];
   for(const [label,value] of rows) {
     const box=document.createElement('div');
     for(const [tag,txt] of [['dt',label],['dd',value]]) {
@@ -631,11 +742,9 @@ function render(raw) {
     }
     $('fields').append(box);
   }
-  $('summary').textContent='已识别 '+release.version+(warn.length?' · 请查看提示':' · 查询完成');
+  $('summary').textContent='已识别 '+version+(warn.length?' · 请查看提示':' · 查询完成');
   $('summary').classList.toggle('bad',warn.length>0);
-  $('notes').textContent=warn.join('')+' 记录可能来自更早的故障，也可能随断电丢失。读数不能证明射频已停止。';
-  result={version:release.version,readAt:new Date().toISOString(),raw};
-  $('save').hidden=false;
+  $('notes').textContent=warn.join('')+' RAM 记录可能随断电丢失。当前读数不能证明射频已停止。';
 }
 async function diagnose() {
   if (busy) return;
@@ -669,7 +778,7 @@ $('save').onclick=()=>{
   if (!result) return;
   const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
   const a=document.createElement('a');
-  a.download='marshmallow-'+release.version+'-'+Date.now()+'.json';
+  a.download='marshmallow-'+result.version+'-'+Date.now()+'.json';
   a.href=url;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),5000);
 };
