@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-xhUHMye66Nq1PX2czkp1HHy5r5GoLuaJAr6VVgi3SvA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-if5Qb/MjsWtosvNsbzuj7K9oSnWreKmKp2xIWTz39RE='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Marshmallow · T154 在线刷机</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9Ii42NSI+PHN0b3Agc3RvcC1jb2xvcj0iIzY0ZmZjNyIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjNjhkYWZhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYWI5MWZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxnIHRyYW5zZm9ybT0icm90YXRlKC0xMCAyMCAyMCkiPjxyZWN0IHg9IjMiIHk9IjMiIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgcng9IjEyIiBmaWxsPSJ1cmwoI20pIi8+CjxwYXRoIGQ9Ik0xMCAyNVYxNWMwLTMgNS00IDcgMGwzIDggMy04YzItNCA3LTMgNyAwdjEwIiBzdHJva2U9IiMxMDE3MmEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PC9nPjwvc3ZnPg==">
 <style>*{box-sizing:border-box}
@@ -142,12 +142,12 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
     <div class="caption">固件仿真预览 <span>·</span> 240 × 180 <span>·</span> RGB666 <span>·</span> 24&nbsp;MHz&nbsp;DMA</div>
   </section>
   <section class="update" aria-label="更新主程序">
-    <div class="release"><h2>ND24</h2><em>台架测试版</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
+    <div class="release"><h2>ND25</h2><em>台架测试版</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
     <p class="compat">仅限已安装 NEON 180 资源的 T154B7-H12-07 V2 改屏机。适配原飞线 CS 接 PB2、D/C 接 PF2。互换这两线的转接板不适用。</p>
     <p class="compat">开机直达主界面，FM 改为手动打开。彩屏扇区首字节在内存中校正，保留原始数据。U 段高功率重启和话筒无声仍待排查。</p>
     <div class="facts">
       <div><small>目标引导</small><strong>8.01.10</strong></div>
-      <div><small>主程序</small><strong>122,748 B</strong></div>
+      <div><small>主程序</small><strong>122,676 B</strong></div>
       <div><small>写入范围</small><strong>仅 MCU 应用</strong></div>
     </div>
     <div class="notice"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a1.7 1.7 0 0 1 3 0L22 19a1.4 1.4 0 0 1-1.3 2H3.3A1.4 1.4 0 0 1 2 19Z M12 9v5 M12 17v.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><div>仅经离线验证，仍可发射。须由维修台隔离功放并可独立断电。曾失控发射或异常发热的设备请先停用检修。</div></div>
@@ -156,7 +156,7 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
     <p id="status" role="status" aria-live="polite">正在核对主程序和 SHA-256…</p>
     <div class="actions">
       <button id="connect" class="primary" disabled><svg width="17" height="19" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3m-3 3 3-4 3 4M10 15l-6-4V8m6 4 6-3V6"/><circle cx="10" cy="19" r="2"/><circle cx="4" cy="7" r="1"/><path d="M15 4h2v2h-2z"/></svg>连接引导</button>
-      <button id="install" disabled>写入 ND24 <span aria-hidden="true">→</span></button>
+      <button id="install" disabled>写入 ND25 <span aria-hidden="true">→</span></button>
     </div>
   </section>
 </div>
@@ -167,7 +167,7 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
    <span class="spacer"></span><button id="read" disabled>读取诊断</button>
   </div>
   <details id="comparePanel">
-   <summary>A/B 配置对照 <span>NDMA 14 · ND16–24</span></summary>
+   <summary>A/B 配置对照 <span>NDMA 14 · ND16–25</span></summary>
    <p>可离线打开手台完整 NOR 备份。维修台在功放已隔离、系统正常待机时，也可单独读取。对照表含已存频率、功率档、亚音、尾音和 B 选中的存储频道参数。数据不上传，另存 JSON 时请留意频率信息。</p>
    <div class="compare-actions">
      <button id="openDump">打开本地备份</button><input type="file" id="dump" accept=".bin,.nor" hidden>
@@ -185,13 +185,13 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <p>保护触发时，按两次长停顿之间的闪烁次数查表。保护锁定时 USB 不再响应。不要为观察灯号而延迟断电。</p>
 <ol id="codes"></ol></details>
 <details><summary>版本与校验信息</summary>
-  <p>ND24 对按键和调度中的关键地址做双读校验，增加片内 Flash 等待时间。U 段高功率故障原因仍在排查，请勿试发。当前版本使用已装的 NEON 180 资源、菜单与字库。网页只写主程序，不擦写片外 Flash、频道或校准。固件在保护触发后尝试写入专用故障区，最多保留 16 条，不自动擦除。实机音质、功率和可靠关断仍待验证。</p>
-  <p>主程序 SHA-256</p><code>e43613826ebbc161fc0d1f52e8989a5c126677c815c99b1eb1b0f6e60f394d58</code>
+  <p>ND25 沿用 ND16 飞线，发射期间将屏幕时钟和数据脚固定为低电平，返收后恢复 SPI。U 段高功率故障原因仍在排查，请勿试发。当前版本使用已装的 NEON 180 资源、菜单与字库。网页只写主程序，不擦写片外 Flash、频道或校准。固件在保护触发后尝试写入专用故障区，最多保留 16 条，不自动擦除。实机音质、功率和可靠关断仍待验证。</p>
+  <p>主程序 SHA-256</p><code>97940dd3fc58c781b83946c95b82639f96c5dbf175bebe17f74435c292ef1674</code>
 </details>
-<footer><span>Marshmallow <b>/</b> ND24</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
+<footer><span>Marshmallow <b>/</b> ND25</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
 </main>
 <dialog id="confirm" aria-labelledby="confirm-title">
-<h2 id="confirm-title">确认写入 ND24</h2>
+<h2 id="confirm-title">确认写入 ND25</h2>
 <p>已识别 8.01.10 引导。引导无法判断屏幕和资源类型。写入将覆盖现有主程序，期间请勿刷新页面或断开连接。新版触发保护后会尝试向片外预留区追加故障记录。</p>
 <label><input id="accept" type="checkbox"><span>确认是已装 NEON 180 的倒装 T154 改屏机，已备份，维修台已隔离功放并可独立断电。</span></label>
 <div class="actions"><button id="cancel" autofocus>取消</button><button id="write" class="primary" disabled>确认写入</button></div>
@@ -202,8 +202,8 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <ol>
 <li>用桌面版 Chrome 或 Edge 打开此页。保留备份，关闭占用串口的其他工具，只连接目标手台。</li>
 <li>在维修台确认手台已处于 8.01.10 引导模式，松开 PTT。点「连接引导」，选择引导 USB 串口。此时只监听广播。</li>
-<li>核对改屏型号与资源后点「写入 ND24」。页面会重新核对版本及设备，逐页检查应答。传输异常时自动停止，不会自动重试。</li>
-<li>待维修台确认可以正常启动后，点「读取诊断」，选择正常模式串口。只读结果可保存为 JSON。ND17 至 ND24 能在断电后读回已写完的记录。CPU 完全卡死、总线故障或写入中断时可能没有新记录。不要为了留记录延迟断电。</li>
+<li>核对改屏型号与资源后点「写入 ND25」。页面会重新核对版本及设备，逐页检查应答。传输异常时自动停止，不会自动重试。</li>
+<li>待维修台确认可以正常启动后，点「读取诊断」，选择正常模式串口。只读结果可保存为 JSON。ND17 至 ND25 能在断电后读回已写完的记录。CPU 完全卡死、总线故障或写入中断时可能没有新记录。不要为了留记录延迟断电。</li>
 </ol>
 <p>网页不上传设备信息。指示灯和寄存器读数不能证明实际射频已停止。</p>
 <form method="dialog"><button class="primary">知道了</button></form>
@@ -211,7 +211,7 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <noscript>此页面需要 JavaScript 才能核对固件并操作本地串口。</noscript>
 <script>(()=>{
 'use strict';
-const release={"version":"ND24","revision":24,"size":122748,"sha256":"e43613826ebbc161fc0d1f52e8989a5c126677c815c99b1eb1b0f6e60f394d58","file":"ND24-e43613826ebb.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
+const release={"version":"ND25","revision":25,"size":122676,"sha256":"97940dd3fc58c781b83946c95b82639f96c5dbf175bebe17f74435c292ef1674","file":"ND25-97940dd3fc58.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
 const bytes = (...parts) => Uint8Array.from(parts.flatMap(p => Array.from(p)));
 const key=Uint8Array.from([22,108,20,230,46,145,13,64,33,53,213,64,19,3,233,128]);
 const word=n=>[n&255,n>>>8&255], uint=n=>[...word(n),...word(n>>>16)];
@@ -802,7 +802,7 @@ function showJournal(log) {
     return el;
   }
   if(!log) {
-    line('p','ND16 只保留 RAM 记录，断电后可能丢失。ND17 至 ND24 可以保存新故障。');
+    line('p','ND16 只保留 RAM 记录，断电后可能丢失。ND17 至 ND25 可以保存新故障。');
     return;
   }
   const records=log.records.slice().reverse();
@@ -853,7 +853,7 @@ async function readValues(port,comparison) {
       return raw[name]=u32(data,4);
     }
     const revision=(await get(0x5314))&255;
-    check([16,17,18,19,20,21,22,23,24].includes(revision) || (comparison && revision===14),
+    check([16,17,18,19,20,21,22,23,24,25].includes(revision) || (comparison && revision===14),
       '手台当前运行的不是支持诊断的版本。NDMA 14 可单独使用 A/B 配置对照。');
     check(await get(0x5300)===0x002150c0,'倒装面板参数不符。');
     check(await get(0x5315)===0xc6140024,'NEON 180 显示包不匹配。');
@@ -938,6 +938,12 @@ function render(capture) {
     const acr=raw['5316']>>>16;
     rows.push(['片内 Flash 等待配置','引导 '+(acr&3)+' → 当前 '+((acr>>>2)&3)]);
     if(((acr>>>2)&3)!==2) warn.push('片内 Flash 等待配置异常。');
+  }
+  if((raw['5314']&255)>=25) {
+    const pins=raw['5316']>>>20;
+    rows.push(['本次启动 · 屏幕引脚隔离',pins&1?'当前固定低电平':pins&2?'已执行，已恢复 SPI':'尚未执行'],
+      ['隔离前 SPI 异常',pins&4?'检测到':'未记录']);
+    if(pins&8) warn.push('返收瞬间引脚读高。SCL 或 SDA 在恢复 SPI 前曾读到高电平，单次采样无法排除短暂干扰。');
   }
   for(const [label,value] of rows) {
     const box=document.createElement('div');
