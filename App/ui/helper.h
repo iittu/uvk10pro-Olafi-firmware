@@ -58,6 +58,9 @@ typedef enum {
     UI_TEXT_COUNT
 } UI_Text_t;
 
+#ifdef ENABLE_OLAFI
+const char *UI_LabelAt(const char *name, unsigned index);
+#endif
 void UI_LoadText(char *buffer, uint32_t size, UI_Text_t text);
 
 void UI_GenerateChannelStringEx(char *pString, const bool bShowPrefix, const uint16_t ChannelNumber);

@@ -109,7 +109,7 @@ def check(elf):
                                    "MENU_F1LONG", "MENU_F2LONG", "MENU_F3LONG", "MENU_MLONG"])
     for i, menu in enumerate(menu_ids):
         assert r.call("MENU_GetLimits", menu, 0x20005000, 0x20005004) == 0
-        assert struct.unpack("<i", r.cpu.mem_read(0x20005004, 4))[0] == (28 if i < 6 else 27)
+        assert struct.unpack("<i", r.cpu.mem_read(0x20005004, 4))[0] == (29 if i < 6 else 27)
     assert r.call("ACTION_IsAvailable", 28)
     ee = r.sym["gEeprom"]
     def store(addr, value):

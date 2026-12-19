@@ -301,6 +301,30 @@ bool RADIO_TurboAvailable(const VFO_Info_t *v)
 }
 
 #endif
+// Point at complete frequency/tone pairs. Channel reloads and VFO tuning
+// always end a temporary direct mode, including when reverse was saved.
+static void set_duplex(VFO_Info_t *v)
+{
+    v->pRX = v->FrequencyReverse ? &v->freq_config_TX : &v->freq_config_RX;
+    v->pTX = v->FrequencyReverse ? &v->freq_config_RX : &v->freq_config_TX;
+}
+
+#ifdef ENABLE_OLAFI
+void RADIO_Direct(VFO_Info_t *v, bool advance)
+{
+    // Equal pointers indicate temporary simplex, never a saved setting.
+    if (v->pRX != v->pTX) {
+        if (!advance) return;
+        v->pRX = v->pTX = &v->freq_config_TX;
+    } else if (advance && v->pRX == &v->freq_config_TX) {
+        v->pRX = v->pTX = &v->freq_config_RX;
+    } else {
+        set_duplex(v);
+    }
+    RADIO_ConfigureSquelchAndOutputPower(v);
+}
+#endif
+
 void RADIO_InitInfo(VFO_Info_t *pInfo, const uint16_t ChannelSave, const uint32_t Frequency)
 {
 #ifdef ENABLE_OLAFI
@@ -549,21 +573,13 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
         pVfo->TX_OFFSET_FREQUENCY = FREQUENCY_RoundToStep(pVfo->TX_OFFSET_FREQUENCY, pVfo->StepFrequency);
 
     RADIO_ApplyOffset(pVfo);
+#ifndef ENABLE_OLAFI
+    set_duplex(pVfo);
+#endif
 
     if (IS_MR_CHANNEL(channel))
     {   // 16 bytes allocated to the channel name but only 10 used, the rest are 0's
         SETTINGS_FetchChannelName(pVfo->Name, channel);
-    }
-
-    if (!pVfo->FrequencyReverse)
-    {
-        pVfo->pRX = &pVfo->freq_config_RX;
-        pVfo->pTX = &pVfo->freq_config_TX;
-    }
-    else
-    {
-        pVfo->pRX = &pVfo->freq_config_TX;
-        pVfo->pTX = &pVfo->freq_config_RX;
     }
 
 #ifndef ENABLE_K10
@@ -815,6 +831,9 @@ void RADIO_ApplyOffset(VFO_Info_t *pInfo)
         Frequency -= pInfo->TX_OFFSET_FREQUENCY;
     
     pInfo->freq_config_TX.Frequency = Frequency;
+#ifdef ENABLE_OLAFI
+    set_duplex(pInfo);
+#endif
 }
 
 static void RADIO_SelectCurrentVfo(void)

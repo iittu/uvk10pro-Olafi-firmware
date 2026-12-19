@@ -229,6 +229,16 @@ bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n)
 {
     if (!n || n > 128)
         return false;
+#ifdef ENABLE_OLAFI
+    // UV CPS also writes back stock scan-list pages after the channel
+    // attributes (#5). These are read-only: acknowledge an exact replay
+    // only, never claim a changed page was stored or touch factory NOR.
+    if (addr >= 0x16000 && addr <= 0x1a000 - n) {
+        uint8_t page[128];
+        PY25Q16_ReadBufferPhysical(addr, page, n);
+        return !memcmp(page, src, n);
+    }
+#endif
     if (addr >= ATTR && addr - ATTR <= MR_CHANNELS_MAX - n) {
         // The record write already committed the native attributes. Stock
         // marks unused slots by a low nibble >= 7. A full page may also

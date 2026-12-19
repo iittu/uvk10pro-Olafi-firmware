@@ -46,7 +46,10 @@ def check(build):
     r.hook("K10_GPS_AprsPos",fix)
     power = []
     capture = False
+    first = []
     def key():
+        if not power:
+            first[:] = [r.frame()]
         if capture and len(power)==6:
             png(build/"screens"/"aprs-source.png",r.frame())
         power.append(r.byte("gApplied"))
@@ -130,6 +133,24 @@ def check(build):
     assert r.nor[TX+68]==8 and r.nor[STATION:STATION+140]==before
     run([DEL,3,EXIT],0)
     assert r.nor[TX+68]==0 and r.nor[STATION:STATION+140]==before
+    # Compare the actual overlay pixels and keep radio profile bytes unchanged.
+    from olafi_lcd import RESOURCE, ROOT, glyph_pixel, pixel
+    pack = (build/"OlafiLCD.bin").read_bytes()
+    r.nor[RESOURCE:RESOURCE+len(pack)] = pack
+    for lang in (1, 0):
+        r.set_byte("gK10EnglishPreference",lang)
+        r.call("ZH_RefreshLanguage")
+        assert r.byte("gK10English")==lang
+        run([EXIT])
+        assert r.nor[STATION:STATION+140]==before
+        png(build/"screens"/("aprs-edit-en.png" if lang else "aprs-edit-cn.png"),first[0])
+        if lang:
+            en=first[0]
+    assert en!=first[0]
+    raw=(ROOT/"App/ui/fonts/losehu/gb2312.dat").read_bytes()
+    for x in range(11):
+        for y in range(12):
+            assert pixel(first[0],x,26+y)==glyph_pixel(raw,"呼",x,y),(x,y)
     assert low-r.sym["_ebss"]>=384,low-r.sym["_ebss"]
     print("ARM station migration, panel 0, device, call, path, SSID, comment, FCS, GPS lock/loss, MEM and both timers passed. IRQ headroom",low-r.sym["_ebss"])
 

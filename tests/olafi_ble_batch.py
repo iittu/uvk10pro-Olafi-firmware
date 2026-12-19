@@ -73,6 +73,7 @@ def encode(cmd, data):
 
 def check(elf):
     r=Link(elf)
+    r.hook("PY25Q16_ReadBufferPhysical", r.read)
     token=0x12345678
     hello=encode(0x02bc,struct.pack('<II',token,0)+bytes(16))
     assert r.exchange(hello)[4:8] == struct.pack('<HH',0x2bd,52), r.output.hex()
@@ -93,7 +94,8 @@ def check(elf):
         data=bytearray(64)
         struct.pack_into('<I',data,0,43800000+i*1250)
         data[23]=4
-        data[24:29]=b'TEST0'
+        label = ("中继" if i==0 else "TEST0").encode("gb2312")
+        data[24:24+len(label)]=label
         write(i*64,data,1+(i*19)%151)
         records.append(data)
     print('100 ACKs, elapsed ticks',r.clock,'serial hold',r.byte('gSerialConfigCountDown_500ms'))
@@ -119,6 +121,21 @@ def check(elf):
     write(0x11380,attrs[896:],64)
     assert r.byte('gCpsResult') == ord('+')
     assert struct.unpack('<I', r.cpu.mem_read(r.sym['gCpsAddress'],4))[0] == 0x11380
+    # A20481 ! is 0x11000 + 20480 = 0x16000, outside attributes.
+    # The first stock scan-list page must roundtrip with *zero* NOR writes.
+    scan = bytes(range(128))
+    r.nor[0x16000:0x16080] = scan
+    before = bytes(r.nor)
+    writes = len(r.writes)
+    assert read(0x16000,128)==scan
+    write(0x16000,scan,20)
+    write(0x16000,scan,0)
+    write(0x19f80,b'\xff'*128,1)
+    for addr, data in ((0x16000,scan[:-1]+b'\xff'), (0x15fff,b'\xff'),
+                       (0x19fff,b'\xff'*2), (0x1a000,b'\xff'*128)):
+        assert not r.exchange(request(addr,data))
+        assert r.byte('gCpsResult') == ord('!')
+    assert bytes(r.nor) == before and len(r.writes)==writes
     for i,data in enumerate(records):
         assert read(i*64,64)==data
     print('Background entries during transfer / with a reply queued:',

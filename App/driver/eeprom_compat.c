@@ -28,6 +28,27 @@
 
 #define HOLE_ADDR 0x1000000
 
+#ifdef ENABLE_OLAFI
+// Each mapped page begins on a 4 KiB boundary. Keep the original split
+// points (including channel/name sector boundaries), holes and lengths.
+static void AddrTranslate(uint16_t addr, uint16_t size, uint32_t *physical,
+                          uint16_t *length, bool *end)
+{
+    if (end) *end = false;  // Preserve adjacent records at mapping boundaries.
+    static const uint16_t lengths[] = {
+        4096,4096,4096,4096,4096,4096,4096,4096,
+        0x86e,0xe9,0x210,0x200,4096
+    };
+    unsigned page = addr >> 12, offset = addr & 4095;
+    *physical = HOLE_ADDR;
+    *length = size;
+    if (page < sizeof(lengths) / sizeof(*lengths) && offset < lengths[page]) {
+        *physical = addr + (page >= 11 ? 0x5000 : 0);
+        if (size > lengths[page] - offset)
+            *length = lengths[page] - offset;
+    }
+}
+#else
 typedef struct
 {
     uint32_t PY25Q16_Addr; // Sector address
@@ -58,11 +79,8 @@ static const AddrMapping_t ADDR_MAPPINGS[] = {
                                                 // (written directly by app/foxhunt.c; concatenated
                                                 // here so aircopy clones them with the VFOs)
 
-#ifdef ENABLE_OLAFI
-    _MK_MAPPING(0x00A000, 0x00A000, 0x00A210),  // through the shared APRS profile (8-byte aligned)
-#else
     _MK_MAPPING(0x00A000, 0x00A000, 0x00A178),
-#endif  // Settings * 16 Bytes (ex 0x004000)        0x00A000 -> 0x00A010
+                                                // Settings * 16 Bytes (ex 0x004000)        0x00A000 -> 0x00A010
                                                 // Settings * 16 Bytes (ex 0x005000)        0x00A010 -> 0x00A020
                                                 // Settings FM * 8 Bytes (0x006000)         0x00A020 -> 0x00A028
                                                 // MR FM * 128 Bytes (0x003000)             0x00A028 -> 0x00A0A8
@@ -92,6 +110,8 @@ static const AddrMapping_t ADDR_MAPPINGS[] = {
 };
 
 static void AddrTranslate(uint16_t EEPROM_Addr, uint16_t Size, uint32_t *PY25Q16_Addr_out, uint16_t *Size_out, bool *End_out);
+
+#endif
 
 void EEPROM_ReadBuffer(uint16_t Address, void *pBuffer, uint8_t Size)
 {
@@ -124,10 +144,6 @@ void EEPROM_WriteBuffer(uint16_t Address, const void *pBuffer, uint8_t Size)
         AddrTranslate(Address, Size, &PY_Addr, &PY_Size, &AppendFlag);
         if (PY_Addr < HOLE_ADDR)
         {
-#ifdef ENABLE_OLAFI
-            // An EEPROM mapping end is not a sector end. Keep adjacent records.
-            AppendFlag = false;
-#endif
             PY25Q16_WriteBuffer(PY_Addr, pBuffer, PY_Size, AppendFlag);
         }
         Address += PY_Size;
@@ -136,6 +152,7 @@ void EEPROM_WriteBuffer(uint16_t Address, const void *pBuffer, uint8_t Size)
     }
 }
 
+#ifndef ENABLE_OLAFI
 static void AddrTranslate(uint16_t EEPROM_Addr, uint16_t Size, uint32_t *PY25Q16_Addr_out, uint16_t *Size_out, bool *End_out)
 {
     const AddrMapping_t *p = NULL;
@@ -168,3 +185,5 @@ HIT:
         *End_out = (Size == Rem);
     }
 }
+
+#endif

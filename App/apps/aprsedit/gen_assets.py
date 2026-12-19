@@ -51,15 +51,15 @@ for name, value in UI:
     pad = -(len(value) + 1) % 4
     a.text(name, value + "\0" * pad)
     ui_size += len(value) + 1 + pad
-menu_stride = 12
+menu_stride = 8
 a.table("T_MENU", MENU, stride=menu_stride)
 ui_size += len(MENU) * menu_stride
+preset_name_stride = 9
+a.table("T_PRESET_NAMES", PRESET_NAMES, stride=preset_name_stride)
+ui_size += len(PRESET_NAMES) * preset_name_stride
 path_stride = -(-(max(len(value) for value in PATHS) + 1) // 4) * 4
 a.table("T_PATHS", PATHS, stride=path_stride)
 ui_size += len(PATHS) * path_stride
-preset_name_stride = 12
-a.table("T_PRESET_NAMES", PRESET_NAMES, stride=preset_name_stride)
-ui_size += len(PRESET_NAMES) * preset_name_stride
 a.raw("SYM_CODES", "".join(CODES).encode("ascii"))
 ui_size += len(CODES) * 2
 a.const("UI_SIZE", ui_size)
@@ -102,6 +102,18 @@ for index, (_, message) in enumerate(PRESETS):
     messages.extend(encoded.ljust(COMMENT_MAX, b" "))
 a.raw("P_PRESET_LENGTHS", bytes(lengths))
 a.raw("P_PRESETS", bytes(messages))
+
+# Overlay only the localizable rows. Keep the proxy, paths, AX.25
+# identifiers and preset payloads unchanged, including the English bank.
+def zh_rows(labels, stride):
+    encoded = [label.encode("gb2312") + b"\0" for label in labels]
+    assert all(len(row) <= stride for row in encoded)
+    return b"".join(row.ljust(stride, b"\0") for row in encoded)
+
+zh = zh_rows(["未设置"], 8) + zh_rows(["输入无效"], 16)
+zh += zh_rows(["呼号", "子站号", "纬度", "经度", "路径", "图标", "备注", "设备", "来源"], menu_stride)
+zh += zh_rows(["自定义", "手持", "车载", "低功率", "测试"], preset_name_stride)
+a.raw("T_ZH", zh)
 
 if __name__ == "__main__":
     a.main()

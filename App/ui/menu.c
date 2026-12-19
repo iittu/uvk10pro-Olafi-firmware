@@ -142,17 +142,30 @@ const char gSubMenu_OFF_ON[][4] FW_ASSET =
 
 #define gSubMenu_NA K10_TEXT("N/A", "无")
 
-const char gSubMenu_RXMode[][16] FW_ASSET =
-{
-    LCD_LABEL(L_MAIN_NONLY, "MAIN\nONLY", "单守"),       // TX and RX on main only
-    LCD_LABEL(L_DUAL_RX_NRESPOND, "DUAL RX\nRESPOND", "双守\n应答"), // Watch both and respond
-    LCD_LABEL(L_CROSS_NBAND, "CROSS\nBAND", "跨段"),      // TX on main, RX on secondary
-    LCD_LABEL(L_MAIN_TX_NDUAL_RX, "MAIN TX\nDUAL RX", "主发\n双守"), // always TX on main, but RX on both
-#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
-    LCD_LABEL(L_FULL_RX_NRESPOND, "FULL RX\nRESPOND", "全守\n应答"), // Watch A, B and priority channels, then respond on the promoted channel
-    LCD_LABEL(L_MAIN_TX_NFULL_RX, "MAIN TX\nFULL RX", "主发\n全守")  // Watch all channels, but always transmit on the selected VFO
+// Omit fixed-stride padding in the resident build. The longest entry
+// including its terminator fits in 25 bytes, even in English.
+#ifdef ENABLE_OLAFI
+#define OPTION_TABLE(table, width) static const char packed_##table[] =
+#define OPTION(s) s "\0"
+#define END_OPTIONS ;
+#define MENU_OPTIONS(table) \
+    do { choiceTable = packed_##table; choiceSize = 0; } while (0)
+#else
+#define OPTION_TABLE(table, width) const char table[][width] FW_ASSET = {
+#define OPTION(s) s,
+#define END_OPTIONS };
+#define MENU_OPTIONS(table) MENU_SET_CHOICES(table)
 #endif
-};
+OPTION_TABLE(gSubMenu_RXMode, 16)
+    OPTION(LCD_LABEL(L_MAIN_NONLY, "MAIN\nONLY", "单守"))       // TX and RX on main only
+    OPTION(LCD_LABEL(L_DUAL_RX_NRESPOND, "DUAL RX\nRESPOND", "双守\n应答")) // Watch both and respond
+    OPTION(LCD_LABEL(L_CROSS_NBAND, "CROSS\nBAND", "跨段"))      // TX on main, RX on secondary
+    OPTION(LCD_LABEL(L_MAIN_TX_NDUAL_RX, "MAIN TX\nDUAL RX", "主发\n双守")) // always TX on main, but RX on both
+#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
+    OPTION(LCD_LABEL(L_FULL_RX_NRESPOND, "FULL RX\nRESPOND", "全守\n应答")) // Watch A, B and priority channels, then respond on the promoted channel
+    OPTION(LCD_LABEL(L_MAIN_TX_NFULL_RX, "MAIN TX\nFULL RX", "主发\n全守"))  // Watch all channels, but always transmit on the selected VFO
+#endif
+END_OPTIONS
 
 #ifdef ENABLE_VOICE
     const char gSubMenu_VOICE[][4] FW_ASSET =
@@ -163,51 +176,47 @@ const char gSubMenu_RXMode[][16] FW_ASSET =
     };
 #endif
 
-const char gSubMenu_MDF[][15] FW_ASSET =
-{
-    LCD_LABEL(L_FREQ, "FREQ", "频率"),
-    LCD_LABEL(L_CHANNEL_NNUMBER, "CHANNEL\nNUMBER", "信道号"),
-    LCD_LABEL(L_NAME, "NAME", "名称"),
-    LCD_LABEL(L_NAME_N_NFREQ, "NAME\n+\nFREQ", "名称\n频率")
-};
+OPTION_TABLE(gSubMenu_MDF, 15)
+    OPTION(LCD_LABEL(L_FREQ, "FREQ", "频率"))
+    OPTION(LCD_LABEL(L_CHANNEL_NNUMBER, "CHANNEL\nNUMBER", "信道号"))
+    OPTION(LCD_LABEL(L_NAME, "NAME", "名称"))
+    OPTION(LCD_LABEL(L_NAME_N_NFREQ, "NAME\n+\nFREQ", "名称\n频率"))
+END_OPTIONS
 
 #ifdef ENABLE_DTMF_CALLING
-const char gSubMenu_D_RSP[][11] FW_ASSET =
-{
-    LCD_LABEL(L_DO_NNOTHING, "DO\nNOTHING", "无动作"),
-    LCD_LABEL(L_RING, "RING", "响铃"),
-    LCD_LABEL(L_REPLY, "REPLY", "应答"),
-    LCD_LABEL(L_BOTH, "BOTH", "两者")
-};
+OPTION_TABLE(gSubMenu_D_RSP, 11)
+    OPTION(LCD_LABEL(L_DO_NNOTHING, "DO\nNOTHING", "无动作"))
+    OPTION(LCD_LABEL(L_RING, "RING", "响铃"))
+    OPTION(LCD_LABEL(L_REPLY, "REPLY", "应答"))
+    OPTION(LCD_LABEL(L_BOTH, "BOTH", "两者"))
+END_OPTIONS
 #endif
 
-const char gSubMenu_PTT_ID[][15] FW_ASSET =
-{
-    LCD_LABEL(L_OFF, "OFF", "关"),
-    LCD_LABEL(L_UP_CODE, "UP CODE", "上线码"),
-    LCD_LABEL(L_DOWN_CODE, "DOWN CODE", "下线码"),
-    LCD_LABEL(L_UP_DOWN_NCODE, "UP+DOWN\nCODE", "上下线码"),
-    "APOLLO\nQUINDAR"
-};
+OPTION_TABLE(gSubMenu_PTT_ID, 15)
+    OPTION(LCD_LABEL(L_OFF, "OFF", "关"))
+    OPTION(LCD_LABEL(L_UP_CODE, "UP CODE", "上线码"))
+    OPTION(LCD_LABEL(L_DOWN_CODE, "DOWN CODE", "下线码"))
+    OPTION(LCD_LABEL(L_UP_DOWN_NCODE, "UP+DOWN\nCODE", "上下线码"))
+    OPTION("APOLLO\nQUINDAR")
+END_OPTIONS
 
-const char gSubMenu_PONMSG[][8] FW_ASSET =
-{
+OPTION_TABLE(gSubMenu_PONMSG, 8)
 #ifdef ENABLE_FEAT_F4HWN
-    LCD_LABEL(L_ALL, "ALL", "全"),
-    LCD_LABEL(L_SOUND, "SOUND", "声音"),
+    OPTION(LCD_LABEL(L_ALL, "ALL", "全"))
+    OPTION(LCD_LABEL(L_SOUND, "SOUND", "声音"))
 #else
-    LCD_LABEL(L_FULL, "FULL", "全屏"),
+    OPTION(LCD_LABEL(L_FULL, "FULL", "全屏"))
 #endif
-    LCD_LABEL(L_MESSAGE, "MESSAGE", "文字"),
-    LCD_LABEL(L_VOLTAGE, "VOLTAGE", "电压"),
+    OPTION(LCD_LABEL(L_MESSAGE, "MESSAGE", "文字"))
+    OPTION(LCD_LABEL(L_VOLTAGE, "VOLTAGE", "电压"))
 #if defined(ENABLE_FEAT_F4HWN_LOGO) && !defined(ENABLE_OLAFI)
-    LCD_LABEL(L_LOGO, "LOGO", "图标"),
+    OPTION(LCD_LABEL(L_LOGO, "LOGO", "图标"))
 #endif
-    LCD_LABEL(L_NONE, "NONE", "无"),
+    OPTION(LCD_LABEL(L_NONE, "NONE", "无"))
 #ifdef ENABLE_OLAFI
-    LCD_LABEL(L_LOGO, "LOGO", "图标"),
+    OPTION(LCD_LABEL(L_LOGO, "LOGO", "图标"))
 #endif
-};
+END_OPTIONS
 
 #if defined(ENABLE_FEAT_F4HWN) && defined(ENABLE_FEAT_F4HWN_LOGO_SAV)
 const char gSubMenu_SET_SAV[][7] FW_ASSET =
@@ -232,30 +241,29 @@ const char gSubMenu_RESET[][4] FW_ASSET =
     LCD_LABEL(L_ALL, "ALL", "全")
 };
 
-const char gSubMenu_F_LOCK[][25] FW_ASSET =
-{
+OPTION_TABLE(gSubMenu_F_LOCK, 25)
 #ifdef ENABLE_K10
-    LCD_LABEL(L_DEFAULT_N144_148_N430_440, "DEFAULT\n144-148\n430-440", "默认\n144-148\n430-440"),
+    OPTION(LCD_LABEL(L_DEFAULT_N144_148_N430_440, "DEFAULT\n144-148\n430-440", "默认\n144-148\n430-440"))
 #else
-    LCD_LABEL(L_DEFAULT_N137_174_N400_470, "DEFAULT+\n137-174\n400-470", "扩展\n137-174\n400-470"),
+    OPTION(LCD_LABEL(L_DEFAULT_N137_174_N400_470, "DEFAULT+\n137-174\n400-470", "扩展\n137-174\n400-470"))
 #endif
-    "FCC HAM\n144-148\n420-450",
+    OPTION("FCC HAM\n144-148\n420-450")
 #ifdef ENABLE_FEAT_F4HWN_CA
-    "CA HAM\n144-148\n430-450",
+    OPTION("CA HAM\n144-148\n430-450")
 #endif
-    "CE HAM\n144-146\n430-440",
-    "GB HAM\n144-148\n430-440",
-    "137-174\n400-430",
-    "137-174\n400-438",
+    OPTION("CE HAM\n144-146\n430-440")
+    OPTION("GB HAM\n144-148\n430-440")
+    OPTION("137-174\n400-430")
+    OPTION("137-174\n400-438")
 #ifdef ENABLE_FEAT_F4HWN_PMR
-    "PMR 446",
+    OPTION("PMR 446")
 #endif
 #ifdef ENABLE_FEAT_F4HWN_GMRS_FRS_MURS
-    "GMRS\nFRS\nMURS",
+    OPTION("GMRS\nFRS\nMURS")
 #endif
-    LCD_LABEL(L_DISABLE_NALL, "DISABLE\nALL", "全部禁用"),
-    LCD_LABEL(L_UNLOCK_NALL, "UNLOCK\nALL", "全部开放"),
-};
+    OPTION(LCD_LABEL(L_DISABLE_NALL, "DISABLE\nALL", "全部禁用"))
+    OPTION(LCD_LABEL(L_UNLOCK_NALL, "UNLOCK\nALL", "全部开放"))
+END_OPTIONS
 
 const char gSubMenu_RX_TX[][6] FW_ASSET =
 {
@@ -340,13 +348,12 @@ const char gSubMenu_SCRAMBLER[][7] FW_ASSET =
         LCD_LABEL(L_ALL, "ALL", "全")
     };
 
-    const char gSubMenu_SET_LCK[][17] FW_ASSET =
-    {
-        LCD_LABEL(L_KEYS, "KEYS", "按键"),
-        LCD_LABEL(L_KEYS_NACTIONS, "KEYS\nACTIONS", "按键\n功能"),
-        LCD_LABEL(L_KEYS_NPTT, "KEYS\nPTT", "按键\nPTT"),
-        LCD_LABEL(L_KEYS_NACTIONS_NPTT, "KEYS\nACTIONS\nPTT", "按键\n功能\nPTT")
-    };
+    OPTION_TABLE(gSubMenu_SET_LCK, 17)
+        OPTION(LCD_LABEL(L_KEYS, "KEYS", "按键"))
+        OPTION(LCD_LABEL(L_KEYS_NACTIONS, "KEYS\nACTIONS", "按键\n功能"))
+        OPTION(LCD_LABEL(L_KEYS_NPTT, "KEYS\nPTT", "按键\nPTT"))
+        OPTION(LCD_LABEL(L_KEYS_NACTIONS_NPTT, "KEYS\nACTIONS\nPTT", "按键\n功能\nPTT"))
+    END_OPTIONS
 
 #ifndef ENABLE_OLAFI
     const char gSubMenu_SET_MET[][8] FW_ASSET =
@@ -434,7 +441,7 @@ const char gSubMenu_SCRAMBLER[][7] FW_ASSET =
     SIDE_PTT_B(X)
 
 #ifdef ENABLE_OLAFI
-#define SIDE_PTT_B(X) X(ACTION_OPT_PTT_B, "B PTT")
+#define SIDE_PTT_B(X) X(ACTION_OPT_PTT_B, "B PTT") X(ACTION_OPT_DIRECT, "R/T DIR")
 #else
 #define SIDE_PTT_B(X)
 #endif
@@ -454,10 +461,8 @@ static const char gSubMenu_SIDEFUNCTIONS[ACTION_OPT_LEN][14] FW_ASSET = {
 void UI_LoadSideFunctionLabel(char *buffer, unsigned index)
 {
 #ifdef ENABLE_OLAFI
-    const char *name = sideLabels;
     if (index >= ACTION_OPT_LEN) index = ACTION_OPT_NONE;
-    while (index--) name += strlen(name) + 1;
-    K10_ReadLabel(buffer, name, 14);
+    K10_ReadLabel(buffer, UI_LabelAt(sideLabels, index), 14);
 #else
     FW_ASSETS_STRCPY(buffer, gSubMenu_SIDEFUNCTIONS, index);
 #endif
@@ -553,7 +558,7 @@ const char CategoryNames[CAT_COUNT][9] FW_ASSET = {
 // references (sinon build KO, ex. preset Custom). Les autres MENU_SET_* sont
 // sous ENABLE_FEAT_F4HWN, garanti par la dependance CMake (App/CMakeLists.txt).
 #ifdef ENABLE_OLAFI
-static const uint8_t CatApps[] = { MENU_OLAFI_APPS, MENU_OLAFI_SMS, MENU_OLAFI_MDC, MENU_OLAFI_SAT };
+static const uint8_t CatApps[] = { MENU_OLAFI_APPS, MENU_OLAFI_SMS, MENU_OLAFI_MDC, MENU_OLAFI_SAT, 0xff };
 #endif
 static const uint8_t CatChannels[] = {
     MENU_STEP, MENU_TXP, MENU_SET_PWR, MENU_R_DCS, MENU_R_CTCS, MENU_T_DCS,
@@ -566,6 +571,7 @@ static const uint8_t CatChannels[] = {
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
     MENU_SET_CFG,
 #endif
+    0xff,
 };
 static const uint8_t CatScan[]    = {
     #ifdef ENABLE_NOAA
@@ -575,6 +581,7 @@ static const uint8_t CatScan[]    = {
 #ifdef ENABLE_FEAT_F4HWN_SCAN_FASTER
     MENU_SET_SCN,
 #endif
+    0xff,
 };
 static const uint8_t CatKeys[]    = {
 #ifdef ENABLE_OLAFI
@@ -589,6 +596,7 @@ static const uint8_t CatKeys[]    = {
     MENU_SET_KEY,
 #endif
     MENU_SET_PTT, MENU_1_CALL,
+    0xff,
 };
 static const uint8_t CatPower[]   = {
     MENU_SAVE, MENU_BAT_TXT,
@@ -598,6 +606,7 @@ static const uint8_t CatPower[]   = {
 #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
     MENU_SET_SAV,
 #endif
+    0xff,
 };
 static const uint8_t CatDisplay[] = {
     MENU_MDF, MENU_PONMSG, MENU_ABR,
@@ -617,8 +626,9 @@ static const uint8_t CatDisplay[] = {
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
     MENU_SET_FNT,
 #endif
+    0xff,
 };
-static const uint8_t CatTimers[]  = { MENU_TOT, MENU_SET_TOT, MENU_SET_EOT, MENU_SET_TMR };
+static const uint8_t CatTimers[]  = { MENU_TOT, MENU_SET_TOT, MENU_SET_EOT, MENU_SET_TMR, 0xff };
 static const uint8_t CatAudio[]   = {
     MENU_MIC, MENU_MIC_BAR, MENU_BEEP,
 #ifdef ENABLE_FEAT_F4HWN_VOL
@@ -627,44 +637,44 @@ static const uint8_t CatAudio[]   = {
 #ifdef ENABLE_FEAT_F4HWN_AUDIO
     MENU_SET_AUD, MENU_SET_RXG,
 #endif
+    0xff,
 };
-static const uint8_t CatRadio[]   = { MENU_SQL, MENU_STE, MENU_RP_STE, MENU_ROGER, MENU_VOX, MENU_TDR };
+static const uint8_t CatRadio[]   = { MENU_SQL, MENU_STE, MENU_RP_STE, MENU_ROGER, MENU_VOX, MENU_TDR, 0xff };
 static const uint8_t CatDtmf[]    = {
 #ifdef ENABLE_DTMF_CALLING
     MENU_ANI_ID, MENU_D_RSP, MENU_D_HOLD, MENU_D_DCD, MENU_D_LIST,
 #endif
-    MENU_UPCODE, MENU_DWCODE, MENU_D_ST, MENU_D_PRE, MENU_D_LIVE_DEC };
+    MENU_UPCODE, MENU_DWCODE, MENU_D_ST, MENU_D_PRE, MENU_D_LIVE_DEC, 0xff };
 #ifdef ENABLE_K10
-static const uint8_t CatK10[]     = { MENU_K10_GPS, MENU_K10_POSITION, MENU_K10_APRS, MENU_K10_BLE, MENU_K10_PROGRAM, MENU_K10_CLOCK, MENU_K10_TZ };
+static const uint8_t CatK10[]     = { MENU_K10_GPS, MENU_K10_POSITION, MENU_K10_APRS, MENU_K10_BLE, MENU_K10_PROGRAM, MENU_K10_CLOCK, MENU_K10_TZ, 0xff };
 static const uint8_t CatService[] = { MENU_F_LOCK,
 #ifdef ENABLE_OLAFI
     MENU_TURBO,
 #endif
-    MENU_BATCAL, MENU_RESET };
+    MENU_BATCAL, MENU_RESET, 0xff };
 #else
-static const uint8_t CatService[] = { MENU_F_LOCK, MENU_350EN, MENU_BATCAL, MENU_BATTYP, MENU_SET_NAV, MENU_RESET };
+static const uint8_t CatService[] = { MENU_F_LOCK, MENU_350EN, MENU_BATCAL, MENU_BATTYP, MENU_SET_NAV, MENU_RESET, 0xff };
 #endif
 
-typedef struct { const uint8_t *ids; uint8_t len; } cat_list_t;
-
-static const cat_list_t CategoryLists[CAT_COUNT] = {
+// The same sentinel as MenuListId avoids a padded length per category.
+static const uint8_t *const CategoryLists[CAT_COUNT] = {
 #ifdef ENABLE_OLAFI
-    [CAT_APPS] = { CatApps, ARRAY_SIZE(CatApps) },
+    [CAT_APPS] = CatApps,
 #endif
 #ifdef ENABLE_K10
-    [CAT_K10]      = { CatK10,      ARRAY_SIZE(CatK10)      },
+    [CAT_K10]      = CatK10,
 #endif
-    [CAT_CHANNELS] = { CatChannels, ARRAY_SIZE(CatChannels) },
-    [CAT_SCAN]     = { CatScan,     ARRAY_SIZE(CatScan)     },
-    [CAT_KEYS]     = { CatKeys,     ARRAY_SIZE(CatKeys)     },
-    [CAT_POWER]    = { CatPower,    ARRAY_SIZE(CatPower)    },
-    [CAT_DISPLAY]  = { CatDisplay,  ARRAY_SIZE(CatDisplay)  },
-    [CAT_TIMERS]   = { CatTimers,   ARRAY_SIZE(CatTimers)   },
-    [CAT_AUDIO]    = { CatAudio,    ARRAY_SIZE(CatAudio)    },
-    [CAT_RADIO]    = { CatRadio,    ARRAY_SIZE(CatRadio)    },
-    [CAT_DTMF]     = { CatDtmf,     ARRAY_SIZE(CatDtmf)     },
-    [CAT_SERVICE]  = { CatService,  ARRAY_SIZE(CatService)  },
-    [CAT_ALL]      = { NULL, 0 },
+    [CAT_CHANNELS] = CatChannels,
+    [CAT_SCAN]     = CatScan,
+    [CAT_KEYS]     = CatKeys,
+    [CAT_POWER]    = CatPower,
+    [CAT_DISPLAY]  = CatDisplay,
+    [CAT_TIMERS]   = CatTimers,
+    [CAT_AUDIO]    = CatAudio,
+    [CAT_RADIO]    = CatRadio,
+    [CAT_DTMF]     = CatDtmf,
+    [CAT_SERVICE]  = CatService,
+    [CAT_ALL]      = NULL,
 };
 
 uint8_t gMenuCategory = CAT_ALL;
@@ -673,6 +683,20 @@ uint8_t gMenuLevel     = MENU_LEVEL_CAT;
 uint8_t gCatOrder[CAT_COUNT];
 uint8_t gMenuCatCursor = 0;
 uint8_t gCatLastPos[CAT_COUNT];   // derniere position du curseur item, par categorie
+
+// Counting and constructing a category must skip exactly the same
+// unavailable entries. A null output requests only the count.
+static uint8_t category_items(uint8_t cat, uint8_t *indices)
+{
+    uint8_t n = 0;
+    for (const uint8_t *id = CategoryLists[cat]; *id != 0xff; ++id) {
+        uint8_t index = menu_find_idx(*id);
+        if (index == 0xff) continue;
+        if (indices) indices[n] = index;
+        ++n;
+    }
+    return n;
+}
 
 // Nombre d'items presents (compiles) dans une categorie.
 uint8_t UI_MENU_CategoryItemCount(uint8_t cat)
@@ -690,11 +714,7 @@ uint8_t UI_MENU_CategoryItemCount(uint8_t cat)
         return n;
     }
 
-    const cat_list_t *cl = &CategoryLists[cat];
-    for (uint8_t k = 0; k < cl->len; k++)
-        if (menu_find_idx(cl->ids[k]) != 0xFF)
-            n++;
-    return n;
+    return category_items(cat, NULL);
 }
 
 // Construit l'ecran niveau categories : gCatOrder = categories visibles,
@@ -806,13 +826,7 @@ void UI_MENU_BuildView(void)
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
     if (gMenuCategory != CAT_ALL)
     {
-        const cat_list_t *cl = &CategoryLists[gMenuCategory];
-        for (uint8_t k = 0; k < cl->len; k++)
-        {
-            uint8_t idx = menu_find_idx(cl->ids[k]);
-            if (idx != 0xFF)
-                gMenuIndices[gMenuListCount++] = idx;
-        }
+        gMenuListCount = category_items(gMenuCategory, gMenuIndices);
         return;
     }
 #endif
@@ -1592,7 +1606,7 @@ void UI_DisplayMenu(void)
             break;
 
         case MENU_TDR:
-            MENU_SET_CHOICES(gSubMenu_RXMode);
+            MENU_OPTIONS(gSubMenu_RXMode);
             goto copy_menu_choice;
 
         #ifdef ENABLE_VOICE
@@ -1629,7 +1643,7 @@ void UI_DisplayMenu(void)
             break;
 
         case MENU_MDF:
-            MENU_SET_CHOICES(gSubMenu_MDF);
+            MENU_OPTIONS(gSubMenu_MDF);
             goto copy_menu_choice;
 
         case MENU_RP_STE:
@@ -1677,7 +1691,7 @@ void UI_DisplayMenu(void)
 
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_RSP:
-            MENU_SET_CHOICES(gSubMenu_D_RSP);
+            MENU_OPTIONS(gSubMenu_D_RSP);
             goto copy_menu_choice;
 
         case MENU_D_HOLD:
@@ -1689,7 +1703,7 @@ void UI_DisplayMenu(void)
             break;
 
         case MENU_PTT_ID:
-            MENU_SET_CHOICES(gSubMenu_PTT_ID);
+            MENU_OPTIONS(gSubMenu_PTT_ID);
             goto copy_menu_choice;
 
         case MENU_BAT_TXT:
@@ -1707,7 +1721,7 @@ void UI_DisplayMenu(void)
 #endif
 
         case MENU_PONMSG:
-            MENU_SET_CHOICES(gSubMenu_PONMSG);
+            MENU_OPTIONS(gSubMenu_PONMSG);
             goto copy_menu_choice;
 
         case MENU_ROGER:
@@ -1857,8 +1871,8 @@ void UI_DisplayMenu(void)
             goto copy_menu_choice;
 
         case MENU_F_LOCK:
-            FW_ASSETS_STRCPY(String, gSubMenu_F_LOCK, gSubMenuSelection);
-            break;
+            MENU_OPTIONS(gSubMenu_F_LOCK);
+            goto copy_menu_choice;
 
         #ifdef ENABLE_F_CAL_MENU
             case MENU_F_CALI:
@@ -2028,7 +2042,7 @@ void UI_DisplayMenu(void)
             break;
 
         case MENU_SET_LCK:
-            MENU_SET_CHOICES(gSubMenu_SET_LCK);
+            MENU_OPTIONS(gSubMenu_SET_LCK);
             goto copy_menu_choice;
 
 #ifndef ENABLE_OLAFI
@@ -2113,6 +2127,12 @@ void UI_DisplayMenu(void)
 #endif
 
         copy_menu_choice:
+#ifdef ENABLE_OLAFI
+            if (!choiceSize) {
+                K10_ReadLabel(String, UI_LabelAt(choiceTable, gSubMenuSelection), 25);
+                break;
+            }
+#endif
             FW_ASSETS_ReadStr(String, choiceTable + gSubMenuSelection * choiceSize, choiceSize);
             break;
     }

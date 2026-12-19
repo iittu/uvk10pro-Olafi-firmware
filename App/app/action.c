@@ -82,6 +82,23 @@ static void ACTION_1750(void);
 
 inline static void ACTION_ScanRestart() { ACTION_Scan(true); };
 
+#ifdef ENABLE_OLAFI
+static void ACTION_Direct(void)
+{
+    VFO_Info_t *v = gTxVfo;
+    if (gScreenToDisplay != DISPLAY_MAIN || gCurrentFunction == FUNCTION_TRANSMIT ||
+        gScanStateDir != SCAN_OFF || gEeprom.CROSS_BAND_RX_TX || gInputBoxIndex ||
+        IS_NOAA_CHANNEL(v->CHANNEL_SAVE)) {
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        return;
+    }
+    RADIO_Direct(v, true);
+    gRxVfoIsActive = gScheduleDualWatch = false;
+    gDualWatchCountdown_10ms = dual_watch_count_toggle_10ms;
+    gFlagReconfigureVfos = gUpdateDisplay = true;
+}
+#endif
+
 void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
     [ACTION_OPT_NONE] = &FUNCTION_NOP,
     [ACTION_OPT_POWER] = &ACTION_Power,
@@ -149,6 +166,7 @@ void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
     [ACTION_OPT_GPS] = &ACTION_Gps,
     [ACTION_OPT_BLE] = &ACTION_Ble,
 #ifdef ENABLE_OLAFI
+    [ACTION_OPT_DIRECT] = &ACTION_Direct,
     [ACTION_OPT_PTT_B] = &FUNCTION_NOP, /* physical press and release handled in CheckKeys */
 #endif
 #endif
@@ -374,6 +392,9 @@ inline static bool ACTION_IsBlockedInFM(uint8_t action)
     switch (action) {
         case ACTION_OPT_POWER:
         case ACTION_OPT_MONITOR:
+#ifdef ENABLE_OLAFI
+        case ACTION_OPT_DIRECT:
+#endif
         case ACTION_OPT_A_B:
         case ACTION_OPT_VFO_MR:
         case ACTION_OPT_SWITCH_DEMODUL:

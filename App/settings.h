@@ -145,7 +145,8 @@ enum ACTION_OPT_t {
 
 #ifdef ENABLE_OLAFI
     ACTION_OPT_PTT_B          = 28,
-    ACTION_OPT_LEN            = 29
+    ACTION_OPT_DIRECT         = 29,
+    ACTION_OPT_LEN            = 30
 #else
     ACTION_OPT_LEN            = 28
 #endif

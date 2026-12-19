@@ -12,6 +12,7 @@
 #include "../aprs_station.h"
 #include "aprsedit_assets.h"
 
+#define LABEL(en, zh) (*g.A->ui_english ? (en) : (zh))
 #define HOLD_TICKS    40u
 #define COMMIT_TICKS  80u
 #define LOOP_MS       10u
@@ -243,7 +244,7 @@ static void draw_field(const char *assets)
             draw_row(value, g.len, edit ? text_cursor() : NO_CURSOR);
         }
     } else if (g.item == ITEM_SOURCE) {
-        pane(p[SOURCE] ? "MEM" : "GPS", 2, edit);
+        pane(p[SOURCE] ? LABEL("MEM", "已存") : "GPS", 2, edit);
     } else if (g.item == ITEM_LAT) {
         draw_coord(0u, LAT_DIGITS, (p[APRS_PROFILE_HEMI] & 1u) ? 'S' : 'N', edit);
     } else if (g.item == ITEM_LON) {
@@ -271,8 +272,8 @@ static void draw_field(const char *assets)
         pane(value, line, edit);
     }
     if (!edit) return;
-    if (g.bad) hint(g.item==ITEM_SOURCE ? "Set Lat/Lon first" : assets + T_INVALID, 48u);
-    else if (g.item==ITEM_SOURCE) hint("L/R switch  MENU OK", 48u);
+    if (g.bad) hint(g.item==ITEM_SOURCE ? LABEL("Set Lat/Lon first", "先设经纬度") : assets + T_INVALID, 48u);
+    else if (g.item==ITEM_SOURCE) hint(LABEL("L/R switch  MENU OK", "左右选 MENU确认"), 48u);
     if (is_text())                           /* ABC / abc / 123 */
         g.A->print_inverse(assets + T_MODE_UP + g.mode * 4u, MODE_CAPS_X, 6u, false, true,
                            MODE_CAPS_X + 12u);
@@ -290,7 +291,10 @@ static void draw(void)
 {
     char assets[UI_SIZE] __attribute__((aligned(4)));
     const app_api_t *A = g.A;
+    _Static_assert(T_AUTO + T_ZH_LEN == T_PATHS, "translated fields span");
     A->asset_read(0u, assets, UI_SIZE);
+    if (!*A->ui_english)
+        A->asset_read(T_ZH, assets + T_AUTO, T_ZH_LEN);
     A->display_clear(); A->status_clear();
     A->print_inverse(assets + T_TITLE, 2u, 0u, true, true,
                      (uint8_t)(2u + T_TITLE_CHARS * 4u));

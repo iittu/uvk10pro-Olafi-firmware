@@ -1,6 +1,9 @@
-# APRS Edit 1.5
+# APRS Edit 1.6
 
-On Olafi v1.2.3 press 0 from built-in APRS or APRS TX 1.13 to open the
+Version 1.6 follows the Olafi display language. Menu labels and editing
+hints change with it. The station profile and transmitted text stay unchanged.
+
+On Olafi v1.3.4 press 0 from built-in APRS or APRS TX 1.13 to open the
 shared station editor. The first launch imports customized legacy APC7
 settings through the read-only proxy. The resident call and position
 take precedence. The two schedules remain independent.

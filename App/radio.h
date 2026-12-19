@@ -171,6 +171,9 @@ bool RADIO_TurboSelected(const VFO_Info_t *v);
 uint8_t  RADIO_K10PowerLevel(uint8_t setting);
 #endif
 void     RADIO_ApplySquelch(void);
+#ifdef ENABLE_OLAFI
+void RADIO_Direct(VFO_Info_t *v, bool advance);
+#endif
 void     RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo);
 void     RADIO_ValidateAndSetCode(FREQ_Config_t *pFreq_Config, uint8_t tmp);
 void     RADIO_ApplyOffset(VFO_Info_t *pInfo);

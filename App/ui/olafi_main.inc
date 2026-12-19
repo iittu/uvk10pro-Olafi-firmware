@@ -177,11 +177,13 @@ static __attribute__((noinline)) void olafi_draw_vfo(unsigned v, uint8_t line, b
             text[--end] = 0;
         GUI_DrawTiny(text, 0, y);
     }
-    if (solo && tx == rx) GUI_DrawTiny("SIMPLEX", 2, y);
+    if (vfo->pRX == vfo->pTX)
+        GUI_DrawTiny(vfo->pTX == &vfo->freq_config_TX ? "R DIR" : "T DIR", 2, y);
+    else if (solo && tx == rx) GUI_DrawTiny("SIMPLEX", 2, y);
     if (solo && !vfo->pRX->CodeType && !vfo->pTX->CodeType)
         GUI_DrawTiny("TONE OFF", 94, y);
     sprintf(text, "%s %c %c%c", mod, "LMHT"[olafi_power_index(vfo)],
-            vfo->CHANNEL_BANDWIDTH == BANDWIDTH_WIDE ? 'W' : 'N', vfo->FrequencyReverse ? 'R' : ' ');
+            vfo->CHANNEL_BANDWIDTH == BANDWIDTH_WIDE ? 'W' : 'N', vfo->FrequencyReverse && vfo->pRX != vfo->pTX ? 'R' : ' ');
     GUI_DrawTiny(text, solo ? 46 : 44, y);
     olafi_draw_tone(76, y, 'R', vfo->pRX);
     olafi_draw_tone(104, y, 'T', vfo->pTX);

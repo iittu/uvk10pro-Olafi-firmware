@@ -4,6 +4,7 @@
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **v1.3.4** | [#6](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/6) 自定义侧键 R/T DIR 临时上行、下行直频。压缩菜单和地址映射，Flash、RAM 占用与上版相同。兼容 UVCPS 原样回传扫描列表，待实机复测。APRS Edit 1.6 新增中文菜单，需单独更新。 |
 | **v1.3.3** | 双守信道名恢复 12×12 字号。名称、频率同排，收发时只反白右侧频率，底行保留收发亚音、频差和调制等参数。 |
 | **v1.3.2** | 信道名、频率和参数分行显示，双守保留最近来信 LAST。[#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 缩减属性页读操作，兼容空槽填充，调整蓝牙回执间隔，显示本地校验结果。UVCPS 实机复测待确认。 |
 | **v1.3.1** | [#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 蓝牙批量写频在握手超过 6 秒后继续优先处理回执。保留信道和属性表校验。微信小程序超时待实机复测。 |

@@ -31,51 +31,64 @@
 #include "settings.h"
 
 #ifdef ENABLE_OLAFI
-static const char *const gUiText[UI_TEXT_COUNT] = {
+// Store consecutive labels in enum order without 32-bit pointers.
+#define UI_LABEL(id, text) text "\0"
+static const char gUiText[] =
 #else
+#define UI_LABEL(id, text) [id] = text,
 static const char gUiText[UI_TEXT_COUNT][UI_TEXT_SIZE] FW_ASSET = {
 #endif
-    [UI_TEXT_VFO_NORMAL]           = "",
-    [UI_TEXT_VFO_BUSY]             = LCD_LABEL(L_BUSY, "BUSY", "占用"),
-    [UI_TEXT_VFO_BAT_LOW]          = LCD_LABEL(L_BAT_LOW, "BAT LOW", "电压低"),
-    [UI_TEXT_VFO_TX_DISABLE]       = LCD_LABEL(L_TX_DISABLE, "TX DISABLE", "禁止发射"),
-    [UI_TEXT_VFO_TIMEOUT]          = LCD_LABEL(L_TIMEOUT, "TIMEOUT", "超时"),
-    [UI_TEXT_VFO_VOLT_HIGH]        = LCD_LABEL(L_VOLT_HIGH, "VOLT HIGH", "电压高"),
-    [UI_TEXT_LOW_BATTERY]          = LCD_LABEL(L_LOW_BATTERY, "LOW BATTERY", "电量低"),
-    [UI_TEXT_SCAN_LIST]            = LCD_LABEL(L_SCAN_LIST, "SCAN LIST ", "扫描表 "),
+    UI_LABEL(UI_TEXT_VFO_NORMAL, "")
+    UI_LABEL(UI_TEXT_VFO_BUSY, LCD_LABEL(L_BUSY, "BUSY", "占用"))
+    UI_LABEL(UI_TEXT_VFO_BAT_LOW, LCD_LABEL(L_BAT_LOW, "BAT LOW", "电压低"))
+    UI_LABEL(UI_TEXT_VFO_TX_DISABLE, LCD_LABEL(L_TX_DISABLE, "TX DISABLE", "禁止发射"))
+    UI_LABEL(UI_TEXT_VFO_TIMEOUT, LCD_LABEL(L_TIMEOUT, "TIMEOUT", "超时"))
+    UI_LABEL(UI_TEXT_VFO_VOLT_HIGH, LCD_LABEL(L_VOLT_HIGH, "VOLT HIGH", "电压高"))
+    UI_LABEL(UI_TEXT_LOW_BATTERY, LCD_LABEL(L_LOW_BATTERY, "LOW BATTERY", "电量低"))
+    UI_LABEL(UI_TEXT_SCAN_LIST, LCD_LABEL(L_SCAN_LIST, "SCAN LIST ", "扫描表 "))
 #ifdef ENABLE_OLAFI
-    [UI_TEXT_TRIPLE_WATCH] = "", [UI_TEXT_QUAD_WATCH] = "", [UI_TEXT_UNLOCK_KEYBOARD] = "",
+    UI_LABEL(UI_TEXT_TRIPLE_WATCH, "") UI_LABEL(UI_TEXT_QUAD_WATCH, "") UI_LABEL(UI_TEXT_UNLOCK_KEYBOARD, "")
 #else
-    [UI_TEXT_TRIPLE_WATCH]         = LCD_LABEL(L_TRIPLE_WATCH, "TRIPLE WATCH", "三守"),
-    [UI_TEXT_QUAD_WATCH]           = LCD_LABEL(L_QUAD_WATCH, "QUAD WATCH", "四守"),
-    [UI_TEXT_UNLOCK_KEYBOARD]      = LCD_LABEL(L_UNLOCK_KEYBOARD, "UNLOCK KEYBOARD", "解锁键盘"),
+    UI_LABEL(UI_TEXT_TRIPLE_WATCH, LCD_LABEL(L_TRIPLE_WATCH, "TRIPLE WATCH", "三守"))
+    UI_LABEL(UI_TEXT_QUAD_WATCH, LCD_LABEL(L_QUAD_WATCH, "QUAD WATCH", "四守"))
+    UI_LABEL(UI_TEXT_UNLOCK_KEYBOARD, LCD_LABEL(L_UNLOCK_KEYBOARD, "UNLOCK KEYBOARD", "解锁键盘"))
 #endif
-    [UI_TEXT_SCANNER_SAVE_PROMPT]  = LCD_LABEL(L_SAVE, "Save?", "保存?"),
-    [UI_TEXT_SCANNER_SAVE_PREFIX]  = LCD_LABEL(L_SAVE_ALT212, "Save:", "保存:"),
-    [UI_TEXT_SCANNER_SEARCH_FREQ]  = LCD_LABEL(L_SEARCH_FREQ, "Search Freq", "搜索频率"),
-    [UI_TEXT_SCANNER_SEARCH_TONE]  = LCD_LABEL(L_SEARCH_TONE, "Search Tone", "搜索亚音"),
-    [UI_TEXT_SCANNER_COMPLETE]     = LCD_LABEL(L_SCAN_COMPLETE, "Scan Complete", "扫描完成"),
-    [UI_TEXT_SCANNER_FAILED]       = LCD_LABEL(L_SCAN_FAILED, "Scan Failed", "扫描失败"),
-    [UI_TEXT_SCANNER_FREQ_UNKNOWN] = LCD_LABEL(L_FREQ_ALT217, "Freq:---.-----", "频率:---.-----"),
-    [UI_TEXT_SCANNER_TONE_UNKNOWN] = LCD_LABEL(L_TONE, "Tone:---", "亚音:---"),
-    [UI_TEXT_SCANNER_TONE_NONE]    = LCD_LABEL(L_TONE_NONE, "Tone:None", "亚音:无"),
+    UI_LABEL(UI_TEXT_SCANNER_SAVE_PROMPT, LCD_LABEL(L_SAVE, "Save?", "保存?"))
+    UI_LABEL(UI_TEXT_SCANNER_SAVE_PREFIX, LCD_LABEL(L_SAVE_ALT212, "Save:", "保存:"))
+    UI_LABEL(UI_TEXT_SCANNER_SEARCH_FREQ, LCD_LABEL(L_SEARCH_FREQ, "Search Freq", "搜索频率"))
+    UI_LABEL(UI_TEXT_SCANNER_SEARCH_TONE, LCD_LABEL(L_SEARCH_TONE, "Search Tone", "搜索亚音"))
+    UI_LABEL(UI_TEXT_SCANNER_COMPLETE, LCD_LABEL(L_SCAN_COMPLETE, "Scan Complete", "扫描完成"))
+    UI_LABEL(UI_TEXT_SCANNER_FAILED, LCD_LABEL(L_SCAN_FAILED, "Scan Failed", "扫描失败"))
+    UI_LABEL(UI_TEXT_SCANNER_FREQ_UNKNOWN, LCD_LABEL(L_FREQ_ALT217, "Freq:---.-----", "频率:---.-----"))
+    UI_LABEL(UI_TEXT_SCANNER_TONE_UNKNOWN, LCD_LABEL(L_TONE, "Tone:---", "亚音:---"))
+    UI_LABEL(UI_TEXT_SCANNER_TONE_NONE, LCD_LABEL(L_TONE_NONE, "Tone:None", "亚音:无"))
 #ifdef ENABLE_OLAFI
-    [UI_TEXT_APP_TITLE]            = LCD_LABEL(L_F4HWN_APPS, "Olafi Apps", "应用列表"),
+    UI_LABEL(UI_TEXT_APP_TITLE, LCD_LABEL(L_F4HWN_APPS, "Olafi Apps", "应用列表"))
 #else
-    [UI_TEXT_APP_TITLE]            = LCD_LABEL(L_F4HWN_APPS, "F4HWN APPS", "应用列表"),
+    UI_LABEL(UI_TEXT_APP_TITLE, LCD_LABEL(L_F4HWN_APPS, "F4HWN APPS", "应用列表"))
 #endif
-    [UI_TEXT_APP_ERROR]            = LCD_LABEL(L_APP_ERROR, "APP ERROR", "应用错误"),
-    [UI_TEXT_PRESS_ANY_KEY]        = LCD_LABEL(L_PRESS_ANY_KEY, "Press any key", "按任意键"),
-    [UI_TEXT_NO_APPS]              = LCD_LABEL(L_NO_APPS, "NO APPS", "无应用"),
-    [UI_TEXT_BAD_SLOT]             = LCD_LABEL(L_BAD_SLOT, "BAD SLOT", "槽位错误"),
-    [UI_TEXT_NO_APP]               = LCD_LABEL(L_NO_APP, "NO APP", "无应用"),
-    [UI_TEXT_UPDATE_APP]           = LCD_LABEL(L_UPDATE_APP, "UPDATE APP", "更新应用"),
-    [UI_TEXT_UPDATE_FIRMWARE]      = LCD_LABEL(L_UPDATE_FIRMWARE, "UPDATE FIRMWARE", "更新固件"),
-    [UI_TEXT_REINSTALL_APP]        = LCD_LABEL(L_REINSTALL_APP, "REINSTALL APP", "重装应用"),
-    [UI_TEXT_AUTH]                 = LCD_LABEL(L_AUTH, "AUTH", "授权"),
-    [UI_TEXT_NOT_SUPPORTED]        = LCD_LABEL(L_NOT_SUPPORTED, "NOT SUPPORTED", "不支持"),
-    [UI_TEXT_ERROR]                = LCD_LABEL(L_ERROR, "ERROR", "错误"),
+    UI_LABEL(UI_TEXT_APP_ERROR, LCD_LABEL(L_APP_ERROR, "APP ERROR", "应用错误"))
+    UI_LABEL(UI_TEXT_PRESS_ANY_KEY, LCD_LABEL(L_PRESS_ANY_KEY, "Press any key", "按任意键"))
+    UI_LABEL(UI_TEXT_NO_APPS, LCD_LABEL(L_NO_APPS, "NO APPS", "无应用"))
+    UI_LABEL(UI_TEXT_BAD_SLOT, LCD_LABEL(L_BAD_SLOT, "BAD SLOT", "槽位错误"))
+    UI_LABEL(UI_TEXT_NO_APP, LCD_LABEL(L_NO_APP, "NO APP", "无应用"))
+    UI_LABEL(UI_TEXT_UPDATE_APP, LCD_LABEL(L_UPDATE_APP, "UPDATE APP", "更新应用"))
+    UI_LABEL(UI_TEXT_UPDATE_FIRMWARE, LCD_LABEL(L_UPDATE_FIRMWARE, "UPDATE FIRMWARE", "更新固件"))
+    UI_LABEL(UI_TEXT_REINSTALL_APP, LCD_LABEL(L_REINSTALL_APP, "REINSTALL APP", "重装应用"))
+    UI_LABEL(UI_TEXT_AUTH, LCD_LABEL(L_AUTH, "AUTH", "授权"))
+    UI_LABEL(UI_TEXT_NOT_SUPPORTED, LCD_LABEL(L_NOT_SUPPORTED, "NOT SUPPORTED", "不支持"))
+    UI_LABEL(UI_TEXT_ERROR, LCD_LABEL(L_ERROR, "ERROR", "错误"))
+#ifdef ENABLE_OLAFI
+;
+const char *UI_LabelAt(const char *name, unsigned index)
+{
+    while (index--) name += strlen(name) + 1;
+    return name;
+}
+#else
 };
+#endif
+#undef UI_LABEL
 
 void UI_LoadText(char *buffer, uint32_t size, UI_Text_t text)
 {
@@ -88,7 +101,11 @@ void UI_LoadText(char *buffer, uint32_t size, UI_Text_t text)
         return;
     }
 
+#ifdef ENABLE_OLAFI
+    K10_ReadLabel(buffer, UI_LabelAt(gUiText, text), MIN(size, UI_TEXT_SIZE));
+#else
     FW_ASSETS_ReadStr(buffer, gUiText[text], MIN(size, UI_TEXT_SIZE));
+#endif
 }
 
 
