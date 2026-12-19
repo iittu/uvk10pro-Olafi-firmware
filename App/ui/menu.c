@@ -1313,8 +1313,14 @@ void UI_DisplayMenu(void)
 #endif
         {
 #ifdef ENABLE_K10   /* USER / LOW / MID / HIGH, no watts table */
+#ifdef ENABLE_OLAFI
+            // The three global levels are TXP entries 1..3, after USER.
+            MENU_SET_CHOICES(gSubMenu_TXP);
+            if (m == MENU_SET_PWR) choiceTable += choiceSize;
+#else
             if (m == MENU_SET_PWR) MENU_SET_CHOICES(gSubMenu_SET_PWR);
             else                   MENU_SET_CHOICES(gSubMenu_TXP);
+#endif
             goto copy_menu_choice;
 #else
             int32_t power = gSubMenuSelection;

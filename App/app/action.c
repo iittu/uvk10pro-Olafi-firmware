@@ -87,7 +87,8 @@ static void ACTION_Direct(void)
 {
     VFO_Info_t *v = gTxVfo;
     if (gScreenToDisplay != DISPLAY_MAIN || gCurrentFunction == FUNCTION_TRANSMIT ||
-        gScanStateDir != SCAN_OFF || gEeprom.CROSS_BAND_RX_TX || gInputBoxIndex ||
+        gScanStateDir != SCAN_OFF || gInputBoxIndex ||
+        (gEeprom.CROSS_BAND_RX_TX && !gEeprom.DUAL_WATCH) ||
         IS_NOAA_CHANNEL(v->CHANNEL_SAVE)) {
         gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
         return;

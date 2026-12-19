@@ -10,8 +10,9 @@ from olafi_lcd import png, RESOURCE
 
 def check(build):
     fields = ["TX_VFO", "DUAL_WATCH", "ScreenChannel", "VfoInfo", "CHANNEL_DISPLAY_MODE",
-              "KEY_1_SHORT_PRESS_ACTION", "KEY_2_SHORT_PRESS_ACTION", "KEY_3_SHORT_PRESS_ACTION"]
-    (tx, dw, screen, vfo, mdf, key1, key2, key3, size, rx, up, pr, pt, ty, code, rev,
+              "KEY_1_SHORT_PRESS_ACTION", "KEY_2_SHORT_PRESS_ACTION", "KEY_3_SHORT_PRESS_ACTION",
+              "CROSS_BAND_RX_TX"]
+    (tx, dw, screen, vfo, mdf, key1, key2, key3, cross, size, rx, up, pr, pt, ty, code, rev,
      direction, shift, ab, s1, s2, s3, direct, reload, names, forbid) = layout(build, [
          *[f"offsetof(__typeof__(gEeprom), {f})" for f in fields],
          "sizeof(VFO_Info_t)", "offsetof(VFO_Info_t,freq_config_RX)", "offsetof(VFO_Info_t,freq_config_TX)",
@@ -127,8 +128,21 @@ def check(build):
             assert bytes(nor)==before and bytes(r.cpu.mem_read(b,size))==old_other
     # Binding survives a restart. The temporary direction must not.
     r.call("SETTINGS_SaveSettings")
+    # Cross-band with no dual watch would listen on a different VFO.
+    byte(ee+cross,1)
+    byte(ee+dw,0)
     tap(s3,True)
-    assert word(a+pr)==a+up
+    assert word(a+pr)==a+rx and word(a+pt)==a+up
+    # MAIN TX / DUAL RX uses both flags but still tunes the selected VFO.
+    byte(ee+dw,1)
+    tap(s3,True)
+    assert word(a+pr)==a+up and dial()==uplink
+    restart = cold(nor)
+    restart.cpu.mem_write(ee+screen,struct.pack("<H",0))
+    restart.call("RADIO_ConfigureChannel",0,reload)
+    assert int.from_bytes(restart.cpu.mem_read(a+pr,4),"little")==a+rx
+    assert int.from_bytes(restart.cpu.mem_read(a+pt,4),"little")==a+up
+    byte(ee+cross,0)
     tap(ab)
     assert word(a+pr)==a+rx and word(a+pt)==a+up and dial()==other
     tap(ab)
