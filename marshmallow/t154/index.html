@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-0Vthk788C17HD6mXMI8+TLDgxlFC+ZmuOws2xb8/ogY='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-KfPwwc9u8gwlyWRQ6YNaxxLPloNO3/Z8wCsxcZXxVHA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Marshmallow · T154 在线刷机</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9Ii42NSI+PHN0b3Agc3RvcC1jb2xvcj0iIzY0ZmZjNyIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjNjhkYWZhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYWI5MWZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxnIHRyYW5zZm9ybT0icm90YXRlKC0xMCAyMCAyMCkiPjxyZWN0IHg9IjMiIHk9IjMiIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgcng9IjEyIiBmaWxsPSJ1cmwoI20pIi8+CjxwYXRoIGQ9Ik0xMCAyNVYxNWMwLTMgNS00IDcgMGwzIDggMy04YzItNCA3LTMgNyAwdjEwIiBzdHJva2U9IiMxMDE3MmEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PC9nPjwvc3ZnPg==">
 <style>*{box-sizing:border-box}
@@ -144,7 +144,7 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
     <div class="caption">固件仿真预览 <span>·</span> 240 × 180 <span>·</span> RGB666 <span>·</span> 24&nbsp;MHz&nbsp;DMA</div>
   </section>
   <section class="update" aria-label="更新主程序">
-    <div class="release"><h2>ND29</h2><em>台架测试版</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
+    <div class="release"><h2>ND30</h2><em>台架测试版</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
     <p class="compat">仅限已安装 NEON 180 资源的 T154B7-H12-07 V2 改屏机。适配原飞线 CS 接 PB2、D/C 接 PF2。互换这两线的转接板不适用。</p>
     <p class="compat">开机直达主界面，FM 改为手动打开。彩屏扇区首字节在内存中校正，保留原始数据。U 段高功率重启和话筒无声仍待排查。</p>
     <div class="facts">
@@ -158,7 +158,7 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
     <p id="status" role="status" aria-live="polite">正在核对主程序和 SHA-256…</p>
     <div class="actions">
       <button id="connect" class="primary" disabled><svg width="17" height="19" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3m-3 3 3-4 3 4M10 15l-6-4V8m6 4 6-3V6"/><circle cx="10" cy="19" r="2"/><circle cx="4" cy="7" r="1"/><path d="M15 4h2v2h-2z"/></svg>连接引导</button>
-      <button id="install" disabled>写入 ND29 <span aria-hidden="true">→</span></button>
+      <button id="install" disabled>写入 ND30 <span aria-hidden="true">→</span></button>
     </div>
   </section>
 </div>
@@ -187,13 +187,13 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <p>保护触发时，按两次长停顿之间的闪烁次数查表。保护锁定时 USB 不再响应。不要为观察灯号而延迟断电。</p>
 <ol id="codes"></ol></details>
 <details><summary>版本与校验信息</summary>
-  <p>ND29 长按 8 进入瀑布频谱。每轮只传变化的瀑布区域，保留原点数和步进。底部显示点数和单轮耗时，第二轮起每四轮更新一次，毫秒数越小越快。MENU 选中峰值，EXIT 返回瀑布。按 4 切换点数，16 或 32 点更新更快。频率和刻度改用原生抗锯齿字体。沿用 ND16 飞线，发射期间将屏幕时钟和数据脚固定为低电平，返收后恢复 SPI。U 段高功率故障原因仍在排查，请勿试发。当前版本使用已装的 NEON 180 资源、菜单与字库。网页只写主程序，不擦写片外 Flash、频道或校准。固件在保护触发后尝试写入专用故障区，最多保留 16 条，不自动擦除。实机音质、功率和可靠关断仍待验证。</p>
-  <p>主程序 SHA-256</p><code>ef2cbb003d61a9371b9ffba08d447caa63485769d86bbafd12e4a0c79cbd3efe</code>
+  <p>ND30 基于 ND27，仅优化频谱绘图。长按 8 进入瀑布频谱。默认连续扫频，遇强信号也会继续滚动。MENU 选中峰值，EXIT 返回瀑布。按 4 切换点数，16 或 32 点更新更快。频率和刻度改用原生抗锯齿字体。沿用 ND16 飞线，发射期间将屏幕时钟和数据脚固定为低电平，返收后恢复 SPI。U 段高功率故障原因仍在排查，请勿试发。当前版本使用已装的 NEON 180 资源、菜单与字库。网页只写主程序，不擦写片外 Flash、频道或校准。固件在保护触发后尝试写入专用故障区，最多保留 16 条，不自动擦除。实机音质、功率和可靠关断仍待验证。</p>
+  <p>主程序 SHA-256</p><code>fccfbebde905fba2977996bc90e2b15eefe75910e5e91649ad7ef26469d18d23</code>
 </details>
-<footer><span>Marshmallow <b>/</b> ND29</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
+<footer><span>Marshmallow <b>/</b> ND30</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
 </main>
 <dialog id="confirm" aria-labelledby="confirm-title">
-<h2 id="confirm-title">确认写入 ND29</h2>
+<h2 id="confirm-title">确认写入 ND30</h2>
 <p>已识别 8.01.10 引导。引导无法判断屏幕和资源类型。写入将覆盖现有主程序，期间请勿刷新页面或断开连接。新版触发保护后会尝试向片外预留区追加故障记录。</p>
 <label><input id="accept" type="checkbox"><span>确认是已装 NEON 180 的倒装 T154 改屏机，已备份，维修台已隔离功放并可独立断电。</span></label>
 <div class="actions"><button id="cancel" autofocus>取消</button><button id="write" class="primary" disabled>确认写入</button></div>
@@ -204,8 +204,8 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <ol>
 <li>用桌面版 Chrome 或 Edge 打开此页。保留备份，关闭占用串口的其他工具，只连接目标手台。</li>
 <li>在维修台确认手台已处于 8.01.10 引导模式，松开 PTT。点「连接引导」，选择引导 USB 串口。此时只监听广播。</li>
-<li>核对改屏型号与资源后点「写入 ND29」。页面会重新核对版本及设备，逐页检查应答。传输异常时自动停止，不会自动重试。</li>
-<li>待维修台确认可以正常启动后，点「读取诊断」，选择正常模式串口。只读结果可保存为 JSON。ND17 至 ND29 能在断电后读回已写完的记录。CPU 完全卡死、总线故障或写入中断时可能没有新记录。不要为了留记录延迟断电。</li>
+<li>核对改屏型号与资源后点「写入 ND30」。页面会重新核对版本及设备，逐页检查应答。传输异常时自动停止，不会自动重试。</li>
+<li>待维修台确认可以正常启动后，点「读取诊断」，选择正常模式串口。只读结果可保存为 JSON。ND17 至 ND30 能在断电后读回已写完的记录。CPU 完全卡死、总线故障或写入中断时可能没有新记录。不要为了留记录延迟断电。</li>
 </ol>
 <p>网页不上传设备信息。指示灯和寄存器读数不能证明实际射频已停止。</p>
 <form method="dialog"><button class="primary">知道了</button></form>
@@ -213,7 +213,7 @@ input{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:
 <noscript>此页面需要 JavaScript 才能核对固件并操作本地串口。</noscript>
 <script>(()=>{
 'use strict';
-const release={"version":"ND29","revision":29,"size":122872,"sha256":"ef2cbb003d61a9371b9ffba08d447caa63485769d86bbafd12e4a0c79cbd3efe","file":"ND29-ef2cbb003d61.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
+const release={"version":"ND30","revision":30,"size":122872,"sha256":"fccfbebde905fba2977996bc90e2b15eefe75910e5e91649ad7ef26469d18d23","file":"ND30-fccfbebde905.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
 const bytes = (...parts) => Uint8Array.from(parts.flatMap(p => Array.from(p)));
 const key=Uint8Array.from([22,108,20,230,46,145,13,64,33,53,213,64,19,3,233,128]);
 const word=n=>[n&255,n>>>8&255], uint=n=>[...word(n),...word(n>>>16)];
@@ -804,7 +804,7 @@ function showJournal(log) {
     return el;
   }
   if(!log) {
-    line('p','ND16 只保留 RAM 记录，断电后可能丢失。ND17 至 ND29 可以保存新故障。');
+    line('p','ND16 只保留 RAM 记录，断电后可能丢失。ND17 至 ND30 可以保存新故障。');
     return;
   }
   const records=log.records.slice().reverse();
@@ -855,7 +855,7 @@ async function readValues(port,comparison) {
       return raw[name]=u32(data,4);
     }
     const revision=(await get(0x5314))&255;
-    check([16,17,18,19,20,21,22,23,24,25,26,27,28,29].includes(revision) || (comparison && revision===14),
+    check([16,17,18,19,20,21,22,23,24,25,26,27,28,29,30].includes(revision) || (comparison && revision===14),
       '手台当前运行的不是支持诊断的版本。NDMA 14 可单独使用 A/B 配置对照。');
     check(await get(0x5300)===0x002150c0,'倒装面板参数不符。');
     check(await get(0x5315)===0xc6140024,'NEON 180 显示包不匹配。');
