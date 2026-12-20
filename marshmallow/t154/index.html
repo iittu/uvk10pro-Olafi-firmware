@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-8rCHp5EvBSnoL6QFLtOBw5H3cLAtPkZx+cobQMXSuOA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; script-src 'sha256-ojjKulzID6Uy7gRH3Y4SIO+akF/eA1+AMAgfqiQQx54='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Marshmallow · T154 在线刷机</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9Ii42NSI+PHN0b3Agc3RvcC1jb2xvcj0iIzY0ZmZjNyIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjNjhkYWZhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYWI5MWZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxnIHRyYW5zZm9ybT0icm90YXRlKC0xMCAyMCAyMCkiPjxyZWN0IHg9IjMiIHk9IjMiIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgcng9IjEyIiBmaWxsPSJ1cmwoI20pIi8+CjxwYXRoIGQ9Ik0xMCAyNVYxNWMwLTMgNS00IDcgMGwzIDggMy04YzItNCA3LTMgNyAwdjEwIiBzdHJva2U9IiMxMDE3MmEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PC9nPjwvc3ZnPg==">
 <style>*{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#090b13;--ink:#f3f6ff;--muted:#a9b2c8;--line:#2a3043;--aqua:#60eed4;--blue:#83b3ff;--amber:#f2c386;--mono:ui-monospace,"SF Mono",Consolas,monospace}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse 46% 45% at 72% 12%,#1a1c35aa,transparent),var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft Yahei",sans-serif}
 header,main{width:min(1064px,92vw);margin:auto}
-header,.brand,.head-actions,.intro,.release,.actions,.diag-head,.gallery,.progress-line,.under,.unit,footer{display:flex;align-items:center;gap:14px}
+header,.brand,.head-actions,.intro,.release,.actions,.task-head,.gallery,.progress-line,.under,.unit,footer{display:flex;align-items:center;gap:14px}
 header,.intro,.unit,.progress-line,footer{justify-content:space-between}
 header{height:76px;border-bottom:1px solid #ffffff1a}
 .brand{gap:10px;font-size:21px;letter-spacing:-.65px;font-weight:720}
@@ -68,26 +68,14 @@ strong{font-size:14px;font-weight:600}.facts strong{font:600 14px/1.4 var(--mono
 progress{display:block;margin:9px 0 7px;width:100%;height:5px;border:none;border-radius:12px;background:#2a3146;appearance:none;overflow:hidden}
 progress::-webkit-progress-bar{background:#2a3146}
 progress::-webkit-progress-value{background:linear-gradient(90deg,#558cff,#63f3d3)}
-#status,#notes{font-size:13px;color:#acb7cf;min-height:21px;overflow-wrap:anywhere}
+#status{font-size:13px;color:#acb7cf;min-height:21px;overflow-wrap:anywhere}
 .actions{margin-top:18px;gap:12px}.actions button{flex:1;min-height:47px}
-.diagnostics{padding:22px 27px;margin:20px 0 12px}
-.diag-head h2{font-size:18px}.diag-head p,details p,dialog p,dialog li{color:var(--muted);font-size:14px}
-.pulse{color:var(--aqua);display:grid;place-items:center;background:#142e33;border-radius:13px;width:45px;height:45px;flex-shrink:0}
-#result{border-top:1px solid var(--line);margin-top:19px}
-#history{margin-top:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
-#history h3{font-size:15px;color:var(--aqua);margin-bottom:8px}
-#history details{border-bottom:0;padding:0}
-#history summary{padding:7px 0;font-size:14px}
-#history p,#history code{font-size:13px;margin:5px 0 8px;line-height:1.65;overflow-wrap:anywhere}
-#history p:not(.bad){color:var(--muted)}
-#fields{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0}
-dt{font-size:12px;color:var(--muted)}dd{font-size:14px;overflow-wrap:anywhere}
+.task-head h2{font-size:18px}.task-head p,details p,dialog p,dialog li{color:var(--muted);font-size:14px}
 details{border-bottom:1px solid #242939;padding:0 6px}
 summary{cursor:pointer;display:flex;align-items:center;list-style:none;padding:16px 0;font-size:14px;color:#d4dbed}
 summary::-webkit-details-marker{display:none}summary:after{content:"+";margin-left:auto;color:#aab2ce;font-size:18px;line-height:1}
 details[open] summary:after{content:"−"}summary span{margin-left:12px;font:12px var(--mono);color:#909cbd}
 details p,code{display:block;margin-bottom:10px}code{word-break:break-all;color:var(--aqua);margin-bottom:21px}
-#codes{columns:2;list-style-position:inside;padding:0}#codes li{padding:4px 0;font-size:14px}#codes li::marker{font:14px var(--mono);color:var(--aqua)}
 footer{font-size:12px;padding:22px 0 34px;color:#8792ac;flex-wrap:wrap}
 dialog{color:inherit;max-width:min(490px,92vw);padding:27px;box-shadow:0 30px 120px #000a}
 dialog::backdrop{background:#060710d9;backdrop-filter:blur(5px)}
@@ -95,20 +83,9 @@ dialog h2{font-size:22px}dialog p{margin:13px 0}dialog ol{padding-left:1.4em}dia
 dialog label{display:flex;gap:10px;background:#e8ad590d;color:var(--amber);padding:16px;font-size:14px;border-radius:10px;cursor:pointer}
 input[type=checkbox]{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}form{text-align:right}
 @media(max-width:900px){.layout{gap:14px;grid-template-columns:43fr 57fr}.update{padding:22px}.facts div+div{padding-left:10px}.facts strong{font-size:13px}.device{width:95%}.gallery button{padding:4px 15px}}
-@media(max-width:755px){header{height:64px}.brand{font-size:18px;gap:7px}.brand img{width:29px}.head-actions{gap:12px}.intro{padding:24px 0 17px}.edition{font-size:12px}.layout{display:flex;flex-direction:column}.update{order:-1;padding:22px 20px}.preview{padding:25px 13px 17px}.gallery{margin-top:19px}.caption{font-size:11px}.diagnostics{padding:19px;margin:14px 0 6px}.diag-head{flex-wrap:wrap}.diag-head .spacer,.pulse{display:none}.diag-head button{width:100%}#fields{grid-template-columns:repeat(2,1fr)}#codes{columns:1}.facts{margin:17px 0}.facts strong{font-size:12px}footer{gap:10px}footer span:nth-child(2){display:none}.actions button{padding:9px}.actions{gap:8px}}
+@media(max-width:755px){header{height:64px}.brand{font-size:18px;gap:7px}.brand img{width:29px}.head-actions{gap:12px}.intro{padding:24px 0 17px}.edition{font-size:12px}.layout{display:flex;flex-direction:column}.update{order:-1;padding:22px 20px}.preview{padding:25px 13px 17px}.gallery{margin-top:19px}.caption{font-size:11px}.task-head{flex-wrap:wrap}.task-head .spacer{display:none}.task-head button{width:100%}.facts{margin:17px 0}.facts strong{font-size:12px}footer{gap:10px}footer span:nth-child(2){display:none}.actions button{padding:9px}.actions{gap:8px}}
 @media(max-width:460px){.edition{display:none}.caption span{margin:0}.brand{font-size:17px}.head-actions{gap:10px}.head-actions .dot,button.link{font-size:12px}.release h2{font-size:32px}.release{gap:8px}.update{padding:19px 16px}.facts div+div{padding-left:8px}.gallery button{padding:4px 16px}}
 @media(max-width:365px){.head-actions .dot{display:none}.facts strong{font-size:11px}.facts div+div{padding-left:5px}.release .dot{font-size:12px}.actions button{font-size:13px}}
-
-#comparePanel{margin-top:12px;border-top:1px solid var(--line)}
-#comparePanel p{font-size:14px;line-height:1.65;color:var(--muted)}
-.compare-actions{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
-.vfo-table{overflow:auto;margin:14px 0}
-.vfo-table table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-.vfo-table td,.vfo-table th{padding:9px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
-.vfo-table th{font-weight:600;color:var(--muted)}
-.vfo-table .different td:nth-child(-n+3),.vfo-table .different th{color:var(--aqua);background:#192f38}
-
-.diag-head #read{flex-shrink:0;white-space:nowrap}
 
 /* Keep the extra receiver previews easy to reach on a narrow screen. */
 .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(92%,340px)}
@@ -157,10 +134,9 @@ input[type=checkbox]{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}f
  <button data-tab="flasher" aria-pressed="true">刷机</button>
  <button data-tab="apps">App 管理</button>
  <button data-tab="restore">恢复</button>
- <button data-tab="diagnostics">诊断</button>
 </nav>
 <section class="bench" id="workbench" hidden>
- <div class="diag-head"><div><p class="eyebrow">USB · 正常开机</p><h2 id="task-title">备份</h2></div><span class="spacer"></span><button id="stop" hidden>停止读取</button></div>
+ <div class="task-head"><div><p class="eyebrow">USB · 正常开机</p><h2 id="task-title">备份</h2></div><span class="spacer"></span><button id="stop" hidden>停止读取</button></div>
  <p class="advice">正常开机后回到主界面，关闭其他串口工具。</p>
  <p id="work-status" role="status">选择操作后连接正常模式 USB 串口。</p><progress id="work-progress" hidden max="1"></progress>
  <details id="downloads" hidden><summary>本次会话的本地文件 <span id="file-count"></span></summary><div id="files"></div></details>
@@ -171,7 +147,7 @@ input[type=checkbox]{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}f
    <button data-do="resource"><b>中文与拼音</b><span>双读比对 · 132 KiB</span><small>备份现有 Olafi 字库区。恢复时请保留下载文件名。</small></button>
    <button data-do="full"><b>片外 NOR 归档</b><span>511 个扇区 × 2 遍</span><small>两份原始镜像、独立校准、扇区对照与 SHA-256 清单。可中止读取。</small></button>
   </div>
-  <p>片外归档包含个人数据，请在本地保管。读取范围 0x000000–0x1FEFFF，不含 MCU 程序、其余闪存和安全区。归档可用于诊断，恢复页仅接收上面三种专项备份。</p>
+  <p>片外归档包含个人数据，请在本地保管。读取范围 0x000000–0x1FEFFF，不含 MCU 程序、其余闪存和安全区。恢复页仅接收上面三种专项备份。</p>
  </div>
  <div id="apps" hidden>
   <div class="bar"><button data-do="inventory" class="primary">读取已装 App</button><button data-do="pair">安装新版 APRS RX 和 GeoNav</button><button data-do="font">核对并更新字库</button></div>
@@ -220,12 +196,12 @@ input[type=checkbox]{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}f
     <div class="caption">固件仿真预览 <span>·</span> 240 × 180 <span>·</span> RGB666 <span>·</span> SPI&nbsp;DMA</div>
   </section>
   <section class="update" aria-label="更新主程序">
-    <div class="release"><h2>ND38</h2><em>瀑布频谱</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
-    <p class="compat">长按 8 打开频谱。空闲时显示扫描中心和底噪，收到信号后自动锁频播放，信号结束后恢复扫描。</p>
+    <div class="release"><h2>ND39</h2><em>瀑布频谱</em><span class="spacer"></span><span id="validation" class="dot">校验中</span></div>
+    <p class="compat">长按 8 打开频谱。接收时保持当前频点的音频，其他频点亮度不变。信号结束后自动静音并恢复全段扫描。</p>
     <p class="compat">本次只更新主程序，沿用已有菜单、字库和应用。</p>
     <div class="facts">
       <div><small>目标引导</small><strong>8.01.10</strong></div>
-      <div><small>主程序</small><strong>122,728 B</strong></div>
+      <div><small>主程序</small><strong>122,720 B</strong></div>
       <div><small>写入范围</small><strong>仅 MCU 应用</strong></div>
     </div>
     <div class="progress-line"><strong id="stage">准备固件</strong><span id="count">0 / 480 页</span></div>
@@ -233,56 +209,31 @@ input[type=checkbox]{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}f
     <p id="status" role="status" aria-live="polite">正在核对主程序和 SHA-256…</p>
     <div class="actions">
       <button id="connect" class="primary" disabled><svg width="17" height="19" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3m-3 3 3-4 3 4M10 15l-6-4V8m6 4 6-3V6"/><circle cx="10" cy="19" r="2"/><circle cx="4" cy="7" r="1"/><path d="M15 4h2v2h-2z"/></svg>连接引导</button>
-      <button id="install" disabled>写入 ND38 <span aria-hidden="true">→</span></button>
+      <button id="install" disabled>写入 ND39 <span aria-hidden="true">→</span></button>
     </div>
   </section>
 </div>
-<section id="diagnostics" class="diagnostics">
-  <div class="diag-head">
-   <div class="pulse"><svg width="25" height="25" viewBox="0 0 26 26" aria-hidden="true"><path d="M2 13h5l3-9 5.5 18 3.5-12 1.5 3H24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-   <div><h2>设备诊断</h2><p>正常开机后读取运行状态和故障记录，可导出 JSON。</p></div>
-   <span class="spacer"></span><button id="read" disabled>读取诊断</button>
-  </div>
-  <details id="comparePanel">
-   <summary>A/B 配置对照 <span>NDMA 14 · ND16–38</span></summary>
-   <p>连接手台或打开完整 NOR 备份，对比 A、B 的频率、功率、亚音、尾音和频道设置。数据在本地处理。</p>
-   <div class="compare-actions">
-     <button id="openDump">打开本地备份</button><input type="file" id="dump" accept=".bin,.nor" hidden>
-     <button id="compare" disabled>只读 A/B 配置</button>
-   </div>
-  </details>
-  <div id="result" hidden>
-   <div class="progress-line"><strong id="summary"></strong><button id="save" class="link" hidden>保存 JSON ↓</button></div>
-   <div id="history"></div>
-   <dl id="fields"></dl>
-   <p id="notes"></p>
-  </div>
-</section>
-<details><summary>键盘灯故障码 <span>1 – 8</span></summary>
-<p>按两次长停顿之间的闪烁次数查表。</p>
-<ol id="codes"></ol></details>
 <details><summary>频谱操作与版本信息</summary>
-  <p>长按 8 打开频谱。长按 MENU 松开，在 AU 自动监听和 WF 静音连扫之间切换。短按 MENU 手动监听最强峰，按 EXIT 返回。</p>
-  <p>粉色虚线是自动开声门限。按 # 调低，按 * 调高，重新进入时恢复自动值。RX 时只更新锁定频点，其他位置变暗。按 0 切换解调，4 切换点数，6 切换监听带宽。</p>
+  <p>长按 8 打开频谱。长按 MENU 松开，在 AU 自动监听和 WF 静音连扫之间切换。短按 MENU 监听最强峰，信号结束或按 EXIT 返回。手动监听中按侧键 1 可切换强制开声。</p>
+  <p>粉色虚线是自动开声门限。按 # 调低，按 * 调高，重新进入时恢复自动值。RX 时更新锁定频点，其他频点保留上次扫描的原色。按 0 切换解调，4 切换点数，6 切换监听带宽。</p>
   <p>USB 主机在线时使用 48 MHz，离线尝试 72 MHz。设备需配套 NEON 180 资源。</p>
   <p>在 App 管理中安装或更新 APRS RX 和 GeoNav。恢复功能仅写入选中项，校准只读。</p>
-  <p>主程序 SHA-256</p><code>ca037d64ed629105ce4769b446453b65fbb02eb682c9d6815c8298d92945659b</code>
+  <p>主程序 SHA-256</p><code>04ba8be749a48cc15b390ddcebc7f74e99c939b95ee787a1df74199f10a34470</code>
 </details>
-<footer><span>Marshmallow <b>/</b> ND38</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
+<footer><span>Marshmallow <b>/</b> ND39</span><span>桌面版 Chrome 或 Edge · Web Serial</span><a href="./NOTICE.txt" target="_blank" rel="noopener">开源许可 ↗</a></footer>
 </main>
 <dialog id="confirm" aria-labelledby="confirm-title">
-<h2 id="confirm-title">确认写入 ND38</h2>
+<h2 id="confirm-title">确认写入 ND39</h2>
 <p>已识别 8.01.10 引导。写入会替换当前主程序，完成前请保持页面和 USB 连接。</p>
-<label><input id="accept" type="checkbox"><span>已备份，确认向这台 T154 写入 ND38。</span></label>
+<label><input id="accept" type="checkbox"><span>已备份，确认向这台 T154 写入 ND39。</span></label>
 <div class="actions"><button id="cancel" autofocus>取消</button><button id="write" class="primary" disabled>确认写入</button></div>
 </dialog>
 <dialog id="help" aria-labelledby="help-title">
 <h2 id="help-title">使用说明</h2>
 <ol>
 <li>在桌面版 Chrome 或 Edge 中打开工作台，关闭其他串口工具。</li>
-<li>正常开机可备份、管理应用、恢复设置和读取诊断。刷机时进入 8.01.10 引导，点「连接引导」并选择 USB 串口。</li>
-<li>点「写入 ND38」并确认。页面会核对版本和设备，逐页检查应答，传输异常时停止。</li>
-<li>重启后点「读取诊断」核对版本。故障记录可保存为 JSON。</li>
+<li>正常开机可备份、管理应用和恢复设置。刷机时进入 8.01.10 引导，点「连接引导」并选择 USB 串口。</li>
+<li>点「写入 ND39」并确认。页面会核对版本和设备，逐页检查应答，传输异常时停止。</li>
 </ol>
 <p>网页在本地处理设备数据。</p>
 <form method="dialog"><button class="primary">知道了</button></form>
@@ -290,7 +241,7 @@ input[type=checkbox]{accent-color:#65ebce;width:18px;height:18px;flex-shrink:0}f
 <noscript>此页面需要 JavaScript 才能核对固件并操作本地串口。</noscript>
 <script>(()=>{
 'use strict';
-const release={"version":"ND38","revision":38,"size":122728,"sha256":"ca037d64ed629105ce4769b446453b65fbb02eb682c9d6815c8298d92945659b","file":"ND38-ca037d64ed62.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
+const release={"version":"ND39","revision":39,"size":122720,"sha256":"04ba8be749a48cc15b390ddcebc7f74e99c939b95ee787a1df74199f10a34470","file":"ND39-04ba8be749a4.bin","runtime":"Olafi v1.3.3","boot":"8.01.10"};
 const catalog={"apps":[{"id":"aprsrx","name":"APRS RX","label":"APRS RX \u00b7 T154","file":"aprsrx-55e391faad27.app","bytes":7976,"sha256":"55e391faad27b5bde0c4a3444b801791a52ada79f7a60c2def9e4c52fe17a75e","native":true},{"id":"geonav","name":"GeoNav","label":"GeoNav \u00b7 T154","file":"geonav-92c7532f682d.app","bytes":6577,"sha256":"92c7532f682dbdd272587a5199e77840f5189aa6aaddf58fb5083cca280122cc","native":true},{"name":"ACARS RX","code":3564,"assets":404,"api_min":3,"sha256":"1215c9af7617b39a2a182ddd9de96e324b0629f96f5bede4ead1749eee8793c9","needsBeam":false,"id":"acarsrx","label":"ACARS RX","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/acarsrx.app","bytes":4032},{"name":"AF Scope","code":3648,"assets":1854,"api_min":3,"sha256":"56d6c218491908b33ab4f6c1f8bf0bde0606b96a6e6cb622c40b817b06781e6a","needsBeam":false,"id":"afscope","label":"AF Scope","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/afscope.app","bytes":5566},{"name":"AF Spectro","code":3520,"assets":740,"api_min":3,"sha256":"87a3d480207db9e055d38317c6fc506096851683b68654a4762a4e56f6bc30b7","needsBeam":false,"id":"afspectro","label":"AF Spectro","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/afspectro.app","bytes":4324},{"name":"AIS RX","code":3940,"assets":483,"api_min":3,"sha256":"b5cd4255efd3c3516f8a0656329f405e711c68a12718fefb40a425609136dde5","needsBeam":false,"id":"aisrx","label":"AIS RX","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/aisrx.app","bytes":4487},{"name":"APRS DIGI","code":3224,"assets":264,"api_min":3,"sha256":"2e951b85d8614b17c8909e515774ffd2fea2d2e11c75fca6efa36bfde8a9f8e8","needsBeam":false,"id":"aprsdigi","label":"APRS DIGI","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/aprsdigi.app","bytes":3552},{"name":"APRS Edit","code":3924,"assets":3694,"api_min":3,"sha256":"6126cb934c0b7866e19be7fb80a4b8b5a14af01fcce100cd0563ecf22d64895b","needsBeam":false,"id":"aprsedit","label":"APRS Edit 1.5 \u00b7 \u5171\u4eab\u914d\u7f6e","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/aprsedit.app","bytes":7682},{"name":"APRS Link","code":4020,"assets":3832,"api_min":3,"sha256":"c1058a067901428a694a830bfc6144baa92b8b0314400241786a3937c81bcb37","needsBeam":false,"id":"aprslink","label":"APRS Link","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/aprslink.app","bytes":7916},{"name":"APRS Link Ed","code":3396,"assets":3702,"api_min":3,"sha256":"b89742a87a279fd5f115333832d69931170832b405e1ea49ed8e0ff921462d61","needsBeam":false,"id":"aprslinked","label":"APRS Link Ed","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/aprslinked.app","bytes":7162},{"name":"APRS Link TX","code":3144,"assets":3225,"api_min":3,"sha256":"6497c3c32b82e302e2cfbb627968960f12d9ffd029f27943b03b62bf6b6fde04","needsBeam":false,"id":"aprslinktx","label":"APRS Link TX","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/aprslinktx.app","bytes":6433},{"name":"APRS Log","code":3360,"assets":0,"api_min":4,"sha256":"274e8f777ca0fecf9707dab598f9400ad3bc74d48ea298ca24850917e7cc8943","needsBeam":false,"id":"aprslog","label":"APRS Log \u00b7 \u540e\u53f0\u63a5\u6536\u4e0e\u5386\u53f2","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/aprslog.app","bytes":3424},{"name":"APRS TX","code":3236,"assets":3233,"api_min":3,"sha256":"7d43c0302c248fbe8e1a1efe3e3c70d72524ee18bd6bee703cf1205cfc1b485e","needsBeam":false,"id":"aprstx","label":"APRS TX 1.13 \u00b7 \u5b9a\u65f6\u4fe1\u6807","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/aprstx.app","bytes":6533},{"name":"ATIS DSC RX","code":3660,"assets":1798,"api_min":3,"sha256":"31d732e463c507bf02e020d518b4bd963ddde03a7bdd423f07c8804e50d290f1","needsBeam":false,"id":"atisdscrx","label":"ATIS DSC RX","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/atisdscrx.app","bytes":5522},{"name":"ATIS RX","code":2456,"assets":972,"api_min":3,"sha256":"0cd98330f3324a7310ada4afaa1e2daa85c2ea7d931a8600bdee4c3d3fc6861b","needsBeam":false,"id":"atisrx","label":"ATIS RX","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/atisrx.app","bytes":3492},{"name":"Beacon","code":3856,"assets":187,"api_min":3,"sha256":"02a7dc9fd93bf9db9e07c7fa2ca555afdea85492891f2842c80d88a6cf69d17b","needsBeam":false,"id":"beacon","label":"Beacon","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/beacon.app","bytes":4107},{"name":"Beam","code":1096,"assets":244,"api_min":2,"sha256":"83d7ab4a9367d93bcc1589245e6a87ecedeb3053078226a98085c47116f26a69","needsBeam":true,"id":"beam","label":"Beam","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/beam.app","bytes":1404},{"name":"Breakout","code":1840,"assets":1139,"api_min":2,"sha256":"3f28a7d6535c38386dbcaa3e7aece5db0d43790dce23dc8831cb73211d7ec299","needsBeam":false,"id":"breakout","label":"Breakout","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/breakout.app","bytes":3043},{"name":"CBSkaner","code":2052,"assets":0,"api_min":3,"sha256":"7159c19333107fbd6577f031a598f1c89b17c4218d52874c5ceebca741f9867e","needsBeam":false,"id":"cbskaner","label":"CBSkaner","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cbskaner.app","bytes":2116},{"name":"ChannelBook","code":3520,"assets":1362,"api_min":4,"sha256":"a3bb081777e566493b6bec9dfcebb790df3879363758c3ce5767be50d5e12477","needsBeam":false,"id":"channelbook","label":"ChannelBook","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/channelbook.app","bytes":4946},{"name":"Ch Spectrum","code":2416,"assets":0,"api_min":4,"sha256":"fb2bb0f5f9fc679bb1924b966714228bb70ee6888b823a13d1634d81553c9d07","needsBeam":false,"id":"chscan","label":"Ch Spectrum","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/chscan.app","bytes":2480},{"name":"CSS Finder","code":3084,"assets":126,"api_min":3,"sha256":"2610d63f08efc54d882f5a5490a7db4594597e953fc9e84dab4c90e31aa2b81a","needsBeam":false,"id":"cssfinder","label":"CSS Finder","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cssfinder.app","bytes":3274},{"name":"Cube3D","code":2480,"assets":1200,"api_min":2,"sha256":"2360a1dc25580c361af00f6b1f03dabf5f097a1f8401f48323e2ba4f0f899889","needsBeam":false,"id":"cube3d","label":"Cube3D","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cube3d.app","bytes":3744},{"name":"CW Decode","code":3608,"assets":979,"api_min":3,"sha256":"3d0d33acc294bc5c56927a40b7d5754b4693ef1f224f08793611406aab7cba54","needsBeam":false,"id":"cwdecode","label":"CW Decode","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cwdecode.app","bytes":4651},{"name":"CW Keyer","code":3560,"assets":311,"api_min":3,"sha256":"c7c6aaab37c760945d614a558e3487c352299d864ce9852b3ff08e2b6eb8c4db","needsBeam":false,"id":"cwkeyer","label":"CW Keyer","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cwkeyer.app","bytes":3935},{"name":"CW Mem","code":3984,"assets":798,"api_min":3,"sha256":"ff16dbbc1aa3d46342264e8e3176562dbfbf58e6047e2955c2d04655caccb20d","needsBeam":false,"id":"cwmem","label":"CW Mem","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cwmem.app","bytes":4846},{"name":"CW Mem Edit","code":1644,"assets":263,"api_min":3,"sha256":"a9b8730cb6d1e631749f341f2cf5103a0c9b9abd5421d9952e2b416ede64fd98","needsBeam":false,"id":"cwmemedit","label":"CW Mem Edit","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cwmemedit.app","bytes":1971},{"name":"CW QSO Auto","code":4084,"assets":2286,"api_min":3,"sha256":"40d20652b008e8134b26faf5e69116b8335ffb3a7c944819d4c15abdbc5d037b","needsBeam":false,"id":"cwqsoauto","label":"CW QSO Auto","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cwqsoauto.app","bytes":6434},{"name":"CW QSO Trainer","code":4008,"assets":1580,"api_min":3,"sha256":"9cb512de5c8c5853d7e9bd8f81d66998495ff3640d491482bfe589da58ce9dda","needsBeam":false,"id":"cwqsotrainer","label":"CW QSO Trainer","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cwqsotrainer.app","bytes":5652},{"name":"CW Trainer","code":4056,"assets":2763,"api_min":3,"sha256":"a8bb9738821e73dc67743b735fc10a99bb8486dd8f83efacbf11177d2eb083c5","needsBeam":false,"id":"cwtrainer","label":"CW Trainer","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cwtrainer.app","bytes":6883},{"name":"CW USB","code":4088,"assets":367,"api_min":3,"sha256":"454b99b37c3cec86ba2182f4fd308006d97f3e71e7f7085c3e344a1bea975b12","needsBeam":false,"id":"cwusb","label":"CW USB","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/cwusb.app","bytes":4519},{"name":"Doppler","code":4032,"assets":0,"api_min":3,"sha256":"04af58898387c66a7f0ed8743648fd69c2d1528edea352382da893c7ecdff614","needsBeam":false,"id":"doppler","label":"Doppler","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/doppler.app","bytes":4096},{"name":"EPIRB 406","code":4060,"assets":874,"api_min":3,"sha256":"b22d03589ee6654ae7d9826f4597f0b1a72743268f9e74c73c9165994f7ae55c","needsBeam":false,"id":"epirb406","label":"EPIRB 406","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/epirb406.app","bytes":4998},{"name":"FlashMap","code":940,"assets":931,"api_min":3,"sha256":"2fd41eb647be1d21ba387026f2fa0a0a806dad06aec7a76d2681c50f07a6f064","needsBeam":false,"id":"flashmap","label":"FlashMap","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/flashmap.app","bytes":1935},{"name":"FLEX RX05","code":4048,"assets":264,"api_min":3,"sha256":"2c3fe3c6a55a6bb6e4f13a2529782010c6d12cc79ad5251458559b6745dabf8c","needsBeam":false,"id":"flexrx","label":"FLEX RX05","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/flexrx.app","bytes":4376},{"name":"BroadcastFM","code":2240,"assets":233,"api_min":3,"sha256":"63f1442b785a6f2a385d5c279f3bd8a7697609c4daffe2ff5834c112f819b643","needsBeam":false,"id":"fm","label":"BroadcastFM \u8c03\u9891\u5e7f\u64ad","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/fm.app","bytes":2537},{"name":"FM Watch","code":1500,"assets":0,"api_min":4,"sha256":"6dbe95128bc59953c6545846ab11fddcd954d2db391159f75016ab15d392a72d","needsBeam":false,"id":"fmwatch","label":"FM Watch \u00b7 \u5bf9\u8bb2\u4f18\u5148","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/fmwatch.app","bytes":1564},{"name":"FoxHunt","code":3008,"assets":197,"api_min":3,"sha256":"99258421ad4c502a86a0f97291873c9b0a2188a30fba73fd0f940a58f66377b4","needsBeam":false,"id":"foxhunt","label":"FoxHunt","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/foxhunt.app","bytes":3269},{"name":"FT8 Link","code":1528,"assets":0,"api_min":4,"sha256":"a3e0f0538bce11b0e5860b0afa6fb320f7c2dcd47ec721be24ad1d20f1a44165","needsBeam":false,"id":"ft8link","label":"FT8 Link \u00b7 USB \u63a5\u6536\u97f3\u9891","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/ft8link.app","bytes":1592},{"name":"Handoff A","code":1448,"assets":0,"api_min":3,"sha256":"aab98714d601b92bb27b26c4db119e464c371e5ce540c363df7549b01a84b300","needsBeam":false,"id":"handoffa","label":"Handoff A","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/handoffa.app","bytes":1512},{"name":"Handoff B","code":1448,"assets":0,"api_min":3,"sha256":"12ff96e84df49b424da4041b5081a96b0d748a5ef7ba3a14276caa3774b8bdec","needsBeam":false,"id":"handoffb","label":"Handoff B","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/handoffb.app","bytes":1512},{"name":"Hell Maze","code":4088,"assets":934,"api_min":3,"sha256":"3ff2bbe6d8c047a6f23d32135050e8a8946fe18727902f977965f677f1a7f09a","needsBeam":false,"id":"hellmaze","label":"Hell Maze","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/hellmaze.app","bytes":5086},{"name":"HF Receiver","code":3512,"assets":0,"api_min":4,"sha256":"ba3666282ded1941083570224ffe85cf20427c0d6102074ab8572d4892275ca6","needsBeam":false,"id":"hfreceiver","label":"HF Receiver","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/hfreceiver.app","bytes":3576},{"name":"KChat","code":4096,"assets":3839,"api_min":3,"sha256":"c27359267f799441c7271449fa7383014ce096b12bf64e4f4aece67bd028443f","needsBeam":false,"id":"kchat","label":"KChat","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/kchat.app","bytes":7999},{"name":"KISS TNC","code":3404,"assets":339,"api_min":3,"sha256":"140edf46a16f483cfa41d484cb9e1bc53b110d5d1c2d09530f5c50c8069b801d","needsBeam":false,"id":"kisstnc","label":"KISS TNC","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/kisstnc.app","bytes":3807},{"name":"KLink","code":4096,"assets":3830,"api_min":3,"sha256":"43977ee8d11a15f4cc877d37db2cd3da73002f7600baa0ad1f70fbe82032424c","needsBeam":false,"id":"klink","label":"KLink","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/klink.app","bytes":7990},{"name":"KRelay","code":4096,"assets":3449,"api_min":3,"sha256":"6e960f2387fa25b24347f26d1e5e541c3a50b75562f5eb320a9eb4dae99dccb0","needsBeam":false,"id":"krelay","label":"KRelay","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/krelay.app","bytes":7609},{"name":"Marine VHF","code":3628,"assets":1826,"api_min":4,"sha256":"e3c554de0c10cd9913fdf2a6720812a89e8834cf3e26187351d309ec6d70343c","needsBeam":true,"id":"marine","label":"Marine VHF","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/marine.app","bytes":5518},{"name":"Minesweeper","code":1752,"assets":2110,"api_min":2,"sha256":"4858c5e48a6fb7a16f9382fda4527fc52f33d62a87c305dde38368c609f2d1c1","needsBeam":false,"id":"minesweeper","label":"Minesweeper","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/minesweeper.app","bytes":3926},{"name":"MDC1200","code":2764,"assets":0,"api_min":4,"sha256":"00467e5a87f0b82b4eaa8a7ff85548e998d1d2b56a67ff2eed2aa7d48e5b5c5f","needsBeam":false,"id":"olafi_mdc","label":"MDC1200 \u4fe1\u4ee4","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/olafi_mdc.app","bytes":2828},{"name":"SatPass","code":1396,"assets":0,"api_min":4,"sha256":"6cb49422b5fdaa3bdc898e2d5cffdb49893788ab4179757ede42728dd4b2817c","needsBeam":false,"id":"olafi_passes","label":"\u8fc7\u5883\u8868\u8ddf\u8e2a","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/olafi_passes.app","bytes":1460},{"name":"Sat TLE","code":3836,"assets":0,"api_min":4,"sha256":"86ad7e30c9e56322618bd71c5c2e2989bea2818fb29f6cfcdc7c8d676f9c127c","needsBeam":false,"id":"olafi_sat","label":"\u591a\u661f TLE \u4e0e\u65b9\u4f4d\u56fe","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/olafi_sat.app","bytes":3900},{"name":"SMS","code":3144,"assets":0,"api_min":4,"sha256":"36198aaba221f5feaaf9d9a0e8f09182be6b95e83d86d057b463d47eac99cf7d","needsBeam":false,"id":"olafi_sms","label":"Olafi \u77ed\u4fe1","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/olafi_sms.app","bytes":3208},{"name":"BB Pager RX","code":4080,"assets":2554,"api_min":4,"sha256":"aa544dcb15f3872cc5e5128ffbc991bb1ed454de3c80fe952bd25447e8e5eb04","needsBeam":false,"id":"pager_rx","label":"BB Pager RX 1.1 \u00b7 \u4e2d\u6587\u4f20\u547c\u63a5\u6536","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/pager_rx.app","bytes":6698},{"name":"Pager TX","code":4076,"assets":698,"api_min":4,"sha256":"c0aeb0e6ae1ad193bd0338f03a8df00f7ad8f0321bf0edb00795254c59c5e5de","needsBeam":false,"id":"pager_tx","label":"Pager TX 1.2 \u00b7 \u4e2d\u6587\u4f20\u547c\u53d1\u5c04","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/pager_tx.app","bytes":4838},{"name":"PICKRAY","code":3428,"assets":3409,"api_min":3,"sha256":"e334e48772b0d5b7a387044ba48176e9919ffe610e71801c2db7738e86cc28f1","needsBeam":false,"id":"pickray","label":"PICKRAY","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/pickray.app","bytes":6901},{"name":"Plasma","code":1552,"assets":773,"api_min":2,"sha256":"a5207385fb5423734f220072755b188a3f97209b097e59d11c94dc5d73479935","needsBeam":false,"id":"plasma","label":"Plasma","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/plasma.app","bytes":2389},{"name":"POCSAG RX","code":3904,"assets":216,"api_min":3,"sha256":"0dce7d622475d947370449d1628d22f7cec70067ca2cc509610f129975d37198","needsBeam":false,"id":"pocsagrx","label":"POCSAG RX","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/pocsagrx.app","bytes":4184},{"name":"QR Map","code":2540,"assets":327,"api_min":3,"sha256":"30cb48ba760554500486fb588cbeca8fef0b22643ea84e9e1cb82bba280c029b","needsBeam":false,"id":"qrmap","label":"QR Map","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/qrmap.app","bytes":2931},{"name":"RapidRoll","code":2332,"assets":1163,"api_min":2,"sha256":"287fa397aac80d278f433efe9f1a601e98032081aace62c9c927a8bd892b07b9","needsBeam":false,"id":"rapidroll","label":"RapidRoll","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/rapidroll.app","bytes":3559},{"name":"Resistor","code":1784,"assets":1357,"api_min":2,"sha256":"91b53199d7f55415eb98319a7a83dace7fa6661faa3a9f00ea3e2fa046c94127","needsBeam":false,"id":"resistor","label":"Resistor","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/resistor.app","bytes":3205},{"name":"Sat FM","code":3492,"assets":311,"api_min":3,"sha256":"958d657814e61aefba4b2162e67cc0f322017533057a92d36cf1e89c5409ca72","needsBeam":false,"id":"satfm","label":"Sat FM","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/satfm.app","bytes":3867},{"name":"Scan 406","code":4092,"assets":408,"api_min":3,"sha256":"3c84d9246a5061de9318d832fd870f27bace78cf7c91461f84d6f52aef1ccca5","needsBeam":true,"id":"scan406","label":"Scan 406","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/scan406.app","bytes":4564},{"name":"SelCall","code":3200,"assets":0,"api_min":1,"sha256":"f10eee70909a07f2549b8cef36ee92caac90e39ccb174cb34ca2f158242ce3be","needsBeam":false,"id":"selcall","label":"SelCall","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/selcall.app","bytes":3264},{"name":"Sig Finder","code":3364,"assets":241,"api_min":3,"sha256":"92cd420d7b6aae941aa377ef6562b2f3376b479a7fb07f4020efb4fa1c4f12cd","needsBeam":false,"id":"sigfind","label":"Sig Finder","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sigfind.app","bytes":3669},{"name":"SW Radio","code":3956,"assets":1664,"api_min":3,"sha256":"7bf20124b93f80f736848b27646430c9fe801988365fe453d554dbe8e4ce8915","needsBeam":false,"id":"siradio","label":"SW Radio 3.2 \u00b7 Si4732 \u77ed\u6ce2","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/siradio.app","bytes":5684},{"name":"Snake","code":1860,"assets":1178,"api_min":2,"sha256":"d3140db4f636e220b52571711816ee5d360723ce3a0d34dda14edaa456cb72b4","needsBeam":false,"id":"snake","label":"Snake","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/snake.app","bytes":3102},{"name":"Sokoban","code":2588,"assets":1744,"api_min":2,"sha256":"46ae43441661694a2d9e1fe2caeb74481d71a7d0771b4b824ced5094cf5197e3","needsBeam":false,"id":"sokoban","label":"Sokoban","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sokoban.app","bytes":4396},{"name":"Sonde DFM17","code":4088,"assets":338,"api_min":3,"sha256":"f5f457edf1f48d72e33ac6683e534bd3373e85eb214b5bc092cf69de3f170c01","needsBeam":false,"id":"sondedfm17","label":"Sonde DFM17","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sondedfm17.app","bytes":4490},{"name":"Sonde M10","code":4072,"assets":444,"api_min":3,"sha256":"baeb70b9c33c1f2e818c5d04b5449a8e625c87adf06363953fe1cb24ae86e30c","needsBeam":false,"id":"sondem10","label":"Sonde M10","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sondem10.app","bytes":4580},{"name":"Sonde M20","code":4092,"assets":518,"api_min":3,"sha256":"fec724c9ed42a8a3395160698a410cd680221ee7f773c81248a127542ed7b09a","needsBeam":false,"id":"sondem20","label":"Sonde M20","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sondem20.app","bytes":4674},{"name":"Sonde MRZ","code":4052,"assets":318,"api_min":3,"sha256":"27ec4f3d4adefd5e239dba821318281f0541c11f470149805449f81151f0538f","needsBeam":false,"id":"sondemrz","label":"Sonde MRZ","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sondemrz.app","bytes":4434},{"name":"Sonde RS41","code":4064,"assets":382,"api_min":3,"sha256":"33c9deba2b1a559ba88a276f2651ed5bc6a98c239e241a9bcd979d2a7439c14b","needsBeam":false,"id":"sonders41","label":"Sonde RS41","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sonders41.app","bytes":4510},{"name":"SpaceImpact","code":3196,"assets":1225,"api_min":2,"sha256":"1ac89e7a6222f060c27fb2d900d3da109c38f916051025a692874f237f142652","needsBeam":false,"id":"spaceimpact","label":"SpaceImpact","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/spaceimpact.app","bytes":4485},{"name":"Spectrum3D","code":4020,"assets":191,"api_min":3,"sha256":"935f2d40d657216c8b234c8efff59e1881e700f05a9646f0049eb7120b17722a","needsBeam":false,"id":"spectrum3d","label":"Spectrum3D","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/spectrum3d.app","bytes":4275},{"name":"SpectrumLink","code":3256,"assets":0,"api_min":3,"sha256":"42ce452c0f34deca4145efe8528819af8aae735792f3b8714ed97e78ec9c67dc","needsBeam":false,"id":"spectrumlink","label":"SpectrumLink","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/spectrumlink.app","bytes":3320},{"name":"SSTV","code":3452,"assets":2950,"api_min":3,"sha256":"c03bb229ab1a83159bf86b9cceee84edd2ed06092de4ed4a80375b2e44ccdc26","needsBeam":false,"id":"sstv","label":"SSTV","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sstv.app","bytes":6466},{"name":"SystemInfo","code":3476,"assets":2302,"api_min":3,"sha256":"861f959e6d84b6042e22b71567b02979050f88deff8d4779f28c689b04f78adb","needsBeam":false,"id":"sysinfo","label":"SystemInfo","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/sysinfo.app","bytes":5842},{"name":"Temp 433","code":3776,"assets":2485,"api_min":3,"sha256":"d46823fc3d124a57bd69cebb3566734d932a4cddf2fb31ff260df90c3369d2eb","needsBeam":false,"id":"temp433","label":"Temp 433","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/temp433.app","bytes":6325},{"name":"Tetris","code":2668,"assets":1236,"api_min":2,"sha256":"4551f5d2e36acad6d736ce73bd24954945e00c2eadc2d7c8c7be34501274ae83","needsBeam":false,"id":"tetris","label":"Tetris","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/tetris.app","bytes":3968},{"name":"Thermo","code":4036,"assets":306,"api_min":3,"sha256":"9e2d1e548ba2b246047c7e7799d9a30086431ca2aa95f38c21471289a31f9670","needsBeam":false,"id":"thermo","label":"Thermo","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/thermo.app","bytes":4406},{"name":"ToneCall","code":2644,"assets":204,"api_min":2,"sha256":"b5dd55357e5cd42e21b74ae9d6bad572709a5851b0eac18441e4e1a1439ac0c0","needsBeam":false,"id":"tonecall","label":"ToneCall","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/tonecall.app","bytes":2912},{"name":"TPMS EU","code":4084,"assets":252,"api_min":3,"sha256":"7256b71b8fbef99072815b395c7a1e1e61455ccbc0fb3e3c5bc9b5838faeacde","needsBeam":false,"id":"tpms-eu","label":"TPMS EU","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/tpms-eu.app","bytes":4400},{"name":"TPMS EU2","code":3784,"assets":252,"api_min":3,"sha256":"e486965af3810e0ba23dc33eb6c271cd422edb97330a18cdca091a7edd0b1950","needsBeam":false,"id":"tpms-eu2","label":"TPMS EU2","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/tpms-eu2.app","bytes":4100},{"name":"TPMS EU3","code":3760,"assets":244,"api_min":3,"sha256":"598b70ba1d750f485536a26c367b1536507127ccc2362f96d747a797c3a5bd66","needsBeam":false,"id":"tpms-eu3","label":"TPMS EU3","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/tpms-eu3.app","bytes":4068},{"name":"TPMS NA","code":4080,"assets":252,"api_min":3,"sha256":"2d9f3dc9a48b02a8cfc3f5e7786059b72f327c3ca9ebd98635e1fb1ee6c683d6","needsBeam":false,"id":"tpms-na","label":"TPMS NA","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/tpms-na.app","bytes":4396},{"name":"TPMS NA2","code":3856,"assets":256,"api_min":3,"sha256":"301d357483b3f8f83d273e7f7148c1c268d55b82e0f070533fe8c2eb5c523c3d","needsBeam":false,"id":"tpms-na2","label":"TPMS NA2","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/tpms-na2.app","bytes":4176},{"name":"VFO Test","code":2588,"assets":0,"api_min":3,"sha256":"ac418ae098720f16e480ffa895a141176362dcce7aaa48016b1c7d828b95595c","needsBeam":false,"id":"vfotest","label":"VFO Test","file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/apps/vfotest.app","bytes":2652}],"lcd":{"file":"../../releases/896109a59d3805ff0667044663f496291e09e1d9b5f56a014a8d009985b4f4af/OlafiLCD.bin","bytes":134961,"sha256":"22e3009c0db261a18d110d3c912dd45126c075ef04f05ccd6e52af30fc865c2f"}};
 const {bytesEqual,crc32,attachAssets,writeLCD}=(()=>{
 const textDecoder = new TextDecoder();
@@ -1132,140 +1083,10 @@ async function restore(radio, source, before, selected, first, last, progress) {
 }
 
 return {parseBackup,snapshot,differences,restore,encodeConfig};})();
-// Separate, explicitly requested comparison. Never request callsigns, labels,
-// memory lists, voice IDs, calibration or a whole NOR dump from the device.
-async function savedVfos(read,version) {
-  const index=await read(0xca008,20);
-  const state=await read(0xca0c0,4);
-  const selected=[u16(index,8),u16(index,14)];
-  const allFF=b=>b.every(x=>x===255);
-  const origin=n=>n<1024?'M'+String(n+1).padStart(4,'0'):n<1031?'VFO '+(n-1023):'未记录';
-  const at=n=>'0x'+n.toString(16).toUpperCase();
-  const raw=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
-  const mhz=f=>(f/100000).toFixed(5);
-  const table=(a,n)=>a[n]??('未知 '+n);
-  const code=(n,id)=>n?table(['关','CTCSS','DCS','反向 DCS'],n)+' #'+id:'关';
-  const rows=[];
-  async function add(label,slot,addr) {
-    const data=await read(addr,16);
-    const attr=u16(await read(0xc8000+2*slot,2),0);
-    const item={label,slot,address:at(addr),raw:raw(data),attribute:attr};
-    rows.push(item);
-    if(allFF(data)||attr===65535) {
-      item.warning=allFF(data)?'内容为空':'属性为空，固件可能回退';
-      return;
-    }
-    const flags=data[12], d=data[11]&15;
-    item.values={
-      '保存频率 (MHz)':u32(data,0)===0xffffffff?'未记录':mhz(u32(data,0)),
-      '调制':table(['FM','AM','USB'],data[11]>>>4),
-      '差频 (MHz)':d===0?'关':d<3?(d===1?'+':'−')+mhz(u32(data,4)):'未知',
-      '倒频':flags===255?'默认':flags&1?'开':'关',
-      '功率档':flags===255?'默认':table(['用户','L1','L2','L3','L4','L5','M','H'],flags>>2&7),
-      '带宽':flags===255?'默认':flags&2?'窄':'宽',
-      '发射亚音':code(data[10]>>4,data[9]),
-      '接收亚音':code(data[10]&15,data[8]),
-      'PTT ID':data[13]===255?'默认':table(['关','起发','松键','起止','Apollo'],data[13]>>1&7),
-      '压扩编号':String(attr>>3&3),'步进编号':String(data[14]),
-      '繁忙锁定':flags===255?'默认':flags&32?'开':'关'
-    };
-  }
-  await add('A · 400–470',1029,0xc90a0);
-  await add('B · 400–470',1029,0xc90b0);
-  await add('A · 137–174',1026,0xc9040);
-  if(selected[1]<1024) await add('B · '+origin(selected[1]),selected[1],0xc0000+16*selected[1]);
-  check(equal(index,await read(0xca008,20)),'读取中选择发生变化，已丢弃本次对照。');
-  return {kind:'saved-vfo',version,readAt:new Date().toISOString(),rows,
-    selected:selected.map(origin),indices:raw(index.slice(8)),
-    main:table(['A','B'],state[3]),roger:table(['关','双音','MDC'],state[1]),
-    dualWatch:index[4],crossBand:index[2],tailFlag:index[6]&1,
-    blankSelection:allFF(index)&&allFF(state)};
-}
-
-function renderVfos(snapshot) {
-  const {rows,selected,version}=snapshot;
-  result=snapshot;
-  $('save').hidden=false;
-  $('summary').textContent=version+' · A/B 保存配置';
-  const root=$('history');
-  const note=document.createElement('p');
-  note.textContent=snapshot.blankSelection?'选择和尾音字段均为空，无法判断是未初始化还是保存中断。':
-    '已存主选 '+snapshot.main+'　A '+selected[0]+'　B '+selected[1]+'　尾音 '+snapshot.roger;
-  root.append(note);
-  const table=document.createElement('table');
-  const cell=(tr,tag,v)=>{const e=document.createElement(tag);e.textContent=v;tr.append(e);};
-  const title=table.insertRow();
-  cell(title,'th','参数');
-  for (const r of rows) cell(title,'th',r.label);
-  const tr=table.insertRow();
-  cell(tr,'th','位置');
-  for (const r of rows) cell(tr,'td',r.warning||r.address);
-  for (const key of new Set(rows.flatMap(r=>Object.keys(r.values||{})))) {
-    const tr=table.insertRow();
-    cell(tr,'th',key);
-    for (const r of rows) cell(tr,'td',r.values?.[key]??'—');
-    if(rows[0].values && rows[1].values && rows[0].values[key]!==rows[1].values[key]) tr.className='different';
-  }
-  const scroll=document.createElement('div');
-  scroll.className='vfo-table';scroll.append(table);root.append(scroll);
-  $('notes').textContent='高亮项为 A、B 两份 400–470 MHz 频率模式参数的差异。存储频道请看单独一列。数据是保存值，亚音显示表内编号，不代表故障时的实际发射参数。旧版无法补读断电前的故障。';
-}
-
-async function compareFromBackup(file) {
-  if(!file || busy) return;
-  busy=true;clearDevice();controls();resetDiagnosis();$('result').hidden=false;
-  $('summary').textContent='本地读取备份…';
-  try {
-    check([0x1ff000,0x200000].includes(file.size),'需要从物理地址 0 开始的 0x1FF000 或 0x200000 字节手台 NOR 备份。');
-    const read=async (addr,n)=>new Uint8Array(await file.slice(addr,addr+n).arrayBuffer());
-    renderVfos(await savedVfos(read,'本地备份'));
-  } catch(e) {
-    $('summary').classList.add('bad');$('summary').textContent=message(e);
-  } finally {busy=false;controls();}
-}
-// ARMv6-M single-register loads/stores. Never probe the effective address.
-const hex32=n=>'0x'+(n>>>0).toString(16).padStart(8,'0').toUpperCase();
-function thumbAccess(op,r,sp,pc) {
-  const rn=(op>>>3)&7, imm=(op>>>6)&31;
-  let base=r[rn], offset, mnemonic;
-  if ((op>>>12)===5) {
-    offset=r[imm&7];
-    mnemonic=['STR','STRH','STRB','LDRSB','LDR','LDRH','LDRB','LDRSH'][(op>>>9)&7];
-  } else if (op>=0x6000 && op<0x9000) {
-    offset=imm*[4,1,2][(op>>>12)-6];
-    mnemonic=['STR','LDR','STRB','LDRB','STRH','LDRH'][(op-0x6000)>>>11];
-  } else if ((op>>>12)===9 || (op>>>11)===9) {
-    const literal=op<0x5000;
-    base=literal?((pc+4)&~3):sp;
-    offset=(op&255)*4;
-    mnemonic=literal || (op&2048)?'LDR':'STR';
-  } else return null;
-  return {mnemonic,base:hex32(base),offset:hex32(offset),effectiveAddress:hex32(base+offset)};
-}
-function decode23(words,x) {
-  const [tag,frame,exc,...saved]=x;
-  const pc=words[6], psr=words[8], op=x[16];
-  const raw={extension:x,frame:hex32(frame),excReturn:hex32(exc)};
-  if(!(psr&0x1000000) || frame<0x20000000 || frame>0x20003fe0 || (frame&3) ||
-     ![0xfffffff1,0xfffffff9,0xfffffffd].includes(exc)) return raw;
-  const sp=frame+32+((psr&512)?4:0);
-  if(sp>0x20004000) return raw;
-  const regs=[...saved.slice(8,12),...saved.slice(0,8),saved[12]];
-  const access=pc>=0x08002000 && pc<0x08020000 && !(pc&1) && op<=65535 ?
-     thumbAccess(op,regs,sp,pc):null;
-  return {...raw,stack:exc&4?'PSP':'MSP',sp:hex32(sp),regs:regs.map(hex32),
-    opcode:op<=65535?hex32(op).slice(-4):null,access};
-}
-// The image, manifest and this page are published together. Port and
-// diagnostic values stay in memory unless the operator explicitly exports JSON.
 const $ = id => document.getElementById(id);
-const faultNames = ['无', '发射时调度节拍中断停滞', '松键未返收或按键扫描停滞',
-  'SysTick 延时计数停滞', '电池 ADC 校准或采样超时', '片外 Flash、SPI2 或 DMA 超时',
-  '返收后功放门控或偏置异常', '话筒 ADC 或解静音异常', 'CPU HardFault'];
-const modeNames = ['前台','发射','监听','有载波，等待放行','接收','省电','频谱'];
 const supported = isSecureContext && !!navigator.serial && !!crypto.subtle && window.top===window.self;
 const pages = Math.ceil(release.size/256);
-let device=null, firmware=null, busy=false, writing=false, result=null, confirmed=0, activePort=null;
+let device=null, firmware=null, busy=false, writing=false, confirmed=0, activePort=null;
 const message = e => e?.name==='NotFoundError' ? '已取消选择串口。'
  : e?.name==='NetworkError' ? '串口已断开或被占用。请检查 USB 和其他写频工具。'
  : e?.message || '操作没有完成。';
@@ -1284,8 +1105,6 @@ function connection(label,ok=false) {
   $('connection').classList.toggle('ok',ok);
 }
 function controls() {
-  $('read').disabled=$('compare').disabled=busy || !supported;
-  $('openDump').disabled=busy;
   $('connect').disabled=busy || (!supported && !!firmware);
   $('install').disabled=busy || !device || !firmware || !supported;
   $('install').classList.toggle('primary',!!device);
@@ -1298,15 +1117,6 @@ function controls() {
 function clearDevice() {
   device=null;
   connection('未连接');
-}
-function resetDiagnosis() {
-  result=null;
-  $('fields').replaceChildren();
-  $('history').replaceChildren();
-  $('notes').textContent='';
-  $('summary').classList.remove('bad');
-  $('save').hidden=true;
-  $('result').hidden=true;
 }
 async function assertCurrent() {
   const r=await fetch('./current.json?t='+Date.now(),{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
@@ -1356,7 +1166,7 @@ async function init() {
 async function connect() {
   if (busy) return;
   if (!firmware) return init();
-  busy=true; clearDevice(); resetDiagnosis(); paintCount(0); controls();
+  busy=true; clearDevice(); paintCount(0); controls();
   showStatus('等待选择','请选择手台的引导 USB 串口。');
   try {
     const port=await choose(1);
@@ -1383,7 +1193,7 @@ async function writeFirmware() {
   const target=device;
   busy=true;writing=true;activePort=target.port;
   $('confirm').close();
-  controls();paintCount(0);resetDiagnosis();
+  controls();paintCount(0);
   showStatus('复核固件','正在核对在线版本、SHA-256 和引导身份。');
   let started=false, wake;
   try {
@@ -1400,265 +1210,13 @@ async function writeFirmware() {
       showStatus('正在写入 '+release.version,'正在逐页核对手台应答。请勿刷新页面或断开连接。');
     },undefined,target.identity);
     check(confirmed===pages,'页数不符，请保留现场记录。');
-    showStatus('写入完成 · '+release.version,'全部页面已应答。正常启动后，可读取诊断核验版本。');
+    showStatus('写入完成 · '+release.version,'全部页面已应答，等待手台重新启动。');
   } catch(e) {
     showStatus(started?'写入已停止':'未开始写入',message(e)+(started?' 已确认 '+confirmed+' 页，未自动重试。':''),true);
   } finally {
     if(wake) wake.release().catch(()=>{});
     writing=false;busy=false;activePort=null;clearDevice();controls();
   }
-}
-const logBase=0x1fe000, logPages=16, logPageSize=256;
-function logCRC(data) {
-  let crc=-1;
-  for(const b of data) {
-    crc^=b;
-    for(let bit=0;bit<8;bit++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
-  }
-  return (~crc)>>>0;
-}
-function validFault(code,tick,saved,checkWord) {
-  const reason=code&255;
-  return (code>>>16)===0x4e44 && reason>0 && reason<faultNames.length &&
-    (code^tick^saved^checkWord)===-1;
-}
-const address=n=>n?'0x'+n.toString(16).padStart(8,'0').toUpperCase():'';
-function journalPage(log,page,slot) {
-  // Never export unknown contents, padding or partially written records.
-  if(page.every(b=>b===255)) {log.blank++;return;}
-  let originalByte0;
-  if(slot===1 && page[0]!==0x4e && (u32(page,0)>>>8)===0x373144) {
-    const fixed=page.slice();
-    fixed[0]=0x4e;
-    if(u32(fixed,44)===0 && logCRC(fixed.subarray(0,40))===u32(fixed,40) &&
-        validFault(u32(fixed,4),u32(fixed,8),u32(fixed,12),u32(fixed,16))) {
-      originalByte0=page[0];
-      page=fixed;
-    }
-  }
-  const ext=u32(page,48)===0x3332444e;
-  if(log.blank || u32(page,0)!==0x3731444e || !page.subarray(ext?124:48).every(b=>b===255)) {
-    log.unrecognized.push(slot);return;
-  }
-  const words=Array.from({length:12},(_,i)=>u32(page,4*i));
-  const [,code,tick,saved,checkWord,caller,pc,lr,psr,flags,crc,end]=words;
-  if(end!==0 || logCRC(page.subarray(0,40))!==crc || !validFault(code,tick,saved,checkWord)) {
-    log.damaged.push(slot);return;
-  }
-  const reason=code&255, mode=(code>>>8)&255;
-  let snapshot;
-  if(ext) {
-    if(reason!==8 || u32(page,120)!==0 || logCRC(page.subarray(0,116))!==u32(page,116)) {
-      log.damaged.push(slot);return;
-    }
-    snapshot=decode23(words,Array.from({length:19},(_,i)=>u32(page,48+4*i)));
-  }
-  log.records.push({snapshot,slot,originalByte0,reason,condition:faultNames[reason],mode,modeName:modeNames[mode]||'未知',
-    tick10ms:tick,gpio:saved&65535,voicePeak:saved>>>16,caller:address(caller),
-    stackedPC:address(pc),stackedLR:address(lr),stackedPSR:address(psr),
-    exception:flags&255,missedScans:(flags>>>8)&255,upTicks:(flags>>>16)&255,
-    bodyPTT:!!(flags&0x1000000),pressed:!!(flags&0x2000000),words});
-}
-async function readJournal(link,token) {
-  const log={format:'ND17',capacity:logPages,records:[],damaged:[],unrecognized:[],blank:0,scanned:0};
-  const page=new Uint8Array(logPageSize);
-  try {
-    for(let i=0;i<logPages;i++) {
-      $('summary').textContent='正在读取断电故障记录 · '+(i+1)+' / '+logPages;
-      for(const offset of [0,128]) {
-        const addr=logBase+i*logPageSize+offset;
-        const data=await link.ask(0x02c3,bytes(uint(addr),word(128),word(0),token),'plain');
-        check(data.length===136 && u32(data,0)===addr && u16(data,4)===128,'故障区回复不匹配。');
-        page.set(data.subarray(8),offset);
-      }
-      journalPage(log,page,++log.scanned);
-    }
-  } catch(e) {
-    log.status='incomplete';
-    return log;
-  }
-  log.status=log.unrecognized.length?'unknown':log.blank?'ok':'full';
-  return log;
-}
-function showJournal(log) {
-  const root=$('history');
-  function line(tag,txt,host=root) {
-    const el=document.createElement(tag);el.textContent=txt;host.append(el);
-    return el;
-  }
-  if(!log) {
-    line('p','ND16 只保留 RAM 记录，断电后可能丢失。ND17 至 ND38 可以保存新故障。');
-    return;
-  }
-  const records=log.records.slice().reverse();
-  const count=records.length+' 条有效';
-  line('h3','断电故障记录 · '+count+(log.status==='ok'?' · 剩余 '+log.blank+' 个位置':''));
-  const hint={incomplete:'只读完 '+log.scanned+' / 16 页。可先保存 JSON，部分记录可能缺失。',
-    unknown:'发现未知内容，固件会停写保护。仅导出校验通过的记录。',
-    full:'记录区已满，已停止追加。请先保存 JSON，网页不会擦除记录。'};
-  if(hint[log.status]) line('p',hint[log.status]).className='bad';
-  if(log.damaged.length) line('p','第 '+log.damaged.join('、')+' 条不完整或校验失败，已忽略。').className='bad';
-  if(!records.length) line('p','没有读到完整记录。CPU 停止执行、Flash 忙或突然断电都可能来不及保存。');
-  for(const [i,r] of records.entries()) {
-    const row=line('details','');
-    row.open=i===0;
-    line('summary','#'+r.slot+'　'+r.reason+' · '+r.condition,row);
-    if(r.originalByte0!==undefined) line('p','首字节原值 0x'+r.originalByte0.toString(16).padStart(2,'0').toUpperCase()+'，在副本中校正后通过校验。',row);
-    const time=(r.tick10ms/100).toFixed(2);
-    line('p',r.modeName+'　·　开机后 '+time+' 秒　·　话筒峰值 '+r.voicePeak+
-      '　·　主 PTT '+(r.pressed?'按下':'松开'),row);
-    line('code',r.stackedPC?'PC '+r.stackedPC+'　LR '+(r.stackedLR||'—'):'保护调用返回地址 '+(r.caller||'—'),row);
-    const s=r.snapshot;
-    if(s) {
-      line('code','ND23 格式 · 异常帧 '+s.frame+' · EXC_RETURN '+s.excReturn,row);
-      if(!s.regs) {line('p','异常帧不可信，无法推算地址。',row);continue;}
-      line('code',s.stack+' · 异常前 SP '+s.sp+' · xPSR '+r.stackedPSR,row);
-      const a=s.access;
-      line('p',a?'推算访问地址 '+a.effectiveAddress+' · '+a.mnemonic+' ['+a.base+' + '+a.offset+']':'无法从该指令推算单一访问地址',row);
-      if(s.opcode) line('code','指令半字 0x'+s.opcode,row);
-      for(let j=0;j<13;j+=3) line('code',s.regs.slice(j,j+3).map((v,k)=>'R'+(j+k)+' '+v).join('　'),row);
-    }
-  }
-  if(records.length) line('p','按写入顺序显示，最新有效记录在最前。记录可能来自更早的开机，读取不会清空。');
-}
-async function readValues(port,comparison) {
-  return withPort(port,65535,async link=>{
-    const token=uint(id());
-    const hello=await link.ask(0x02bc,bytes(token,uint(0),uint(0)),'plain');
-    check(hello.length===36 && text(hello.slice(0,16))===release.runtime,
-      '固件不匹配，请确认已正常启动 '+release.version+'。');
-    // Fixed 4-byte proof at a fixed address. No speed selection,
-    // resource writes, clock update or transmit command. Saved channel
-    // data is read only in the separate user-selected comparison.
-    const raw={};
-    async function get(op,name=op.toString(16)) {
-      check(op===0x5300 || op===0x5302 || (op>=0x5314 && op<=0x5322),'查询编号不受支持。');
-      const data=await link.ask(0x02e2,bytes(uint(0x125000),word(4),word(op),token,uint(0xbce2d685)),'plain');
-      check(data.length===8 && u32(data,0)===0x125000,'查询应答不匹配。');
-      return raw[name]=u32(data,4);
-    }
-    const revision=(await get(0x5314))&255;
-    check([16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38].includes(revision) || (comparison && revision===14),
-      '手台当前运行的不是支持诊断的版本。NDMA 14 可单独使用 A/B 配置对照。');
-    check(await get(0x5300)===0x002150c0,'显示参数不匹配。');
-    check(await get(0x5315)===0xc6140024,'NEON 180 显示包不匹配。');
-    if(comparison) {
-      const read=async (addr,n)=>{
-        const data=await link.ask(0x02c3,bytes(uint(addr),word(n),word(0),token),'plain');
-        check(data.length===8+n && u32(data,0)===addr && u16(data,4)===n,'配置地址或长度不符。');
-        return data.slice(8);
-      };
-      return savedVfos(read,revision===14?'NDMA14':'ND'+revision);
-    }
-    const log=revision>=17?await readJournal(link,token):null;
-    const capture={version:'ND'+revision,readAt:new Date().toISOString(),raw,log,complete:false};
-    if(log?.status==='incomplete') return capture;
-    $('summary').textContent='读取当前运行状态…';
-    try {
-      for(let k=0x5316;k<=(revision>=19?0x5322:0x5320);k++) await get(k);
-      await new Promise(resolve=>setTimeout(resolve,160));
-      await get(0x531b,'tick_after');
-      try { await get(0x5302); } catch(e) { if (!(e instanceof ResponseTimeout)) throw e; }
-      capture.complete=true;
-    } catch(e) {
-      if(!log) throw e;
-    }
-    return capture;
-  },true,115200);
-}
-function render(capture) {
-  const {version,raw,log}=capture;
-  showJournal(log);
-  result=capture;
-  $('save').hidden=false;
-  if(!capture.complete) {
-    $('summary').textContent=version+' · 读取中断，可保存已读取的数据';
-    $('summary').classList.add('bad');
-    return;
-  }
-  const [st,rf,af,mic,aux]=['5317','5318','5319','531a','5320'].map(k=>raw[k]);
-  const [code,tick,saved,checkWord]=['531c','531d','531e','531f'].map(k=>raw[k]);
-  const reason=code&255, hasCode=code||tick||saved||checkWord;
-  const valid=validFault(code,tick,saved,checkWord);
-  const menu=raw['5302']===0x002150c0, art=!!(raw['5316']&1);
-  const delta=(raw.tick_after-raw['531b'])>>>0;
-  const diag=valid?reason+' · '+faultNames[reason]:hasCode?'校验异常，记录已忽略':'无有效记录';
-  const warn=[];
-  if(valid) warn.push('RAM 中的故障码为 '+diag+'，节拍 '+tick+'。');
-  if(!art || !menu) warn.push('请检查菜单或显示资源。');
-  if(!delta) warn.push('两次采样间节拍未变化。');
-  if(((st>>>9)^(st>>>10))&1) warn.push('PA6 输出和引脚读值不同，请检查音频功放控制线和相邻焊点。');
-  if((st&255)===3 && !(st&256)) warn.push('有载波，音频尚未放行。');
-  if((rf&0x8020)!==0x8000 || rf>>>24) warn.push('射频回读与返收预期不符，请停止操作。');
-  if(aux>>>24) warn.push('SPI1 异常标志已置位。');
-  const reg=n=>(n&65535).toString(16).padStart(4,'0').toUpperCase();
-  const pair=v=>reg(v)+' / '+reg(v>>>16);
-  const t=raw['5314']>>>16;
-  const rows=[
-    ['运行状态',modeNames[st&255]||'未知'],['节拍增量',String(delta)],
-    ['NEON 180',art?'已加载':'未就绪'],['菜单校验',menu?'通过':'未确认'],
-    ['RAM 故障码',diag],['话筒采样峰值',String(aux&65535)],
-    ['喇叭请求',st&256?'开':'关'],['PA6 输出 / 输入',((st>>>9)&1)+' / '+((st>>>10)&1)],
-    ['SPI1',24/(2**((raw['5314']>>>11)&7))+' MHz'],['最近整幅传输',t?(t*1024/48000).toFixed(2)+' ms':'暂无记录'],
-    ['BK 33 / 36',pair(rf)],['BK 47 / 48',pair(af)],['BK 30 / 7D',pair(mic)],
-    ['复位标志','0x'+reg(aux>>>16).slice(2)],['按键音',st&16384?'启用':'关闭'],
-    ['RAM 记录的峰值',valid?String(saved>>>16):'—']];
-  if((raw['5314']&255)>=19) {
-    const samples=raw['5321']>>>16, path=raw['5322'], flags=(aux>>>16)&255;
-    const causes=['','选项字节','复位脚','电源复位','软件复位','独立看门狗','窗口看门狗']
-      .filter((s,i)=>s&&(flags&(1<<i)));
-    const micState=path?((path&4?'ADC 开':'ADC 关')+' · '+(path>>>31?'静音':'已解静音')):'暂无快照';
-    rows.push(['话筒采样次数',String(samples)],
-      ['话筒最小值 / 峰值',samples?(raw['5321']&65535)+' / '+(aux&65535):'无采样'],
-      ['起发前 BK 30 / 50',path?pair(path):'暂无快照'],['起发前话筒通路',micState],
-      ['启动时复位标志',causes.join('、')||'未识别']);
-  }
-  if((raw['5314']&255)>=21) {
-    const flags=raw['5316']>>>8;
-    rows.push(['彩屏内存校正',art?(flags&63)+' 个扇区':'校验失败'],
-      ['异常写入',flags&128?'已拦截':'未发现']);
-    if(flags&128) warn.push('已拦截异常写入，部分设置可能未保存。');
-  }
-  if((raw['5314']&255)>=24) {
-    const acr=raw['5316']>>>16;
-    rows.push(['片内 Flash 等待配置','引导 '+(acr&3)+' → 当前 '+((acr>>>2)&3)]);
-    if(((acr>>>2)&3)!==2) warn.push('片内 Flash 等待配置异常。');
-  }
-  if((raw['5314']&255)>=25) {
-    const pins=raw['5316']>>>20;
-    rows.push(['本次启动 · 屏幕引脚隔离',pins&1?'当前固定低电平':pins&2?'已执行，已恢复 SPI':'尚未执行'],
-      ['隔离前 SPI 异常',pins&4?'检测到':'未记录']);
-    if(pins&8) warn.push('返收瞬间引脚读高。SCL 或 SDA 在恢复 SPI 前曾读到高电平，单次采样无法排除短暂干扰。');
-  }
-  for(const [label,value] of rows) {
-    const box=document.createElement('div');
-    for(const [tag,txt] of [['dt',label],['dd',value]]) {
-      const el=document.createElement(tag);el.textContent=txt;box.append(el);
-    }
-    $('fields').append(box);
-  }
-  $('summary').textContent='已识别 '+version+(warn.length?' · 请查看提示':' · 查询完成');
-  $('summary').classList.toggle('bad',warn.length>0);
-  const scope=(raw['5314']&255)>=19?' 起发快照和话筒采样仅限本次开机，无法确认对端语音质量。':'';
-  $('notes').textContent=warn.join('')+scope+' RAM 记录可能随断电丢失。';
-}
-async function diagnose(comparison=false) {
-  if (busy) return;
-  const wasConnected=!!device;
-  busy=true;clearDevice();controls();resetDiagnosis();
-  if (wasConnected) showStatus('等待连接','重新写入前请再次识别引导。');
-  $('result').hidden=false;
-  $('summary').textContent='请选择正常模式 USB 串口…';
-  try {
-    const port=await choose(65535);
-    activePort=port;
-    $('summary').textContent='读取固件版本与设备状态…';
-    const capture=await readValues(port,comparison);
-    if(comparison) renderVfos(capture); else render(capture);
-  } catch(e) {
-    $('summary').classList.add('bad');
-    $('summary').textContent=message(e);
-  } finally {activePort=null;busy=false;controls();}
 }
 $('guide').onclick=()=>$('help').showModal();
 $('connect').onclick=connect;
@@ -1670,22 +1228,6 @@ $('install').onclick=()=>{
 $('accept').onchange=()=>{$('write').disabled=!$('accept').checked;};
 $('cancel').onclick=()=>$('confirm').close();
 $('write').onclick=writeFirmware;
-$('read').onclick=()=>diagnose();
-$('compare').onclick=()=>diagnose(true);
-$('openDump').onclick=()=>$('dump').click();
-$('dump').onchange=()=>{
-  const file=$('dump').files[0];
-  $('dump').value='';
-  compareFromBackup(file);
-};
-$('save').onclick=()=>{
-  if (!result) return;
-  const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
-  const a=document.createElement('a');
-  a.download='marshmallow-'+result.version+'-'+Date.now()+'.json';
-  a.href=url;a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),5000);
-};
 for (const button of document.querySelectorAll('[data-screen]')) {
   button.onclick=()=>{
     for(const b of document.querySelectorAll('[data-screen]')) {
@@ -1693,9 +1235,6 @@ for (const button of document.querySelectorAll('[data-screen]')) {
       b.setAttribute('aria-pressed',String(b===button));
     }
   };
-}
-for(const f of faultNames.slice(1)){
-  const li=document.createElement('li');li.textContent=f;$('codes').append(li);
 }
 if (supported) navigator.serial.addEventListener('disconnect',e=>{
   if(e.target!==device?.port && e.target!==activePort) return;
@@ -1726,14 +1265,12 @@ function tab(name){
   const tools=['backup','apps','restore'];
   $('workbench').hidden=!tools.includes(name);
   $('flasher').hidden=tools.includes(name);
-  $('diagnostics').hidden=tools.includes(name);
   for(const t of tools) $(t).hidden=t!==name;
   for(const button of document.querySelectorAll('[data-tab]')){
     button.setAttribute('aria-pressed',String(button.dataset.tab===name));
     if(button.dataset.tab===name) $('task-title').textContent=button.textContent;
   }
   $('downloads').open=false;
-  if(name==='diagnostics') $('diagnostics').scrollIntoView({behavior:'smooth'});
 }
 for(const b of document.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab);
 async function task(fn,changing=false){
