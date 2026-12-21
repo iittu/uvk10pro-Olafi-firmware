@@ -19,7 +19,7 @@ BUILD = ROOT / "build/Olafi"
 DEFAULT = ["olafi_sms", "olafi_mdc", "olafi_sat", "fm", "siradio"]
 LABELS = {"ft8link": "FT8 Link · USB 接收音频",
           "aprslog": "APRS Log · 后台接收与历史", "fmwatch": "FM Watch · 对讲优先",
-          "olafi_sms": "Olafi 短信", "olafi_mdc": "MDC1200 信令",
+          "olafi_sms": "Olafi 短信", "olafi_mdc": "MDC1200 信令 0.3",
           "olafi_passes": "过境表跟踪", "olafi_sat": "多星 TLE 与方位图", "fm": "BroadcastFM 调频广播",
           "aprsrx": "APRS RX 1.8 · 收包与位置", "geonav": "GeoNav 0.8 · 实时跟踪",
           "aprstx": "APRS TX 1.13 · 定时信标", "aprsedit": "APRS Edit 1.7 · 共享配置与按键提示",
@@ -147,7 +147,7 @@ def package(output, screenshot):
         raise ValueError("Invalid K10 vector table or image size")
     labelled = BUILD / "Olafi-K10-Pro.bin"
     shutil.copyfile(image, labelled)
-    manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.3.6", "bundle": "Olafi-K10-Pro.zip",
+    manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.3.7", "bundle": "Olafi-K10-Pro.zip",
                 "configSchema": "Olafi-K10-Pro/2",
                 "commit": git("rev-parse", "HEAD"), "firmware": artifact(labelled, output),
                 "lcd": artifact(BUILD / "OlafiLCD.bin", output), "defaultApps": DEFAULT, "beam": True, "apps": []}
@@ -156,6 +156,15 @@ def package(output, screenshot):
         if component["sha256"] != info["sha256"]:
             raise ValueError(f"App changed after verification: {info['id']}")
         manifest["apps"].append({**info, **component})
+    # Pin the standalone update shared by 1.3.5 and 1.3.6. Future app
+    # builds must not overwrite a binary referenced by an older catalogue.
+    mdc = next(item for item in manifest["apps"] if item["id"] == "olafi_mdc")
+    if mdc["sha256"] == "a349e5b9d7a4f6cfa3ce7d6d360cdf18c19c608f3e912ba394ea82d49c0bed08":
+        pinned = output / "apps/olafi_mdc-v0.3/OlafiMDC.app"
+        pinned.parent.mkdir(exist_ok=True)
+        if pinned.exists() and hashlib.sha256(pinned.read_bytes()).hexdigest() != mdc["sha256"]:
+            raise ValueError("MDC 0.3 standalone path already contains a different app")
+        shutil.copyfile(output / mdc["file"], pinned)
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     (output / ".nojekyll").touch()
     with ZipFile(output / manifest["bundle"], "w", ZIP_DEFLATED) as zipfile:

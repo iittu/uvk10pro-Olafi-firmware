@@ -83,6 +83,11 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
     SYSTEM_DelayMs(20);
 
     uint16_t ToneConfig = BK4819_ReadRegister(BK4819_REG_71);
+#ifdef ENABLE_OLAFI
+    // Key beeps borrow the shared tone block. Keep the FFSK RX clock
+    // when returning to the same VFO without a full radio reconfiguration.
+    const uint16_t toneEnable = BK4819_ReadRegister(BK4819_REG_70);
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN
     if(Beep == BEEP_400HZ_30MS || Beep == BEEP_500HZ_30MS || Beep == BEEP_600HZ_30MS)
@@ -111,6 +116,9 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
     BK4819_TurnsOffTones_TurnsOnRX();
     SYSTEM_DelayMs(5);
     BK4819_WriteRegister(BK4819_REG_71, ToneConfig);
+#ifdef ENABLE_OLAFI
+    BK4819_WriteRegister(BK4819_REG_70, toneEnable);
+#endif
 
 #ifdef ENABLE_FMRADIO_EMBEDDED
     const bool isFmRadio = gFmRadioMode;

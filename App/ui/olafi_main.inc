@@ -283,7 +283,12 @@ static void olafi_draw_main(void)
         sprintf(text, "SMS %u", gOlafiMailbox.unread);
         GUI_DrawTiny(text, 2, y + 1);
     } else if (gOlafiMdcTime && SCHEDULER_GetTick10ms() - gOlafiMdcTime < 500u) {
-        sprintf(text, "MDC %04X", gOlafiMdcHeard);
+        // Minimal printf does not implement %X. Preserve leading zeroes and A-F.
+        memcpy(text, "MDC ", 4);
+        uint16_t id = gOlafiMdcHeard;
+        for (unsigned i = 8; i > 4; id >>= 4)
+            text[--i] = "0123456789ABCDEF"[id & 15u];
+        text[8] = 0;
         GUI_DrawTiny(text, 2, y + 1);
     } else if (gScanStateDir != SCAN_OFF) {
         ZH_DrawSmall(LCD_STR("Scanning", "扫描"), 0, 127, y, 7);

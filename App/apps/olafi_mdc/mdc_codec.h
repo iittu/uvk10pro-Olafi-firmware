@@ -22,14 +22,16 @@ static inline unsigned mdc_parity(uint8_t shift)
     return (shift ^ (shift >> 2) ^ (shift >> 5) ^ (shift >> 6)) & 1u;
 }
 
-static inline unsigned mdc_interleaved(unsigned bit)
+/* Seven rows of sixteen bits, filled by column and transmitted by row. */
+static inline unsigned mdc_data_bit(unsigned wire_bit)
 {
-    return bit / 7u + (bit % 7u) * 16u;
+    return 7u * (wire_bit & 15u) + (wire_bit >> 4);
 }
 
 static inline void mdc_encode(uint8_t frame[MDC_FRAME], uint8_t op, uint8_t arg, uint16_t id)
 {
-    const uint8_t prefix[] = {0, 0, 0, 7, 9, 0x2a, 0x44, 0x6f};
+    /* Differential form of 00 00 00 07 09 2A 44 6F. */
+    static const uint8_t prefix[] = {0xff, 0xff, 0xff, 0xfb, 0x72, 0x40, 0x99, 0xa7};
     uint8_t data[MDC_DATA] = {op, arg, (uint8_t)(id >> 8), (uint8_t)id};
     const uint16_t crc = mdc_crc(data);
     data[4] = (uint8_t)crc;
@@ -41,45 +43,34 @@ static inline void mdc_encode(uint8_t frame[MDC_FRAME], uint8_t op, uint8_t arg,
             data[i + 7u] |= mdc_parity(shift) << b;
         }
     for (unsigned i = 0; i < sizeof(prefix); ++i) frame[i] = prefix[i];
-    for (unsigned i = sizeof(prefix); i < MDC_FRAME; ++i) frame[i] = 0;
-    for (unsigned b = 0; b < MDC_DATA * 8u; ++b) {
-        unsigned dest = mdc_interleaved(b);
-        frame[8u + dest / 8u] |= ((data[b / 8u] >> (b & 7u)) & 1u) << (7u - (dest & 7u));
-    }
-    unsigned previous = 0;
-    for (unsigned i = 0; i < MDC_FRAME; ++i) {
+    unsigned previous = 1;
+    for (unsigned i = 0; i < MDC_DATA; ++i) {
         uint8_t out = 0;
-        for (unsigned b = 8; b-- > 0;) {
-            unsigned bit = (frame[i] >> b) & 1u;
-            out |= (1u ^ bit ^ previous) << b;
+        for (unsigned b = 0; b < 8; ++b) {
+            unsigned src = mdc_data_bit(i * 8u + b);
+            unsigned bit = (data[src >> 3] >> (src & 7u)) & 1u;
+            out = (out << 1) | (1u ^ bit ^ previous);
             previous = bit;
         }
-        frame[i] = out;
+        frame[sizeof(prefix) + i] = out;
     }
 }
 
-/* The BK hardware consumes the first four sync bytes. One sync byte
- * remains in the FIFO and supplies the differential decoder polarity. */
-static inline bool mdc_decode(const uint8_t wire[MDC_DATA + 1], uint8_t *op,
-                              uint8_t *arg, uint16_t *id)
+/* The final sync bit of the undifferenced 07 09 2A 44 6F is known.
+ * Hardware consumes 72 40 99 A7, leaving seven complete FIFO words. */
+#ifdef ENABLE_OLAFI
+/* Avoid specializing this routine for the shared RX buffer under ARM LTO. */
+__attribute__((noinline, noclone))
+#endif
+static bool mdc_try(const uint8_t payload[MDC_DATA], bool inverted,
+                    uint8_t *op, uint8_t *arg, uint16_t *id)
 {
-    if (wire[0] != 0xa7u && wire[0] != 0x58u) return false;
-    const bool inverted = wire[0] == 0x58u;
-    uint8_t bits[MDC_DATA];
-    unsigned previous = 1; /* last raw bit of 07 09 2A 44 6F */
-    for (unsigned i = 0; i < MDC_DATA; ++i) {
-        uint8_t byte = wire[i + 1] ^ (inverted ? 0xffu : 0u);
-        uint8_t decoded = 0;
-        for (unsigned b = 8; b-- > 0;) {
-            previous ^= 1u ^ ((byte >> b) & 1u);
-            decoded |= previous << b;
-        }
-        bits[i] = decoded;
-    }
     uint8_t data[MDC_DATA] = {0};
-    for (unsigned b = 0; b < MDC_DATA * 8u; ++b) {
-        unsigned src = mdc_interleaved(b);
-        data[b / 8u] |= ((bits[src / 8u] >> (7u - (src & 7u))) & 1u) << (b & 7u);
+    unsigned previous = 1; /* last raw bit of 07 09 2A 44 6F */
+    for (unsigned i = 0; i < MDC_DATA * 8u; ++i) {
+        previous ^= (unsigned)!inverted ^ ((payload[i >> 3] >> (7u - (i & 7u))) & 1u);
+        unsigned dest = mdc_data_bit(i);
+        data[dest >> 3] |= previous << (dest & 7u);
     }
     uint8_t shift = 0, syndrome = 0;
     for (unsigned b = 0; b < 56u; ++b) {
@@ -98,4 +89,12 @@ static inline bool mdc_decode(const uint8_t wire[MDC_DATA + 1], uint8_t *op,
     *arg = data[1];
     *id = (uint16_t)data[2] << 8 | data[3];
     return true;
+}
+
+/* The FIFO may already be polarity-corrected. Require a valid CRC in
+ * either orientation, without changing the shared SMS bytes. */
+static inline bool mdc_decode(const uint8_t payload[MDC_DATA], uint8_t *op,
+                              uint8_t *arg, uint16_t *id)
+{
+    return mdc_try(payload, false, op, arg, id) || mdc_try(payload, true, op, arg, id);
 }

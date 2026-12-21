@@ -33,10 +33,11 @@ static inline void olafi_fsk_rx(const app_api_t *api, bool sms)
     api->bk_write(0x58, 0x3f03u); /* 1200 baud, 1200/1800 Hz FFSK */
     api->bk_write(0x70, 0x00e0u);
     api->bk_write(0x72, 0x3065u);
-    api->bk_write(0x5a, sms ? 0x7240u : 0xfb72u);
-    api->bk_write(0x5b, sms ? 0x99a7u : 0x4099u);
-    api->bk_write(0x5c, sms ? 0x5625u : 0xa730u);
-    api->bk_write(0x5d, sms ? 0x3600u : 0x0f00u);
+    /* Match the resident sync. MDC is exactly seven words after A7. */
+    api->bk_write(0x5a, 0x7240u);
+    api->bk_write(0x5b, 0x99a7u);
+    api->bk_write(0x5c, 0x5625u);
+    api->bk_write(0x5d, sms ? 0x3600u : 0x0d00u);
     api->bk_write(0x5e, 0x0201u); /* report each complete word */
     api->bk_write(0x59, 0xc008u);
     api->bk_write(0x3f, FSK_RX_SYNC | FSK_RX_FIFO | FSK_RX_DONE);

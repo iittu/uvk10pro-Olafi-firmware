@@ -1889,11 +1889,9 @@ void BK4819_MdcRxInterrupt(uint16_t flags)
         packet[packetSize++] = (uint8_t)word;
         packet[packetSize++] = (uint8_t)(word >> 8);
         if (packetSize == MDC_DATA && (packet[0] != 'M' || packet[1] != 'S') && gEeprom.ROGER == ROGER_MODE_MDC) {
-            uint8_t wire[MDC_DATA + 1], op, arg;
+            uint8_t op, arg;
             uint16_t id;
-            wire[0] = 0xa7;
-            memcpy(wire + 1, packet, MDC_DATA);
-            if (mdc_decode(wire, &op, &arg, &id)) {
+            if (mdc_decode(packet, &op, &arg, &id)) {
                 gOlafiMdcHeard = id;
                 gOlafiMdcTime = SCHEDULER_GetTick10ms();
                 gUpdateDisplay = true;

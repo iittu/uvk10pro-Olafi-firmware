@@ -6,7 +6,7 @@ const {join} = require('node:path');
 
 const root = 'https://studio.test/';
 const digest = raw => createHash('sha256').update(raw).digest('hex');
-const catalogue = ['fm','siradio','aprstx','aprsedit','aprsrx','geonav'].map(id => ({id,name:id.toUpperCase()}));
+const catalogue = ['fm','siradio','aprstx','aprsedit','aprsrx','geonav','olafi_mdc'].map(id => ({id,name:id.toUpperCase()}));
 const release = (version,apps) => JSON.stringify({version,apps,defaultApps:['fm'],bundle:'test.zip'});
 
 async function test(page) {
@@ -76,6 +76,11 @@ async function test(page) {
   await visit('?apps=pager_rx#apps');
   assert.equal(await page.locator('#app-list input:checked').count(),1);
   assert.match(await page.textContent('#app-list'),/BB Pager RX 1\.1/);
+  await page.fill('#filter','');
+  assert.equal(await page.locator('#app-list input:checked').count(),1);
+  await visit('?apps=olafi_mdc#apps');
+  assert.equal(await page.locator('#app-list input:checked').count(),1);
+  assert.match(await page.textContent('#app-list'),/OLAFI_MDC/);
   await page.fill('#filter','');
   assert.equal(await page.locator('#app-list input:checked').count(),1);
   await visit('?apps=aprsedit#apps');

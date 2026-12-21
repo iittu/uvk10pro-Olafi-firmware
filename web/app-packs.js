@@ -1,6 +1,20 @@
 // Optional add-ons keyed by the SHA-256 of the tested firmware manifest.
 // Paths are relative to Studio. Keep published paths immutable for older tabs.
+const mdc03 = {
+  "id": "olafi_mdc",
+  "name": "MDC1200",
+  "label": "MDC1200 信令 0.3",
+  "code": 2408,
+  "assets": 0,
+  "sha256": "a349e5b9d7a4f6cfa3ce7d6d360cdf18c19c608f3e912ba394ea82d49c0bed08",
+  "file": "apps/olafi_mdc-v0.3/OlafiMDC.app",
+  "bytes": 2472,
+  "replaces": "00467e5a87f0b82b4eaa8a7ff85548e998d1d2b56a67ff2eed2aa7d48e5b5c5f"
+};
+
 export const appPacks = {
+  "c7b3c67a4f28d449c3c23352aacfab1978cdcb8d81c2f93ee422450e2c1dd922": [mdc03],
+  "86532ae6e63b74df74046f66e82718a6b63f07b8939b92df36dbd86b20c06ce0": [mdc03],
   "41f6b609e77b699e332bc29ebc529ddb4bd1ded11c7044c1cb9ad6d74ff9a406": [
     {
       "id": "aprsedit",

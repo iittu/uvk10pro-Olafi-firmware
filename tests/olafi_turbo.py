@@ -42,6 +42,24 @@ def select(group,item,n):
     r.cpu.mem_write(r.sym['gSubMenuSelection'],struct.pack('<I',n))
     r.call('MENU_AcceptSetting')
 
+up, = layout(build, ["KEY_UP"])
+
+def power_menu(levels):
+    # Navigate the actual power submenu after reboot, not just the setter.
+    put("gMenuLevel", 1)
+    put("gMenuCategory", chan)
+    r.call("UI_MENU_BuildView")
+    put("gMenuCursor", r.call("UI_MENU_GetViewPos", txp))
+    put("gIsInSubMenu", 1)
+    r.call("MENU_ShowCurrentSetting")
+    choices = set()
+    for _ in range(6):
+        choices.add(r.byte("gSubMenuSelection"))
+        r.call("MENU_ProcessKeys", up, 1, 0)
+        r.call("MENU_ProcessKeys", up, 0, 0)
+    put("gIsInSubMenu", 0)
+    assert choices == set(range(levels)), choices
+
 def active():
     return bool(int.from_bytes(r.cpu.mem_read(r.sym['gTurboVfo'],4),'little'))
 
@@ -71,10 +89,12 @@ for f in [14399999,14800001,42999999,45000001]:
     for row in (2,5):
         nor[0x200ae+16*row:0x200b2+16*row] = bytes([150]*3+[22])
     assert not r.call("RADIO_TurboAvailable",addr)
+    power_menu(4)
 for f,band,gain,legacy in [(14550000,2,0,8),(43850000,5,63,34)]:
     at = 0x200a8 + 16*band
     nor[at:at+10] = bytes([75]*3+[110]*3+[155]*3+[gain])
     r.call('RADIO_InitInfo',addr,0,f)
+    power_menu(5)
     r.call('SETTINGS_SaveChannel',0,0,addr,2)
     put('gScreenToDisplay',0)
     r.call('RADIO_SetupRegisters',1)
@@ -99,6 +119,8 @@ for f,band,gain,legacy in [(14550000,2,0,8),(43850000,5,63,34)]:
     key(ptt,1)
     assert r.byte('gCurrentFunction')!=1
     key(ptt,0)
+    r.call("RADIO_InitInfo",addr,0,f)
+    power_menu(4)
     nor[at+9] = gain
     r.call("RADIO_InitInfo",addr,0,f)
     select(chan,txp,4)

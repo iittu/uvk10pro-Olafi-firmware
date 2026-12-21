@@ -41,7 +41,7 @@ void app_main(const app_api_t *api)
     if (cfg[0] == 0x4du) own = (uint16_t)cfg[1] << 8 | cfg[2];
     uint16_t heard = 0u;
     uint8_t op = 0, arg = 0, last_key = APP_KEY_INVALID, pos = 0;
-    uint8_t rx[MDC_DATA + 2u], received = 0;
+    uint8_t rx[MDC_DATA], received = 0;
     bool edit = false, dirty = true, heard_valid = false;
     uint32_t rx_time = 0;
     const char *status = "";
@@ -61,7 +61,7 @@ void app_main(const app_api_t *api)
             }
             rx_time = now;
         }
-        if (received >= MDC_DATA + 1u && mdc_decode(rx, &op, &arg, &heard)) {
+        if (received == MDC_DATA && mdc_decode(rx, &op, &arg, &heard)) {
             heard_valid = true;
             dirty = true;
         }
@@ -100,7 +100,7 @@ void app_main(const app_api_t *api)
                     uint8_t packet[MDC_FRAME];
                     mdc_encode(packet, 1u, key == APP_KEY_PTT ? 0x80u : 0u, own);
                     status = olafi_fsk_tx(api, packet, sizeof(packet), false) ? "ID sent" : "TX blocked/timeout";
-                            received = 0;
+                    received = 0;
                 }
             }
             dirty = true;

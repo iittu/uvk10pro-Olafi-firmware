@@ -276,6 +276,7 @@ def main() -> int:
     source_files = (
         *args.source_root.rglob("*.c"),
         *args.source_root.rglob("*.h"),
+        *args.source_root.rglob("*.inc"),
     )
     for path in sorted(source_files):
         # external code, and host-side test programs (App/apps/*/test) that use

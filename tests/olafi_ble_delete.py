@@ -80,12 +80,17 @@ def check(build):
         assert pending() == 14 and r.nor == old
     def unchanged():
         assert not pending() and not r.replies and r.nor == old
+    def new_attempt():
+        unchanged()
+        assert not request(0x11000, attrs)
+        unchanged()
+        hello()
     prompt()
     show()
     r.fail = True
     key(menu)
     r.fail = False
-    unchanged()
+    new_attempt()
     assert r.byte("gCpsResult") == ord("!")
     # A previously held key or a release without a fresh press cannot consent.
     prompt()
@@ -93,10 +98,10 @@ def check(build):
     show()
     r.call("ProcessKey", menu, 0, 0)
     put("gKeyReading1", idle)
-    unchanged()
+    new_attempt()
     prompt()
     key(menu)  # no confirmation before anything is visible
-    unchanged()
+    new_attempt()
     prompt()
     for english in (0, 1):
         put("gK10English", english)
@@ -107,10 +112,16 @@ def check(build):
         assert all(any(frame[n*128:(n+1)*128]) for n in (1, 3, 5, 7))
     key(back)
     unchanged()
+    # UV CPS retries twice after EXIT (#5). Neither retry may reopen the prompt.
+    for _ in range(2):
+        assert not request(0x11000, attrs)
+        unchanged()
+        assert r.byte("gCpsResult") == ord("X")
+    assert read(13*64,64) != bytes([255])*64
     prompt()
     show()
     key(menu, True)
-    unchanged()
+    new_attempt()
     prompt()
     show()
     put("gCpsDisplay_500ms", 1)
@@ -119,7 +130,7 @@ def check(build):
     for _ in range(51):
         r.call("SysTick_Handler")
     key(menu)
-    unchanged()
+    new_attempt()
     prompt()
     show()
     hello()
@@ -132,13 +143,13 @@ def check(build):
         put(field, value)
         key(menu)
         put(field, previous)
-        unchanged()
+        new_attempt()
     prompt()
     show()
     r.cpu.mem_write(ee + lock, b"\1")
     key(menu)
     r.cpu.mem_write(ee + lock, b"\0")
-    unchanged()
+    new_attempt()
     prompt()
     show()
     a = 0xc4000 + 16*13
@@ -159,6 +170,13 @@ def check(build):
     show()
     assert not request(0x16000, bytes(128))
     assert r.byte("gCpsResult") == ord("S")
+    unchanged()
+    # The real A20527 conflict is byte 46 of the first protected page.
+    scan = bytearray(old[0x16000:0x16080])
+    scan[46] ^= 1
+    assert not request(0x16000, scan)
+    assert r.byte("gCpsResult") == ord("S")
+    assert int.from_bytes(r.cpu.mem_read(r.sym["gCpsAddress"],4),"little") == 0x1602e
     unchanged()
     # Deleting the currently selected channel must reload it, not leave a
     # dismissed entry available to the next PTT.

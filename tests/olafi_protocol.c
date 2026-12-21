@@ -12,15 +12,22 @@ int main(void)
     assert(mdc_crc(ptt_word) == 0x3e2e);
     uint8_t frame[MDC_FRAME], op, arg;
     uint16_t id;
+    /* Exact v1.3.6 start frame, independent of the new receive path. */
+    const uint8_t start_7060[] = {
+        0xff, 0xff, 0xff, 0xfb, 0x72, 0x40, 0x99, 0xa7, 0xa2, 0x33, 0xd8,
+        0xc6, 0xf6, 0x28, 0xfa, 0xda, 0x7c, 0xeb, 0xf3, 0x33, 0xcf, 0x36
+    };
+    mdc_encode(frame, 1, 0x80, 0x7060);
+    assert(memcmp(frame, start_7060, sizeof(frame)) == 0);
     mdc_encode(frame, 1, 0x80, 0x1234);
     const uint8_t sync[] = {0xfb, 0x72, 0x40, 0x99, 0xa7};
     assert(memcmp(frame + 3, sync, sizeof(sync)) == 0);
-    assert(mdc_decode(frame + 7, &op, &arg, &id));
+    assert(mdc_decode(frame + 8, &op, &arg, &id));
     assert(op == 1 && arg == 0x80 && id == 0x1234);
-    for (unsigned i = 7; i < sizeof(frame); ++i) frame[i] ^= 255;
-    assert(mdc_decode(frame + 7, &op, &arg, &id) && id == 0x1234);
-    frame[7] = 0;
-    assert(!mdc_decode(frame + 7, &op, &arg, &id));
+    for (unsigned i = 8; i < sizeof(frame); ++i) frame[i] ^= 255;
+    assert(mdc_decode(frame + 8, &op, &arg, &id) && id == 0x1234);
+    memset(frame + 8, 0xab, MDC_DATA);
+    assert(!mdc_decode(frame + 8, &op, &arg, &id));
 
     char text[SMS_TEXT + 1];
     uint8_t sms[SMS_PACKET];
