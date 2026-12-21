@@ -1,7 +1,7 @@
 import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=5';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=12';
-import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=8';
+import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=9';
 import {readBackup, sha} from './backup.js?studio=9';
 import {bytesEqual, attachAssets, bootPicture, centerInk, logoPixelWidthOverHeight, logoRect, makeContacts, makePass, readLosehuPass, writeLCD, writeStartup} from './olafi.js?studio=4';
 
@@ -547,7 +547,7 @@ try {
       if(preset==='field' ? field.includes(item.id) : item.id===preset) selected.add(item.id);
     $('filter').value=preset==='field'?'':preset;
     renderApps();
-  } else if (!recovery && ['pager', 'pager_rx', 'pager_tx', 'aprsedit'].includes(preset)) {
+  } else if (!recovery && ['pager', 'pager_rx', 'pager_tx', 'aprsedit', 'olafi_mdc'].includes(preset)) {
     $('filter').value = preset;
     for (const item of manifest.apps) {
       if (preset === 'pager' ? ['pager_tx', 'pager_rx'].includes(item.id) : item.id === preset) selected.add(item.id);

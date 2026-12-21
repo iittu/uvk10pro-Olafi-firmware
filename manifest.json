@@ -1,13 +1,13 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v1.3.6",
+  "version": "v1.3.7",
   "bundle": "Olafi-K10-Pro.zip",
   "configSchema": "Olafi-K10-Pro/2",
-  "commit": "53922d5b4b4d541709ad3e55564c803551be0f4d",
+  "commit": "b5a390440c2b6060817497282812242c1e5391d7",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122732,
-    "sha256": "f718b487a574e0f5a535ec6716b68614de5fe418b969675a2db828f37d6535cc"
+    "bytes": 122800,
+    "sha256": "6497801b9a3bf4d98a2a298321087615c00eb65760219ba7edb3385fa57d1dd2"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -613,15 +613,15 @@
     },
     {
       "name": "MDC1200",
-      "code": 2764,
+      "code": 2408,
       "assets": 0,
       "api_min": 4,
-      "sha256": "00467e5a87f0b82b4eaa8a7ff85548e998d1d2b56a67ff2eed2aa7d48e5b5c5f",
+      "sha256": "a349e5b9d7a4f6cfa3ce7d6d360cdf18c19c608f3e912ba394ea82d49c0bed08",
       "needsBeam": false,
       "id": "olafi_mdc",
-      "label": "MDC1200 信令",
+      "label": "MDC1200 信令 0.3",
       "file": "apps/olafi_mdc.app",
-      "bytes": 2828
+      "bytes": 2472
     },
     {
       "name": "SatPass",
