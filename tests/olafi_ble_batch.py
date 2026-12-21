@@ -97,6 +97,7 @@ def check(elf):
         label = ("中继" if i==0 else "TEST0").encode("gb2312")
         data[24:24+len(label)]=label
         write(i*64,data,1+(i*19)%151)
+        data[14]=9  # 12.5 kHz mirror for K8 readers
         records.append(data)
     print('100 ACKs, elapsed ticks',r.clock,'serial hold',r.byte('gSerialConfigCountDown_500ms'))
     attrs=b'\x05'*100+b'\xff'*924
@@ -121,6 +122,13 @@ def check(elf):
     write(0x11380,attrs[896:],64)
     assert r.byte('gCpsResult') == ord('+')
     assert struct.unpack('<I', r.cpu.mem_read(r.sym['gCpsAddress'],4))[0] == 0x11380
+    # A stale attribute page alone must not erase even one valid record.
+    stale=bytearray(attrs[:128])
+    stale[13]=0xff
+    assert not r.exchange(request(0x11000,stale))
+    assert r.byte('gCpsResult')==ord('D')
+    assert struct.unpack('<I',r.cpu.mem_read(r.sym['gCpsAddress'],4))[0]==0x1100d
+    assert bytes(r.nor)==before and read(13*64,64)==records[13]
     # A20481 ! is 0x11000 + 20480 = 0x16000, outside attributes.
     # The first stock scan-list page must roundtrip with *zero* NOR writes.
     scan = bytes(range(128))
@@ -134,7 +142,11 @@ def check(elf):
     for addr, data in ((0x16000,scan[:-1]+b'\xff'), (0x15fff,b'\xff'),
                        (0x19fff,b'\xff'*2), (0x1a000,b'\xff'*128)):
         assert not r.exchange(request(addr,data))
-        assert r.byte('gCpsResult') == ord('!')
+        if addr==0x16000:
+            assert r.byte('gCpsResult')==ord('S')
+            assert struct.unpack('<I',r.cpu.mem_read(r.sym['gCpsAddress'],4))[0]==0x1607f
+        else:
+            assert r.byte('gCpsResult')==ord('!')
     assert bytes(r.nor) == before and len(r.writes)==writes
     for i,data in enumerate(records):
         assert read(i*64,64)==data
@@ -144,6 +156,31 @@ def check(elf):
     for _ in range(16):
         r.tick()
     assert r.interruptions, 'Background reception did not resume'
+    # UV CPS shape, 0x0e=3 and 0x17=4. A retry must not revert to 12.5.
+    for k8,native in enumerate([0,1,2,6,14,3,4,15,16,5],3):
+        record=bytearray(records[0])
+        record[14]=k8
+        write(0,record,20)
+        nwrites=len(r.writes)
+        write(0,record,1)
+        assert len(r.writes)==nwrites
+        record[23]=native
+        assert r.nor[14]==native and read(0,64)==record
+    # Legacy editor changes +0x17 and preserves the previous K8 mirror.
+    record[23]=0
+    legacy=encode(0x2c5,struct.pack('<IHHI',0,64,0,token)+record)
+    assert r.exchange(legacy)==encode(0x2c6,bytes(4))
+    record[14]=3
+    assert r.nor[14]==0 and read(0,64)==record
+    for name,expected in (("总队885中继","总队885中"), ("中文三四五","中文三四五"),
+                          ("123456789A","123456789A")):
+        record[24:40]=name.encode('gb2312').ljust(16,b'\0')
+        write(0,record,20)
+        assert read(0,64)[24:40]==expected.encode('gb2312').ljust(16,b'\0')
+    record[24:40]="总队885中继".encode("gb2312")[:10].ljust(16,b'\0')
+    write(0,record,20)
+    assert read(0,64)[24:40]=="总队885中".encode('gb2312').ljust(16,b'\0')
+    print("Step, retries, legacy writer, GB2312 boundaries and protected table diagnostics passed")
     # Disconnect and reconnect cannot reuse the old programming handshake.
     before=bytes(r.nor)
     r.send(encode(0x0323,b'\0'))

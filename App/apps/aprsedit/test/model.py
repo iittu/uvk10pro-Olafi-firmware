@@ -75,7 +75,7 @@ def main():
             for i, name in enumerate(preset_names)),
         defs["P_PRESET_LENGTHS"] == defs["SYM_BITMAPS"] + defs["SYM_BITMAPS_LEN"],
         defs["P_PRESETS"] == defs["P_PRESET_LENGTHS"] + defs["P_PRESET_LENGTHS_LEN"],
-        all(blob[defs["P_PRESETS"] + i * 89:defs["P_PRESETS"] + i * 89 + len(message)] == message
+        all(blob[defs["P_PRESETS"] + i * defs["P_STRIDE"]:defs["P_PRESETS"] + i * defs["P_STRIDE"] + len(message)] == message
             for i, message in enumerate(presets)),
         blob[defs["P_PRESET_LENGTHS"]:defs["P_PRESET_LENGTHS"] + len(presets)] ==
             bytes(len(message) for message in presets),

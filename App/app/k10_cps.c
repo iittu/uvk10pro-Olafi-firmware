@@ -6,6 +6,9 @@
 #include "misc.h"
 #include "settings.h"
 #include "radio.h"
+#ifdef ENABLE_OLAFI
+#include "ui/k10_zh.h"
+#endif
 
 bool gK10ChannelProgramming = true;
 enum { RECORD = 64, ATTR = 0x11000 };
@@ -60,6 +63,14 @@ static uint16_t tone_value(unsigned type, unsigned index)
     return 0;
 }
 
+// K8 puts the step at 0x0e. The legacy BLE editor instead uses the
+// native index at 0x17. Retain the existing nearest import for 1.5/2 kHz.
+static const uint8_t steps[] = {
+    STEP_1kHz, STEP_1_25kHz, STEP_2_5kHz, STEP_2_5kHz, STEP_5kHz,
+    STEP_6_25kHz, STEP_8_33kHz, STEP_9kHz, STEP_10kHz, STEP_12_5kHz,
+    STEP_15kHz, STEP_20kHz, STEP_25kHz
+};
+
 static void encode(const channel_t *c, uint8_t out[RECORD])
 {
     if (empty(c)) {
@@ -74,6 +85,11 @@ static void encode(const channel_t *c, uint8_t out[RECORD])
     out[16] = power == OUTPUT_POWER_HIGH ? 2 : power == OUTPUT_POWER_MID ? 1 : 0;
     out[21] = c->data[11] >> 4;
     out[23] = c->data[14];
+#ifdef ENABLE_OLAFI
+    // Prefer the exact K8 2.5 kHz index (3), not the import alias (2).
+    for (unsigned i = 3; i < sizeof(steps); i++)
+        if (steps[i] == out[23]) out[14] = i;
+#endif
     for (unsigned i = 0; i < 10 && c->name[i] && c->name[i] != 0xff; i++)
         out[24 + i] = c->name[i];
     for (unsigned i = 0; i < 2; i++) {
@@ -86,7 +102,7 @@ static void encode(const channel_t *c, uint8_t out[RECORD])
     }
 }
 
-static bool decode(const uint8_t *in, channel_t *c)
+static bool decode(const uint8_t *in, channel_t *c, bool advance)
 {
     uint8_t before[RECORD];
     encode(c, before);
@@ -121,9 +137,24 @@ static bool decode(const uint8_t *in, channel_t *c)
         c->data[12] = (c->data[12] & ~0x1cu) | (levels[in[16]] << 2);
     }
     c->data[14] = in[23];
+#ifdef ENABLE_OLAFI
+    // UV CPS uses the advance flag, unlike the legacy BLE editor. Use
+    // only unambiguous K8 indices on that path. Zero may be padding.
+    // Decide from the packet, never from the prior step (retries).
+    if (advance && in[14] >= 3 && in[14] < sizeof(steps))
+        c->data[14] = steps[in[14]];
+#endif
     memset(c->name, 0, sizeof(c->name));
     for (unsigned i = 0; i < 10 && in[24 + i] && in[24 + i] != 0xff; i++) {
         if (in[24 + i] < 32) return false;
+#ifdef ENABLE_OLAFI
+        // Do not split a GB2312 pair at the ten-byte name boundary.
+        if (i == 9 && in[24 + i] >= 0x80) break;
+        if (ZH_IsPair(in + 24 + i)) {
+            c->name[i] = in[24 + i];
+            ++i;
+        }
+#endif
         c->name[i] = in[24 + i];
     }
     for (unsigned i = 0; i < 2; i++) {
@@ -201,11 +232,6 @@ void K10_CPS_ImportStock(void)
         return;
     }
 #endif
-    static const uint8_t steps[] = {
-        STEP_1kHz, STEP_1_25kHz, STEP_2_5kHz, STEP_2_5kHz, STEP_5kHz,
-        STEP_6_25kHz, STEP_8_33kHz, STEP_9kHz, STEP_10kHz, STEP_12_5kHz,
-        STEP_15kHz, STEP_20kHz, STEP_25kHz
-    };
     for (unsigned ch = 0; ch < STOCK_CHANNELS; ch++) {
         if (!(ch % sizeof(attrs)))
             PY25Q16_ReadBufferPhysical(ATTR + ch, attrs, sizeof(attrs));
@@ -215,9 +241,9 @@ void K10_CPS_ImportStock(void)
         if (!empty(&c)) continue;
         PY25Q16_ReadBufferPhysical(RECORD * ch, wire, RECORD);
         if (!get32(wire) || get32(wire) == UINT32_MAX) continue;
-        /* The stock record carries step at 0x0e. The mobile editor uses 0x17. */
+        /* Convert the stock field before passing it to the shared decoder. */
         wire[23] = wire[14] < sizeof(steps) ? steps[wire[14]] : STEP_25kHz;
-        if (!decode(wire, &c)) continue;
+        if (!decode(wire, &c, false)) continue;
         if (wire[17] == 1) c.data[12] |= 0x20;
         if (wire[18] == 1) c.data[12] |= 1;
         if (!store(ch, &c)) return;
@@ -225,7 +251,7 @@ void K10_CPS_ImportStock(void)
     PY25Q16_WriteBuffer(IMPORT_MARK, &done, 1, false);
 }
 
-bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n)
+bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n, bool advance)
 {
     if (!n || n > 128)
         return false;
@@ -236,7 +262,13 @@ bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n)
     if (addr >= 0x16000 && addr <= 0x1a000 - n) {
         uint8_t page[128];
         PY25Q16_ReadBufferPhysical(addr, page, n);
-        return !memcmp(page, src, n);
+        for (unsigned i = 0; i < n; ++i)
+            if (page[i] != src[i]) {
+                gCpsAddress = addr + i;
+                gCpsResult = 'S';
+                return false;
+            }
+        return true;
     }
 #endif
     if (addr >= ATTR && addr - ATTR <= MR_CHANNELS_MAX - n) {
@@ -246,8 +278,15 @@ bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n)
         for (unsigned i = 0; i < n; i++) {
             unsigned actual = mobile_band(addr - ATTR + i);
             if (actual == src[i]) continue;
-            if (actual != 0xff || ((src[i] & 15) < 7 && (n != 128 || src[i])))
+            if (actual != 0xff || ((src[i] & 15) < 7 && (n != 128 || src[i]))) {
+#ifdef ENABLE_OLAFI
+                // Only a full blank record authorizes deletion. An attribute
+                // mismatch alone can also mean the phone's table is stale.
+                gCpsAddress = addr + i;
+                if (actual != 0xff && src[i] == 0xff) gCpsResult = 'D';
+#endif
                 return false;
+            }
         }
         return true;
     }
@@ -257,7 +296,7 @@ bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n)
     unsigned count = n / RECORD, start = addr / RECORD;
     for (unsigned i = 0; i < count; i++) {
         load(start + i, &batch[i]);
-        if (!decode(src + i * RECORD, &batch[i]))
+        if (!decode(src + i * RECORD, &batch[i], advance))
             return false;
     }
     for (unsigned i = 0; i < count; i++) {

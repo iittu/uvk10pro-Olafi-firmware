@@ -46,10 +46,9 @@ def check(build):
     r.hook("K10_GPS_AprsPos",fix)
     power = []
     capture = False
-    first = []
+    frames = []
     def key():
-        if not power:
-            first[:] = [r.frame()]
+        if len(power)%2==0: frames.append(r.frame())
         if capture and len(power)==6:
             png(build/"screens"/"aprs-source.png",r.frame())
         power.append(r.byte("gApplied"))
@@ -59,6 +58,7 @@ def check(build):
     def run(presses, slot=1):
         nonlocal keys, panel
         power.clear()
+        frames.clear()
         keys = iter([x for k in presses for x in (k, RELEASE)])
         panel = iter([RELEASE,0,RELEASE,RELEASE,EXIT,RELEASE])
         entry = "K10_APRS_Page" if slot is None else "APP_LaunchOverlay"
@@ -143,14 +143,44 @@ def check(build):
         assert r.byte("gK10English")==lang
         run([EXIT])
         assert r.nor[STATION:STATION+140]==before
-        png(build/"screens"/("aprs-edit-en.png" if lang else "aprs-edit-cn.png"),first[0])
+        png(build/"screens"/("aprs-edit-en.png" if lang else "aprs-edit-cn.png"),frames[0])
         if lang:
-            en=first[0]
-    assert en!=first[0]
+            en=frames[0]
+    assert en!=frames[0]
     raw=(ROOT/"App/ui/fonts/losehu/gb2312.dat").read_bytes()
     for x in range(11):
         for y in range(12):
-            assert pixel(first[0],x,26+y)==glyph_pixel(raw,"呼",x,y),(x,y)
+            assert pixel(frames[0],x,26+y)==glyph_pixel(raw,"呼",x,y),(x,y)
+    # Reproduce #8. MENU adds two guidance lines beneath the value.
+    # The index, EXIT, and the saved station must remain untouched.
+    for lang in (0, 1):
+        r.set_byte("gK10EnglishPreference",lang)
+        r.call("ZH_RefreshLanguage")
+        for idx,name in enumerate(("ssid","lat","lon","path"),1):
+            run([down]*idx+[MENU,EXIT,EXIT])
+            index,edit,cancel = frames[idx:idx+3]
+            def line(f,y):
+                return [pixel(f,x,k) for k in range(y,y+8) for x in range(50,128)]
+            for y in (42,56):
+                assert not any(line(index,y)) and any(line(edit,y)),(name,lang,y)
+                assert not any(line(cancel,y))
+            assert r.nor[STATION:STATION+140]==before
+            png(build/"screens"/f"edit-{name}-{lang}.png",edit)
+            if name in ("lat","lon"):
+                assert all(pixel(edit,x,33) for x in range(54 if name=="lat" else 50,60 if name=="lat" else 56))
+    # Reject an invalid latitude, then correct and save both hemispheres.
+    r.set_byte("gK10EnglishPreference",0)
+    r.call("ZH_RefreshLanguage")
+    run([down,down,MENU,9,MENU,EXIT,EXIT])
+    assert r.nor[STATION:STATION+140]==before
+    assert not any(line(frames[-2],42)) and any(line(frames[-2],56))
+    run([down,down,MENU,4,STAR,MENU,down,MENU,STAR,MENU,EXIT])
+    assert b"4114.00S/12130.00W" in frame()
+    # All four compact presets must still read exactly their original bytes.
+    for n,tag in enumerate((b"Portable",b"Mobile",b"QRP",b"APRS test"),1):
+        run([down]*6+[MENU,16]+[down]*n+[MENU,MENU,EXIT])
+        assert frame()[:-2].endswith(tag+b", Olafi UV-K10 Pro"),n
+    print("ARM bilingual edit hints, EXIT, invalid coordinates, both hemispheres and four presets passed")
     assert low-r.sym["_ebss"]>=384,low-r.sym["_ebss"]
     print("ARM station migration, panel 0, device, call, path, SSID, comment, FCS, GPS lock/loss, MEM and both timers passed. IRQ headroom",low-r.sym["_ebss"])
 

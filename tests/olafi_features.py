@@ -168,7 +168,7 @@ def check(build, catalogue):
         screen.nor[base:base+64] = (build/"apps"/(app+".app")).read_bytes()[:64]
         screen.call("APP_NotifySlotChanged")
     install(0, "siradio")
-    assert screen.call("app_shortcut_slot", 1) & 255 == 255
+    assert screen.call("APP_LaunchOverlayShortcut", 1) & 255 == 2  # APP_ERR_MAGIC
     install(1, "fm")
     chosen = []
     stub("APP_LaunchOverlay", lambda slot,*_: chosen.append(slot) or 0)

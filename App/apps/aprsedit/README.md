@@ -1,9 +1,12 @@
-# APRS Edit 1.6
+# APRS Edit 1.7
 
-Version 1.6 follows the Olafi display language. Menu labels and editing
+Version 1.7 follows the Olafi display language. Menu labels and editing
 hints change with it. The station profile and transmitted text stay unchanged.
 
-On Olafi v1.3.4 press 0 from built-in APRS or APRS TX 1.13 to open the
+The SSID, latitude, longitude and path editors show their keys while editing.
+An underline marks the next digit when editing coordinates.
+
+On Olafi v1.3.4 or v1.3.5 press 0 from built-in APRS or APRS TX 1.13 to open the
 shared station editor. The first launch imports customized legacy APC7
 settings through the read-only proxy. The resident call and position
 take precedence. The two schedules remain independent.

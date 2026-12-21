@@ -57,6 +57,19 @@ ui_size += len(MENU) * menu_stride
 preset_name_stride = 9
 a.table("T_PRESET_NAMES", PRESET_NAMES, stride=preset_name_stride)
 ui_size += len(PRESET_NAMES) * preset_name_stride
+# Two lines in editing mode only. Rows follow ITEM_SSID through ITEM_PATH.
+hint_stride = 18
+en_hints = ["L/R 0-15", "0-9 keys  MENU OK",
+            "0-9 set  L/R move", "* N/S     MENU OK",
+            "0-9 set  L/R move", "* E/W     MENU OK",
+            "L/R select path", "MENU OK EXIT Back"]
+zh_hints = ["左右调0-15", "数字0-9 MENU存",
+            "数字输入 左右移", "*南北 MENU存",
+            "数字输入 左右移", "*东西 MENU存",
+            "左右切换路径", "MENU存 EXIT退"]
+assert len(en_hints) == len(zh_hints) == 8
+a.table("T_HINTS", en_hints, stride=hint_stride)
+ui_size += len(en_hints) * hint_stride
 path_stride = -(-(max(len(value) for value in PATHS) + 1) // 4) * 4
 a.table("T_PATHS", PATHS, stride=path_stride)
 ui_size += len(PATHS) * path_stride
@@ -92,6 +105,9 @@ a.const("PRESET_COUNT", len(PRESET_NAMES))
 a.const("TEMPLATE_COUNT", len(PRESETS))
 if COMMENT_LIMIT > COMMENT_MAX:
     raise ValueError("the editor's comment limit exceeds the profile field")
+# Store only the longest preset's width. The editable profile stays 89 bytes.
+message_stride = max(len(message.encode("ascii")) for _, message in PRESETS)
+a.const("P_STRIDE", message_stride)
 messages = bytearray()
 lengths = bytearray()
 for index, (_, message) in enumerate(PRESETS):
@@ -99,7 +115,7 @@ for index, (_, message) in enumerate(PRESETS):
         raise ValueError(f"preset {index} exceeds the editor's comment limit")
     encoded = message.encode("ascii")
     lengths.append(len(encoded))
-    messages.extend(encoded.ljust(COMMENT_MAX, b" "))
+    messages.extend(encoded.ljust(message_stride, b" "))
 a.raw("P_PRESET_LENGTHS", bytes(lengths))
 a.raw("P_PRESETS", bytes(messages))
 
@@ -113,6 +129,7 @@ def zh_rows(labels, stride):
 zh = zh_rows(["未设置"], 8) + zh_rows(["输入无效"], 16)
 zh += zh_rows(["呼号", "子站号", "纬度", "经度", "路径", "图标", "备注", "设备", "来源"], menu_stride)
 zh += zh_rows(["自定义", "手持", "车载", "低功率", "测试"], preset_name_stride)
+zh += zh_rows(zh_hints, hint_stride)
 a.raw("T_ZH", zh)
 
 if __name__ == "__main__":

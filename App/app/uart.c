@@ -1237,7 +1237,7 @@ static bool K10_StockCommand(uint32_t Port, uint8_t *b)
         /* The stock advance flag can be set on channel writes. The reserved
          * byte must be zero, and K10_CPS_Write still bounds the address. */
         if (n > 128 || rd16(b+2) != 12u+n || rd16(b+10) > 1 ||
-            !K10_CPS_Write(gCpsAddress, b+16, n))
+            !K10_CPS_Write(gCpsAddress, b+16, n, b[10] != 0))
             return true;
         gCpsResult = '+';
         memcpy(r+4,b+4,4);

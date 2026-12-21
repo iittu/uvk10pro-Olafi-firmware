@@ -23,7 +23,7 @@ direct frame takes about 0.6 s. At a 5 s interval that adds up to roughly
 
 ## Station settings on Olafi v1.2.3
 
-Install APRS Edit 1.6 together with TX 1.13. Press 0 from either the built-in
+Install APRS Edit 1.7 together with TX 1.13. Press 0 from either the built-in
 APRS page or TX. Both use the same station and AX.25 encoder. The default
 device is APZK10, the path is direct, and the SSID is 0. Enter a callsign
 before sending. Set Source to GPS to enable live fixes automatically. Loss

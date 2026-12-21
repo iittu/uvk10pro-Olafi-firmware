@@ -113,6 +113,8 @@ def check(path):
     struct.pack_into("<II", record, 0, 43880000, 60000)
     record[10:14] = bytes([1, 0, 2, 1])
     record[16], record[23] = 1, 4
+    if (path.parent / "OlafiLCD.bin").exists():
+        record[14] = 9  # K8 mirror for native step 4 (12.5 kHz)
     record[24:28] = b"TEST"
     struct.pack_into("<I", record, 40, 1000)
 
@@ -170,7 +172,7 @@ def check(path):
     for declared in (4, 24):
         reply, = receive(0x02bc, declared, hello)
         assert len(reply) == 56 and reply[:4] == struct.pack("<HH", 0x02bd, 52)
-        expected_version = b"Olafi v1.3.4" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
+        expected_version = b"Olafi v1.3.5" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
         assert reply[4:20].rstrip(b"\0") == expected_version
         assert reply[22:24] == bytes(2) and reply[40:56] == bytes(16)
     assert receive(0x02c5,12,body(64,64)+record+bytes(64)) == [struct.pack("<HHI",0x2c6,4,64)]

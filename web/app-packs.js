@@ -1,6 +1,19 @@
 // Optional add-ons keyed by the SHA-256 of the tested firmware manifest.
 // Paths are relative to Studio. Keep published paths immutable for older tabs.
 export const appPacks = {
+  "41f6b609e77b699e332bc29ebc529ddb4bd1ded11c7044c1cb9ad6d74ff9a406": [
+    {
+      "id": "aprsedit",
+      "name": "APRS Edit",
+      "label": "APRS Edit 1.7 · 共享配置与按键提示",
+      "file": "apps/aprsedit-v1.7/APRSEdit.app",
+      "code": 4064,
+      "assets": 3824,
+      "bytes": 7952,
+      "sha256": "d34b9dee9eb0490ca629ca06efbdfd164ce76d16c0c4249ff62ebd7e06008196",
+      "replaces": "de9f0ca4544d0db380757e75a84a33caf349ef6c4786ece91138bde6a1508a81"
+    }
+  ],
   "0e699cf67b0a598637e4d79f7670811fca6d3ae6add5f87e5c93ed89a237a430": [
     {
       "id": "pager_tx",

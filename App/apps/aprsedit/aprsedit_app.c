@@ -187,35 +187,30 @@ static void draw_text(void)
     }
 }
 
-/* A row of len characters centred on line 2 of the pane. The character under
- * the cursor is redrawn in bold; a cursor at len is an insertion mark below
- * the next cell; NO_CURSOR shows none. */
+/* A visible underline marks the digit or insertion point even when the
+ * selected font renders regular and bold numerals identically. */
 static void draw_row(const char *row, uint8_t len, uint8_t cursor)
 {
-    char one[2];
     const uint8_t start = (uint8_t)(PANE_X + (PANE_W - len * 7u) / 2u);
-    const uint8_t x = (uint8_t)(start + cursor * 7u);
     g.A->print_normal(row, start, 0u, 2u);
-    if (cursor < len) {
-        one[0] = row[cursor]; one[1] = '\0';
-        g.A->print_bold(one, x, 0u, 2u);
-    } else if (cursor == len) {
-        g.A->draw_line(g.A->fb, x, 23, (int16_t)(x + 5), 23, true);
+    if (cursor <= len) {
+        const uint8_t x = (uint8_t)(start + cursor * 7u);
+        g.A->draw_line(g.A->fb, x, 25, (int16_t)(x + 5), 25, true);
     }
 }
 
 static void draw_coord(uint8_t first, uint8_t count, char hemisphere, bool edit)
 {
-    char row[12]; char *out = row; uint8_t bold = NO_CURSOR;
+    char row[12]; char *out = row; uint8_t cursor = NO_CURSOR;
     const uint8_t *digits = g.profile + APRS_PROFILE_POS + first;
     for (uint8_t i = 0u; i < count; i++) {
         if (i == count - 4u) *out++ = ' ';
         if (i == count - 2u) *out++ = '.';
-        if (edit && i == g.cursor) bold = (uint8_t)(out - row);
+        if (edit && i == g.cursor) cursor = (uint8_t)(out - row);
         *out++ = (char)('0' + digits[i]);
     }
     *out++ = ' '; *out++ = hemisphere; *out = '\0';
-    draw_row(row, (uint8_t)(out - row), bold);
+    draw_row(row, (uint8_t)(out - row), cursor);
 }
 
 static void draw_comment(bool edit)
@@ -274,6 +269,11 @@ static void draw_field(const char *assets)
     if (!edit) return;
     if (g.bad) hint(g.item==ITEM_SOURCE ? LABEL("Set Lat/Lon first", "先设经纬度") : assets + T_INVALID, 48u);
     else if (g.item==ITEM_SOURCE) hint(LABEL("L/R switch  MENU OK", "左右选 MENU确认"), 48u);
+    else if (g.item >= ITEM_SSID && g.item <= ITEM_PATH) {
+        const char *tip = assets + T_HINTS + (g.item - ITEM_SSID) * 2u * T_HINTS_STRIDE;
+        hint(tip, 34u);
+        hint(tip + T_HINTS_STRIDE, 48u);
+    }
     if (is_text())                           /* ABC / abc / 123 */
         g.A->print_inverse(assets + T_MODE_UP + g.mode * 4u, MODE_CAPS_X, 6u, false, true,
                            MODE_CAPS_X + 12u);
@@ -291,6 +291,7 @@ static void draw(void)
 {
     char assets[UI_SIZE] __attribute__((aligned(4)));
     const app_api_t *A = g.A;
+    _Static_assert((ITEM_PATH - ITEM_SSID + 1) * 2 * T_HINTS_STRIDE == T_HINTS_LEN, "editor hints");
     _Static_assert(T_AUTO + T_ZH_LEN == T_PATHS, "translated fields span");
     A->asset_read(0u, assets, UI_SIZE);
     if (!*A->ui_english)
@@ -409,7 +410,7 @@ static void apply_preset(void)
     } else {
         const uint8_t index = (uint8_t)(g.preset - 1u);
         g.A->asset_read((uint16_t)(P_PRESET_LENGTHS + index), &g.len, 1u);
-        g.A->asset_read((uint16_t)(P_PRESETS + (uint16_t)index * APRS_COMMENT_MAX), g.text, g.len);
+        g.A->asset_read((uint16_t)(P_PRESETS + (uint16_t)index * P_STRIDE), g.text, g.len);
         g.cursor = g.len;
     }
     g.active_preset = g.preset; g.screen = SCREEN_EDIT;
