@@ -133,10 +133,9 @@ if(ENABLE_OLAFI)
     set_source_files_properties(App/olafi_float.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
     # One LTO unit can address adjacent globals from a shared Thumb base
     # register. Per-variable sections prevent GCC from forming those anchors.
-    # Size tuning measured on GCC 13.3 with the resident receive pipeline.
-    # GCC 13.3 Thumb size tuning for the dual-row display and BLE receipts.
-    # With GCC 13.3, stop duplicating small helpers across the BLE and UI paths.
-    set(OLAFI_SIZE -fno-inline-small-functions -mbranch-cost=5 -fno-tree-scev-cprop -fno-ipa-ra -fno-tree-loop-ivcanon --param=case-values-threshold=8)
+    # GCC 13.3 emits smaller Thumb-1 dispatch code without bit tests and
+    # pressure scheduling. Keep large menu/serial helpers out of line.
+    set(OLAFI_SIZE -fno-sched-pressure -fno-bit-tests -fno-inline-small-functions -mbranch-cost=5 -fno-tree-scev-cprop -fno-ipa-ra -fno-tree-loop-ivcanon --param=case-values-threshold=8)
     target_compile_options(${EXE_NAME} PRIVATE ${OLAFI_SIZE} -Oz -finline-limit=360 -fno-move-loop-invariants -fno-tree-loop-im
         -fno-tree-forwprop -fno-tree-dominator-opts -fno-data-sections -fsection-anchors)
     # Core/startup_py32f071xx.s already provides reset, data/BSS and

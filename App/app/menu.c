@@ -2081,6 +2081,9 @@ Skip:
     gPttWasReleased = true;
 }
 
+#ifdef ENABLE_OLAFI
+__attribute__((noinline))
+#endif
 static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 {
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG

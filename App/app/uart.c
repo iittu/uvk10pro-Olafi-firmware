@@ -16,6 +16,7 @@
  */
 
 #include <string.h>
+#include <stddef.h>
 
 #if !defined(ENABLE_OVERLAY)
     #include "py32f0xx.h"
@@ -49,6 +50,7 @@
 #include "app/k10_clock.h"
 #include "app/k10_proto.h"
 #include "app/k10_cps.h"
+#include "ui/ui.h"
 #include "app/k10_gps.h"
 #include "driver/si4732.h"
 #include "driver/py25q16.h"
@@ -1086,6 +1088,24 @@ static uint32_t mb_port_timestamp(uint32_t Port)
 }
 #endif
 
+// UART_Command_t is word aligned. Stock fields are naturally aligned,
+// while App slot offsets at Data+2 are only halfword aligned.
+_Static_assert(_Alignof(UART_Command_t) >= 4 && offsetof(UART_Command_t, Data) == 4,
+               "stock command alignment");
+static inline __attribute__((always_inline)) uint16_t rd16(const uint8_t *p)
+{
+    uint16_t v;
+    memcpy(&v, __builtin_assume_aligned(p, 2), sizeof(v));
+    return v;
+}
+
+static inline __attribute__((always_inline)) uint32_t rd32(const uint8_t *p)
+{
+    uint32_t v;
+    memcpy(&v, __builtin_assume_aligned(p, 4), sizeof(v));
+    return v;
+}
+
 #if defined(ENABLE_K10)
 /* ---------------------------------------------------------------------------
  * Stock UV-K10 Pro command set (8.02.16, dispatcher 0x8003468), so the stock
@@ -1103,9 +1123,6 @@ static uint32_t *k10_ts(uint32_t Port)
     (void)Port;
     return &BLE_Timestamp;
 }
-
-static inline uint16_t rd16(const uint8_t *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
-static inline uint32_t rd32(const uint8_t *p) { return p[0] | (p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 
 static void k10_reply(uint32_t Port, uint16_t id, uint8_t *r, uint16_t len)
 {
@@ -1130,22 +1147,66 @@ void UART_K10_ForwardAprs(const uint8_t *f, uint16_t n)
 
 static bool k10_ble_handshake;
 #ifdef ENABLE_OLAFI
+// The stock reply buffer doubles as the validated request while waiting.
+// A different command invalidates it before it can be used for a reply.
+static uint8_t stockBuffer[4 + 8 + 128] __attribute__((aligned(4)));
+// Recheck the same conditions while waiting and on the confirming release.
+bool UART_K10_DeleteAllowed(void)
+{
+    return gCpsDisplay_500ms && k10_ble_handshake && gK10ChannelProgramming &&
+           !gEeprom.KEY_LOCK && !gLowBattery && gCurrentFunction != FUNCTION_TRANSMIT &&
+           !(bHasCustomAesKey && gIsLocked) && gScreenToDisplay == DISPLAY_MAIN &&
+           !K10_Clock_EditActive();
+}
+
+void UART_K10_DeleteDecision(bool accept)
+{
+    if (!gCpsDelete) return;
+    gCpsResult = 'X';
+    if (accept && UART_K10_DeleteAllowed()) {
+        gCpsResult = '!';
+        if (K10_CPS_Confirm()) {
+            gCpsDisplay_500ms = 24;
+            gCpsResult = '+';
+            memcpy(stockBuffer + 4, stockBuffer, 4);
+            k10_reply(UART_PORT_BLE, 0x02C6, stockBuffer, 4);
+            // Keep temporary VFO state when deleting an unrelated memory.
+            unsigned ch = gCpsDelete - 1;
+            if (gEeprom.ScreenChannel[0] == ch || gEeprom.ScreenChannel[1] == ch) {
+                gFlagResetVfos = true;
+                gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
+            }
+        }
+    }
+    gCpsDelete = 0;
+    gUpdateDisplay = true;
+}
 bool UART_K10_BleProgramming(void)
 {
-    return k10_ble_handshake && K10_BLE_RxBusy();
+    return k10_ble_handshake && (gCpsDelete || K10_BLE_RxBusy());
 }
 #endif
 void UART_K10_EndBleSession(void)
 {
+#ifdef ENABLE_OLAFI
+    UART_K10_DeleteDecision(false);
+#endif
     k10_ble_handshake = false;
     BLE_Timestamp = 0;
     /* Disconnect expires the handshake. The local menu setting survives reconnection. */
 }
 
+#ifdef ENABLE_OLAFI
+__attribute__((noinline))
+#endif
 static bool K10_StockCommand(uint32_t Port, uint8_t *b)
 {
-    static uint8_t r[4 + 8 + 128] __attribute__((aligned(4)));
     const uint16_t id = rd16(b);
+#ifdef ENABLE_OLAFI
+    uint8_t *r = stockBuffer;
+#else
+    static uint8_t r[4 + 8 + 128] __attribute__((aligned(4)));
+#endif
     memset(r, 0, 16);
 
     switch (id) {
@@ -1237,8 +1298,15 @@ static bool K10_StockCommand(uint32_t Port, uint8_t *b)
         /* The stock advance flag can be set on channel writes. The reserved
          * byte must be zero, and K10_CPS_Write still bounds the address. */
         if (n > 128 || rd16(b+2) != 12u+n || rd16(b+10) > 1 ||
-            !K10_CPS_Write(gCpsAddress, b+16, n, b[10] != 0))
+            !K10_CPS_Write(gCpsAddress, b+16, n, b[10] != 0)) {
+#ifdef ENABLE_OLAFI
+            if (gCpsDelete) {
+                memcpy(r, b+4, 12u+n);
+                BACKLIGHT_TurnOn();
+            }
+#endif
             return true;
+        }
         gCpsResult = '+';
         memcpy(r+4,b+4,4);
         k10_reply(Port, 0x02C6, r, 4);
@@ -1353,6 +1421,17 @@ void UART_HandleCommand(uint32_t Port)
     }
 
 #if defined(ENABLE_K10)
+#ifdef ENABLE_OLAFI
+    if (gCpsDelete) {
+        // The parser normalizes padded writes to their declared byte
+        // count. Retries never renew the deadline or change the target.
+        if (Port == UART_PORT_BLE && pUART_Command->Header.ID == 0x02c5 &&
+            pUART_Command->Header.Size == 12u + rd16(stockBuffer + 4) &&
+            !memcmp(stockBuffer, pUART_Command->Data, pUART_Command->Header.Size))
+            return;
+        UART_K10_DeleteDecision(false);
+    }
+#endif
     if (gK10Dialect[Port] != K10_DIALECT_K5 && K10_StockCommand(Port, pUART_Command->Buffer))
         return;
 #endif
@@ -1949,10 +2028,7 @@ void UART_HandleCommand(uint32_t Port)
             if (pUART_Command->Header.Size < 6u) break;   // needs Data[0] slot + Data[2..5] timestamp
             gSerialConfigCountDown_500ms = 12; // keep serial mode alive (6 s)
             uint8_t  slot = pUART_Command->Data[0];
-            uint32_t ts   = (uint32_t)pUART_Command->Data[2]
-                          | ((uint32_t)pUART_Command->Data[3] << 8)
-                          | ((uint32_t)pUART_Command->Data[4] << 16)
-                          | ((uint32_t)pUART_Command->Data[5] << 24);
+            uint32_t ts   = rd16(pUART_Command->Data + 2) | ((uint32_t)rd16(pUART_Command->Data + 4) << 16);
             uint8_t  flags = pUART_Command->Data[1];
             uint8_t status;
             if (ts != mb_port_timestamp(Port))
@@ -1980,16 +2056,9 @@ void UART_HandleCommand(uint32_t Port)
                 break;
             gSerialConfigCountDown_500ms = 12; // keep serial mode alive (6 s)
             uint8_t  slot   = pUART_Command->Data[0];
-            uint32_t offset = (uint32_t)pUART_Command->Data[2]
-                            | ((uint32_t)pUART_Command->Data[3] << 8)
-                            | ((uint32_t)pUART_Command->Data[4] << 16)
-                            | ((uint32_t)pUART_Command->Data[5] << 24);
-            uint16_t len    = (uint16_t)(pUART_Command->Data[6]
-                            | ((uint16_t)pUART_Command->Data[7] << 8));
-            uint32_t ts     = (uint32_t)pUART_Command->Data[8]
-                            | ((uint32_t)pUART_Command->Data[9] << 8)
-                            | ((uint32_t)pUART_Command->Data[10] << 16)
-                            | ((uint32_t)pUART_Command->Data[11] << 24);
+            uint32_t offset = rd16(pUART_Command->Data + 2) | ((uint32_t)rd16(pUART_Command->Data + 4) << 16);
+            uint16_t len    = rd16(pUART_Command->Data + 6);
+            uint32_t ts     = rd32(pUART_Command->Data + 8);
             uint8_t status;
             if (ts != mb_port_timestamp(Port))
                 status = APP_ERR_AUTH;
@@ -2036,16 +2105,9 @@ void UART_HandleCommand(uint32_t Port)
             if (pUART_Command->Header.Size != 12u) break;
             gSerialConfigCountDown_500ms = 12; // keep serial mode alive (6 s)
             uint8_t  slot   = pUART_Command->Data[0];
-            uint32_t offset = (uint32_t)pUART_Command->Data[2]
-                            | ((uint32_t)pUART_Command->Data[3] << 8)
-                            | ((uint32_t)pUART_Command->Data[4] << 16)
-                            | ((uint32_t)pUART_Command->Data[5] << 24);
-            uint16_t len    = (uint16_t)(pUART_Command->Data[6]
-                            | ((uint16_t)pUART_Command->Data[7] << 8));
-            uint32_t ts     = (uint32_t)pUART_Command->Data[8]
-                            | ((uint32_t)pUART_Command->Data[9] << 8)
-                            | ((uint32_t)pUART_Command->Data[10] << 16)
-                            | ((uint32_t)pUART_Command->Data[11] << 24);
+            uint32_t offset = rd16(pUART_Command->Data + 2) | ((uint32_t)rd16(pUART_Command->Data + 4) << 16);
+            uint16_t len    = rd16(pUART_Command->Data + 6);
+            uint32_t ts     = rd32(pUART_Command->Data + 8);
             struct __attribute__((packed)) {
                 Header_t Header;
                 uint8_t  Slot;

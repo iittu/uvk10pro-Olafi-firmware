@@ -4,6 +4,7 @@
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **v1.3.6** | [#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 蓝牙删除单条信道须在手台核对号码、频率和名称，短按 MENU 确认，EXIT 或超时取消。读回校验通过再回执，原厂扫描表保持只读。优化串口字段读取与编译选项。字库、88 个 App 和配置格式不变。 |
 | **v1.3.5** | [#8](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/8) APRS Edit 1.7 增加子站号、经纬度和路径按键提示，v1.3.4 可单独更新。[#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 兼容 K8 步进字段，避免信道名末尾截断半个汉字。新增扫描页差异 S 和疑似删除 D 定位，增删信道超时仍待实机验证。 |
 | **v1.3.4** | [#6](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/6) 自定义侧键 R/T DIR 临时上行、下行直频。压缩菜单和地址映射，Flash、RAM 占用与上版相同。兼容 UVCPS 原样回传扫描列表，待实机复测。APRS Edit 1.6 新增中文菜单，需单独更新。 |
 | **v1.3.3** | 双守信道名恢复 12×12 字号。名称、频率同排，收发时只反白右侧频率，底行保留收发亚音、频差和调制等参数。 |

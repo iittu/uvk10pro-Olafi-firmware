@@ -2,6 +2,8 @@
  * SPDX-License-Identifier: Apache-2.0 */
 #include "ui/olafi_vfo_icons.inc"
 #include "app/k10_aprs.h"
+#include "app/k10_cps.h"
+#include "app/k10_text.h"
 
 /* Outline the printed glyphs across LCD page boundaries. Fill each column
  * between its first and last ink pixel so counters in 0 and 8 stay legible. */
@@ -206,6 +208,20 @@ static void olafi_draw_main(void)
     const unsigned selected = rows == 1 && gCurrentFunction == FUNCTION_TRANSMIT
                               ? active == &gEeprom.VfoInfo[1] : gEeprom.TX_VFO;
     char text[22];
+    if (gCpsDelete) {
+        center_line = CENTER_LINE_IN_USE;
+        sprintf(text, "M%04u ", gCpsDelete);
+        UI_FormatMHz(text + 6, SETTINGS_FetchChannelFrequency(gCpsDelete - 1));
+        UI_PrintStringSmallNormal(text, 0, 127, 0);
+        SETTINGS_FetchChannelName(text, gCpsDelete - 1);
+        ZH_Draw(text, 0, 127, 12, 7);
+        ZH_Draw(K10_TEXT("BT Delete CH?", "蓝牙删除信道?"), 0, 127, 28, 7);
+        UI_PrintStringSmallNormal(K10_TEXT("MENU Yes  EXIT No", "MENU确认 EXIT取消"), 0, 127, 6);
+        ST7565_BlitFullScreen();
+        if (gCpsPhase == CPS_WAIT_DISPLAY && gKeyReading0 == KEY_INVALID && gKeyReading1 == KEY_INVALID)
+            gCpsPhase = CPS_VISIBLE;
+        return;
+    }
     for (unsigned row = 0; row < 2; ++row) {
         const unsigned v = selected ^ row;
         const unsigned line = row * 4u;

@@ -183,7 +183,9 @@ def check(elf):
     print("Step, retries, legacy writer, GB2312 boundaries and protected table diagnostics passed")
     # Disconnect and reconnect cannot reuse the old programming handshake.
     before=bytes(r.nor)
+    assert not r.exchange(request(0x11000, stale)) and r.byte('gCpsDelete') == 14
     r.send(encode(0x0323,b'\0'))
+    assert not r.byte('gCpsDelete') and r.byte('gCpsResult') == ord('X')
     r.interruptions.clear()
     assert not r.exchange(request(0,bytes(64)))
     assert r.interruptions, 'A disconnected peer must not keep APRS paused'
@@ -193,6 +195,23 @@ def check(elf):
     assert not r.exchange(request(0x11000,b'\x02'+attrs[1:128]))
     assert not r.exchange(request(0x20000,bytes(64)))
     assert bytes(r.nor)==before
+    # Exercise real delayed 02C6 framing through the BLE queue, not just
+    # the direct command handler. The receipt must echo the page base.
+    r.hook("ST7565_BlitFullScreen", lambda *_: None)
+    r.cpu.mem_write(r.sym["gK10English"], b"\1")
+    assert not r.exchange(request(0x11000, stale), 33)
+    r.call("UI_DisplayMain")
+    assert not r.exchange(request(0x11000, stale), 60)
+    r.call("ProcessKey", 10, 1, 0)
+    assert not r.output and bytes(r.nor) == before
+    r.call("ProcessKey", 10, 0, 0)
+    for _ in range(12):
+        r.tick()
+    assert r.output == encode(0x2c6, struct.pack("<I",0x11000)), r.output.hex()
+    count = len(r.writes)
+    write(0x11000, stale, 31)
+    assert len(r.writes) == count and read(13*64,64) == bytes([255])*64
+    assert read(0x11000,128) == bytes(stale)
     assert all(a+n<=0x8800 for a,n in r.writes)
     print('All 8 attribute pages, repeats and 100 channel readbacks passed')
 

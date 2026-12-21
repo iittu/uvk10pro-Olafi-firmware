@@ -48,7 +48,7 @@ class Radio:
             handler(*[cpu.reg_read(r) for r in REGS])
             cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
         address = self.sym[symbol] & ~1
-        self.cpu.hook_add(UC_HOOK_CODE, callback, begin=address, end=address)
+        return self.cpu.hook_add(UC_HOOK_CODE, callback, begin=address, end=address)
 
     def read(self, addr, buf, size, _):
         assert addr + size <= len(self.nor)
@@ -96,7 +96,7 @@ def layout(build, fields=None):
               "offsetof(VFO_Info_t, CHANNEL_SAVE)", "KEY_K10_VM", "offsetof(VFO_Info_t, StepFrequency)",
               "offsetof(VFO_Info_t, Band)", "GPIOA_BASE", "GPIOB_BASE", "offsetof(GPIO_TypeDef, BSRR)",
               "offsetof(GPIO_TypeDef, BRR)"]
-    src = '#include "py32f0xx.h"\n#include <stddef.h>\n#include "misc.h"\n#include "settings.h"\n#include "ui/menu.h"\n#include "driver/keyboard.h"\n'
+    src = '#include "py32f0xx.h"\n#include <stddef.h>\n#include "misc.h"\n#include "settings.h"\n#include "ui/menu.h"\n#include "driver/keyboard.h"\n#include "functions.h"\n'
     src += 'const unsigned vals[] __attribute__((section(".layout"))) = {' + ','.join(fields) + '};'
     with tempfile.TemporaryDirectory() as d:
         obj = Path(d) / "layout.o"
@@ -144,7 +144,19 @@ def check(path):
     for addr in (1, 0xffc1, 0x13000, 0x20000, 0xa0000, 0xc0000, 0x1ff000, 0xffffffff):
         assert not r.command(0x02c5, body(addr, 64)+record)
     assert r.nor == previous
-    assert r.command(0x02c5, body(0, 64)+b"\xff"*64)
+    def deleted(reply, addr):
+        if 'gCpsDelete' in r.sym:
+            # Exercise the wire framing here. olafi_ble_delete.py drives
+            # the actual display, key events and physical NOR mapping.
+            assert not reply and r.byte("gCpsDelete") == 1 + addr // 64
+            r.cpu.mem_write(r.sym["gCpsPhase"], b"\x02")
+            r.call("UART_K10_DeleteDecision", 1)
+            assert r.replies == [struct.pack("<HHI", 0x02c6, 4, addr)]
+        else:
+            assert reply
+    if "gCpsDelete" in r.sym:
+        light = r.hook("BACKLIGHT_TurnOn", lambda *_: None)
+    deleted(r.command(0x02c5, body(0, 64)+b"\xff"*64), 0)
     assert r.command(0x02c3, body(0, 64))[12:] == b"\xff"*64
 
     # Official CPS 0.56 declares only the fixed header, unlike the compact client.
@@ -172,13 +184,13 @@ def check(path):
     for declared in (4, 24):
         reply, = receive(0x02bc, declared, hello)
         assert len(reply) == 56 and reply[:4] == struct.pack("<HH", 0x02bd, 52)
-        expected_version = b"Olafi v1.3.5" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
+        expected_version = b"Olafi v1.3.6" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
         assert reply[4:20].rstrip(b"\0") == expected_version
         assert reply[22:24] == bytes(2) and reply[40:56] == bytes(16)
     assert receive(0x02c5,12,body(64,64)+record+bytes(64)) == [struct.pack("<HHI",0x2c6,4,64)]
     assert r.command(0x02c3,body(64,64))[12:] == record
     assert not receive(0x02c5,12,body(64,64)+bytes(2))
-    assert receive(0x02c5,12,body(64,64)+bytes([255])*64+bytes(64))
+    deleted(receive(0x02c5,12,body(64,64)+bytes([255])*64+bytes(64)), 64)
     # WeChat UV CPS declares the entire padded 128-byte array and sets the
     # advance flag even when a single channel record is being written.
     fixed = struct.pack("<IHHI", 64, 64, 1, token)
@@ -190,7 +202,7 @@ def check(path):
     assert not receive(0x02c5,140,reserved_flag+bytes(128))
     assert not receive(0x02c5,140,fixed+bytes(63)+b"\x01"+bytes(64))
     assert r.command(0x02c3,body(64,64))[12:] == record
-    assert receive(0x02c5,140,fixed+bytes(128)) == ack
+    deleted(receive(0x02c5,140,fixed+bytes(128)), 64)
     assert r.command(0x02c3,body(64,64))[12:] == b"\xff"*64
 
     # Key identities and short / long handling at the resident dispatcher.
@@ -262,7 +274,7 @@ def check(path):
     assert struct.unpack("<I",r.cpu.mem_read(SCRATCH,4))[0] == 43880000
 
     # Replay the empty bank found in the operator's saved K10 image.
-    assert r.command(0x02c5, body(0, 64) + b"\xff"*64)
+    deleted(r.command(0x02c5, body(0, 64) + b"\xff"*64), 0)
     for name in ("UI_DisplayClear", "UI_PrintStringSmallBold", "UI_PrintStringSmallNormal",
                  "ST7565_BlitFullScreen", "SYSTEM_DelayMs", "SYSTICK_DelayUs"):
         r.hook(name, lambda *_: None)
@@ -275,6 +287,8 @@ def check(path):
     assert r.cpu.mem_read(eeprom, 2) == b"\0\0"
     assert struct.unpack_from("<I", r.nor)[0] == 43880000
 
+    if "gCpsDelete" in r.sym:
+        r.cpu.hook_del(light)
     r.cpu.mem_map(gpio_a, 4096)
     pins = [(gpio_b, 6), (gpio_a, 15), (gpio_b, 5), (gpio_a, 13)]
     state = {}

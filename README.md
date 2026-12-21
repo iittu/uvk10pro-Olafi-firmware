@@ -1,6 +1,6 @@
 # Olafi · UV-K10 Pro
 
-**Olafi v1.3.5**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=135#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
+**Olafi v1.3.6**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=136#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
 
 **临时直频**　先备份配置和校准，再升级主固件。把任一侧键的短按或长按设为 `R/T DIR`。在主页选好当前通道，每按一次切换一档，发射前先核对屏幕上的频率和标志。
 
@@ -12,15 +12,21 @@
 
 再按一次恢复正常。原来关闭的亚音仍关闭。切换 A/B、换信道或重启会退出直频。默认按键、另一通道、已存信道和发射限制不变。扫描、跨段收发和正在发射时不能切换。
 
-**[更新 APRS Edit 1.7](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=135&apps=aprsedit#apps)**　已有 v1.3.4 或 v1.3.5 的手台正常开机，连接 USB，点「仅安装所选 App」。在内置 APRS 或 APRS TX 中按 `0`，选择子站号、经纬度或路径后按 MENU 查看按键提示。坐标下划线指示当前输入位。无需重刷字库或主固件。单刷主固件不会更新编辑器。
+**[更新 APRS Edit 1.7](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=136&apps=aprsedit#apps)**　已有 v1.3.4 至 v1.3.6 的手台正常开机，连接 USB，点「仅安装所选 App」。在内置 APRS 或 APRS TX 中按 `0`，选择子站号、经纬度或路径后按 MENU 查看按键提示。坐标下划线指示当前输入位。无需重刷字库或主固件。单刷主固件不会更新编辑器。
 
 **信道显示**　双守选择「信道名＋频率」后，中文信道名恢复为原来的 12×12 点阵，右侧小字频率保留五位小数。收发时只反白频率，异频发射时显示实际发射频率。底行中间是调制方式、功率和带宽，左侧是发射减接收的频差，右侧 R 和 T 分别是收、发亚音。同频或未设亚音时相应位置留空。
 
 **最近来信**　双行主页上，最近一次正常打开音频的那一路收信结束后显示 LAST。它记住对应的 VFO 和接收频率。切换 A/B 后标记跟着换行，调离该频率后隐藏，下次有效收信时替换，重启清空。扫描、手动监听和未通过亚音的信号不计入。标记不判断对方是否在呼叫你。
 
-**蓝牙写频**　v1.3.5 兼容原厂格式的 2.5～25 kHz 步进，保留旧编辑器的步进字段。信道名上限仍为 10 字节，超长时舍去末尾不完整的汉字。先备份再写频。若小程序超时，请记下主屏中间约 12 秒内显示的完整 BT 行，重连读回核对。
+**蓝牙写频与删除确认**　先备份信道，再把手台解锁并停在主页。v1.3.6 需要更新主固件。字库、App 和信道名格式沿用 v1.3.5。蓝牙写频兼容原厂格式的 2.5～25 kHz 步进，保留旧编辑器的步进字段。信道名上限为 10 字节，超长时舍去末尾不完整的汉字。
 
-M 是起始信道号。A 是相对属性表的偏移加一，A0001 至 A1024 对应信道属性，A20481 是原厂扫描列表起点。`+` 表示手台本地校验通过，`!` 表示失败。`S` 表示受保护的扫描页内容不同，`D` 表示属性表要求清空仍有记录的信道，数字指向首个冲突位置。后两者会拒绝该页，之前的信道可能已经写入。固件只接受原样回传的扫描页，不单凭属性表删除信道。
+1. 在 UV CPS 先读频，再删除一条测试信道并写入。每次只删一条，避免混入其他改动。
+2. 看到「蓝牙删除信道?」后核对信道号、频率和名称，短按 MENU 确认，或按 EXIT 取消。按住 MENU、断开连接、收到其他命令或约 12 秒未确认都会取消。相同请求重发不会延长当前确认时间。
+3. 确认后，手台会复核原记录，再执行删除并读回校验。删除当前显示的信道时会重新选台。若手机先超时，请先重新读频核对结果。
+
+单页包含多个删除、同一包要求删除并改写另一条信道、属性不匹配或整条空记录中夹有其他数据时，手台会拒绝该包。原厂扫描表只允许原样回传。已处理的其他包不会自动撤销。
+
+主页 BT 行中的 M 是起始信道号，A 是相对属性表的偏移加一。A0001 至 A1024 对应信道属性，A20481 是原厂扫描表起点。`+` 表示本地校验通过，`X` 表示取消，`!` 表示校验失败，`S` 表示扫描页有差异。冲突时数字指向首个不匹配的位置。
 
 若 UVCPS 仍报 timeout，记录当时的 BT 行和小程序进度，重连读频核对最后一条改动。请勿反复覆盖或公开信道表。跟进见 [#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5)。
 
@@ -60,9 +66,9 @@ ARM 回放每秒注入一次 1 毫秒的 GPS 处理占用，11 个有效包中�
 
 内置 APRS 保留弱音频细节，收包时延后 GPS 配置命令。手动切换 A/B 后先守新通道，双守收听结束后约 100 ms 恢复轮询。隐藏菜单的「全部开放」「全部禁用」选中后按 MENU，看到「确认?」再按 MENU 保存，EXIT 取消。全局禁用保留各信道原有锁设置。请仅在获准的频率和条件下发射。
 
-**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 至 v1.3.5 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
+**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 至 v1.3.6 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
 
-**[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 至 v1.3.5 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
+**[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 至 v1.3.6 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
 
 **[安装收发两款 App](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)**　包含 Pager TX 1.2 和 BB Pager RX 1.1。旧版主固件请先备份配置和校准数据，再通过[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)升级到 Olafi v1.2.6。 [按键及频率范围](docs/pager.md)
 

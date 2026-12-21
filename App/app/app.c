@@ -53,6 +53,7 @@
 #include "app/k10_gps.h"
 #include "app/k10_aprs.h"
 #include "app/k10_clock.h"
+#include "app/k10_cps.h"
 #include "app/k10_proto.h"
 int16_t gK10VfoRssi[2] = { -200, -200 };
 #include "driver/k10_ble.h"
@@ -2147,6 +2148,10 @@ void APP_TimeSlice10ms(void)
     K10_BLE_Service10ms();
     if (UART_IsCommandAvailable(UART_PORT_BLE))
         UART_HandleCommand(UART_PORT_BLE);
+#ifdef ENABLE_OLAFI
+    if (gCpsDelete && !UART_K10_DeleteAllowed())
+        UART_K10_DeleteDecision(false);
+#endif
 #endif
 
     if (gReducedService)
@@ -2307,6 +2312,9 @@ void cancelUserInputModes(void)
 }
 
 // this is called once every 500ms
+#ifdef ENABLE_OLAFI
+__attribute__((noinline))
+#endif
 void APP_TimeSlice500ms(void)
 {
     gNextTimeslice_500ms = false;
@@ -2702,6 +2710,18 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
 #ifdef ENABLE_K10
 #ifdef ENABLE_OLAFI
+    if (gCpsDelete) {
+        if (Key == KEY_MENU || Key == KEY_EXIT) {
+            if (bKeyPressed) {
+                if (gCpsPhase == CPS_VISIBLE && Key == KEY_MENU && !bKeyHeld)
+                    gCpsPhase = CPS_PRESSED;
+                return;
+            }
+            UART_K10_DeleteDecision(Key == KEY_MENU && !bKeyHeld);
+            goto Skip;
+        }
+        UART_K10_DeleteDecision(false);
+    }
     if (gK10DialArmed && Key > KEY_9 && Key != KEY_F)
         HideFKeyIcon();
 #endif

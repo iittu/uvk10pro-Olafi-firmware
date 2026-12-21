@@ -102,28 +102,31 @@ static void encode(const channel_t *c, uint8_t out[RECORD])
     }
 }
 
-static bool decode(const uint8_t *in, channel_t *c, bool advance)
+// A pristine replay (including an already empty slot) is distinct from
+// an actual deletion. Validate both halves before acting on either.
+enum change { INVALID, UNCHANGED, UPDATE, REMOVE };
+static enum change decode(const uint8_t *in, channel_t *c, bool advance)
 {
     uint8_t before[RECORD];
     encode(c, before);
     if (!memcmp(before, in, RECORD))
-        return true;
+        return UNCHANGED;
     uint32_t freq = get32(in), offset = get32(in + 4);
     if (freq == 0 || freq == UINT32_MAX) {
         /* UV CPS sends an all-zero record for an empty channel. */
         const uint8_t blank = (uint8_t)freq;
         for (unsigned i = 0; i < RECORD; i++)
             if (in[i] != blank)
-                return false;
-        if (!empty(c))
-            memset(c, 0xff, sizeof(*c));
-        return true;
+                return INVALID;
+        if (empty(c)) return UNCHANGED;
+        memset(c, 0xff, sizeof(*c));
+        return REMOVE;
     }
     if (RX_freq_check(freq) || in[12] > 2 || in[13] > 1 || in[16] > 2 || in[21] > MODULATION_USB ||
         in[23] >= STEP_N_ELEM || offset >= 100000000u || (in[12] == 2 && offset >= freq))
-        return false;
+        return INVALID;
     if (in[12] && RX_freq_check(in[12] == 1 ? freq + offset : freq - offset))
-        return false;
+        return INVALID;
     if (empty(c)) {
         memset(c, 0, sizeof(*c));
         c->data[12] = (OUTPUT_POWER_LOW1 << 2) | 0x40; /* standard TX lock */
@@ -146,7 +149,7 @@ static bool decode(const uint8_t *in, channel_t *c, bool advance)
 #endif
     memset(c->name, 0, sizeof(c->name));
     for (unsigned i = 0; i < 10 && in[24 + i] && in[24 + i] != 0xff; i++) {
-        if (in[24 + i] < 32) return false;
+        if (in[24 + i] < 32) return INVALID;
 #ifdef ENABLE_OLAFI
         // Do not split a GB2312 pair at the ten-byte name boundary.
         if (i == 9 && in[24 + i] >= 0x80) break;
@@ -159,17 +162,17 @@ static bool decode(const uint8_t *in, channel_t *c, bool advance)
     }
     for (unsigned i = 0; i < 2; i++) {
         unsigned type = in[10 + i], index = 0;
-        if (type > CODE_TYPE_REVERSE_DIGITAL) return false;
+        if (type > CODE_TYPE_REVERSE_DIGITAL) return INVALID;
         if (type) {
             unsigned count = type == CODE_TYPE_CONTINUOUS_TONE ? 50 : DCS_OPTION_COUNT;
             uint32_t tone = get32(in + 40 + 4 * i);
             while (index < count && tone_value(type, index) != tone) index++;
-            if (index == count) return false;
+            if (index == count) return INVALID;
         }
         c->data[8 + i] = index;
         c->data[10] = (c->data[10] & ~(15u << (4 * i))) | (type << (4 * i));
     }
-    return true;
+    return UPDATE;
 }
 
 bool K10_CPS_Read(uint32_t addr, uint8_t *dst, unsigned n)
@@ -210,8 +213,42 @@ static bool store(unsigned ch, const channel_t *c)
     return !memcmp(c, &actual, sizeof(actual));
 }
 
+#ifdef ENABLE_OLAFI
+uint16_t gCpsDelete;
+uint8_t gCpsPhase;
+static channel_t original;
+
+static bool request_delete(unsigned number)
+{
+    load(number - 1, &original);
+    gCpsDelete = number;
+    gCpsPhase = CPS_WAIT_DISPLAY;
+    gCpsResult = 'D';
+    gUpdateDisplay = true;
+    return false; // UART defers the reply until the operator decides.
+}
+
+bool K10_CPS_Confirm(void)
+{
+    if (!gCpsDelete || gCpsPhase != CPS_PRESSED) return false;
+    channel_t current;
+    unsigned ch = gCpsDelete - 1;
+    load(ch, &current);
+    if (memcmp(&current, &original, sizeof(current))) return false;
+    memset(&current, 0xff, sizeof(current));
+    if (store(ch, &current)) return true;
+    // A failed readback must not leave a cached deletion visible.
+    PY25Q16_InvalidateCache();
+    MR_InvalidateChannelAttributesCache();
+    return false;
+}
+#endif
+
 /* One-time merge by channel number. Commit the marker only after all writes
  * read back. A reset during import can resume without replacing native slots. */
+#ifdef ENABLE_OLAFI
+__attribute__((noinline))
+#endif
 void K10_CPS_ImportStock(void)
 {
 #ifdef ENABLE_OLAFI
@@ -243,7 +280,7 @@ void K10_CPS_ImportStock(void)
         if (!get32(wire) || get32(wire) == UINT32_MAX) continue;
         /* Convert the stock field before passing it to the shared decoder. */
         wire[23] = wire[14] < sizeof(steps) ? steps[wire[14]] : STEP_25kHz;
-        if (!decode(wire, &c, false)) continue;
+        if (decode(wire, &c, false) == INVALID) continue;
         if (wire[17] == 1) c.data[12] |= 0x20;
         if (wire[18] == 1) c.data[12] |= 1;
         if (!store(ch, &c)) return;
@@ -256,6 +293,7 @@ bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n, bool advance)
     if (!n || n > 128)
         return false;
 #ifdef ENABLE_OLAFI
+    unsigned remove = 0, changed = 0;
     // UV CPS also writes back stock scan-list pages after the channel
     // attributes (#5). These are read-only: acknowledge an exact replay
     // only, never claim a changed page was stored or touch factory NOR.
@@ -280,14 +318,20 @@ bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n, bool advance)
             if (actual == src[i]) continue;
             if (actual != 0xff || ((src[i] & 15) < 7 && (n != 128 || src[i]))) {
 #ifdef ENABLE_OLAFI
-                // Only a full blank record authorizes deletion. An attribute
-                // mismatch alone can also mean the phone's table is stale.
                 gCpsAddress = addr + i;
-                if (actual != 0xff && src[i] == 0xff) gCpsResult = 'D';
+                // Accept a single explicit FF only after checking the entire
+                // page. Padding and multiple differences are not consent.
+                if (!remove && src[i] == 0xff) {
+                    remove = addr - ATTR + i + 1;
+                    continue;
+                }
 #endif
                 return false;
             }
         }
+#ifdef ENABLE_OLAFI
+        if (remove) return request_delete(remove);
+#endif
         return true;
     }
     if (addr % RECORD || n % RECORD || addr > RECORD * MR_CHANNELS_MAX - n)
@@ -296,9 +340,18 @@ bool K10_CPS_Write(uint32_t addr, const uint8_t *src, unsigned n, bool advance)
     unsigned count = n / RECORD, start = addr / RECORD;
     for (unsigned i = 0; i < count; i++) {
         load(start + i, &batch[i]);
-        if (!decode(src + i * RECORD, &batch[i], advance))
-            return false;
+        enum change action = decode(src + i * RECORD, &batch[i], advance);
+        if (action == INVALID) return false;
+#ifdef ENABLE_OLAFI
+        // No multi-delete or mixed delete/edit operations. A pristine
+        // neighbour in the same 128-byte packet may be replayed.
+        changed += action != UNCHANGED;
+        if (action == REMOVE) remove = start + i + 1;
+#endif
     }
+#ifdef ENABLE_OLAFI
+    if (remove) return changed == 1 && request_delete(remove);
+#endif
     for (unsigned i = 0; i < count; i++) {
         if (!store(start + i, &batch[i])) return false;
     }

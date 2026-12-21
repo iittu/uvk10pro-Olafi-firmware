@@ -875,6 +875,9 @@ extern uint16_t edit_candidates[ZH_CANDIDATES];
 extern uint8_t edit_candidate_count;
 #endif
 
+#ifdef ENABLE_OLAFI
+__attribute__((noinline))
+#endif
 static void UI_MENU_DrawNameEditor(void)
 {
     char prefix[11];
