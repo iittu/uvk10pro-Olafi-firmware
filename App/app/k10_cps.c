@@ -8,6 +8,7 @@
 #include "radio.h"
 #ifdef ENABLE_OLAFI
 #include "ui/k10_zh.h"
+#include "scheduler.h"
 #endif
 
 bool gK10ChannelProgramming = true;
@@ -217,9 +218,24 @@ static bool store(unsigned ch, const channel_t *c)
 uint16_t gCpsDelete;
 uint8_t gCpsPhase;
 static channel_t original;
+static uint16_t refused;
+static uint32_t refused_at;
 
-static bool request_delete(unsigned number)
+void K10_CPS_Cancel(void)
 {
+    refused = gCpsDelete;
+    refused_at = SCHEDULER_GetTick10ms();
+}
+
+// Allow LTO to share each caller's rejection path on the 120 KiB target.
+static inline __attribute__((always_inline)) bool request_delete(unsigned number)
+{
+    // UV CPS can retry across a read or handshake, using either the
+    // attribute byte or the channel record. Never renew the refusal on retry.
+    if (number == refused && SCHEDULER_GetTick10ms() - refused_at < 1200u) {
+        gCpsResult = 'X';
+        return false;
+    }
     load(number - 1, &original);
     gCpsDelete = number;
     gCpsPhase = CPS_WAIT_DISPLAY;

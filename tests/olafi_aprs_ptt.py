@@ -4,7 +4,7 @@ import struct
 import sys
 from pathlib import Path
 
-from k10_panel_elf import Radio, REGS, layout
+from k10_panel_elf import Radio, REGS, SCRATCH, layout
 
 
 def check(elf):
@@ -26,10 +26,12 @@ def check(elf):
             r.cpu.mem_write(addr, bytes([255]*4))
     release_inputs()
     interrupt_pin = None
-    writes, regs = [], {}
+    writes, regs, tones = [], {}, []
     def write(reg, value, *_):
         regs[reg] = value
         writes.append((reg, value))
+        if reg == 0x71:
+            tones.append((regs.get(0x51), regs.get(0x39,0)<<16 | regs.get(0x38,0)))
         if interrupt_pin and reg == 0x71 and sum(k==0x71 for k,_ in writes)==12:
             gpio, pin = interrupt_pin
             r.cpu.mem_write(gpio, struct.pack("<I", 0xffff ^ (1 << pin)))
@@ -50,15 +52,41 @@ def check(elf):
     put("gBatteryDisplayLevel", 4, "<B")
     r.call("RADIO_SelectVfos")
     vfo = struct.unpack("<I", r.cpu.mem_read(r.sym["gTxVfo"], 4))[0]
+    rx, tx, typ, code = layout(elf.parent, [
+        "offsetof(VFO_Info_t, freq_config_RX)", "offsetof(VFO_Info_t, freq_config_TX)",
+        "offsetof(FREQ_Config_t, CodeType)", "offsetof(FREQ_Config_t, Code)"])
+    def channel(voice, uplink, kind):
+        r.call("RADIO_InitInfo", vfo, 1000, voice)
+        r.cpu.mem_write(vfo+tx, struct.pack("<I", uplink))
+        for offset, mode, index in ((rx, 1, 5), (tx, kind, 10)):
+            r.cpu.mem_write(vfo+offset+typ, bytes([mode]))
+            r.cpu.mem_write(vfo+offset+code, bytes([index]))
+    # Compare all sub-audio programming with voice TX, including both DCS words.
+    r.cpu.mem_write(SCRATCH, bytes(range(24)))
+    for kind in range(4):
+        channel(43880000, 43380000, kind)
+        writes.clear()
+        r.call("RADIO_SetTxParameters")
+        reference = [(a,b) for a,b in writes if a in (0x51, 7, 8)]
+        expected = regs[0x51]
+        assert bool(expected & 0x8000) == bool(kind)
+        writes.clear()
+        tones.clear()
+        assert not r.call("transmit", SCRATCH, 24, 0)
+        assert len(tones)>50 and set(tones)=={(expected, 43380000)}, (kind, set(tones))
+        assert [(a,b) for a,b in writes if a in (0x51, 7, 8)] == reference
+    print("Manual APRS split TX: off, CTCSS, DCS and inverted DCS match voice")
     put("gGlobalSysTickCounter", 100)
     r.call(due, 0)
     for seq, voice in enumerate((beacon, 43880000), 1):
-        r.call("RADIO_InitInfo", vfo, 1000, voice)
+        channel(voice, voice, 1)
         r.call("RADIO_SetupRegisters", 1)
+        tones.clear()
         assert regs[0x59] & 0x1000 and regs[0x70] & 0x80
         writes.clear()
         put("gGlobalSysTickCounter", 100 + seq * 1500)
         r.call(due, 0)
+        assert set(tones) == {(0, beacon)}, set(tones)
         assert sum(reg == 0x71 for reg, _ in writes) > 50, "AFSK beacon did not run"
         assert (regs[0x39] << 16 | regs[0x38]) == voice
         assert regs[0x59] & 0x1000, "FM packet receiver did not re-arm"

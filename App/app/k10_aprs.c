@@ -162,7 +162,11 @@ static const char *transmit(const uint8_t *frame, unsigned len, bool automatic)
     struct aprs_modulator tx;
     aprs_modulator_start(&tx, frame, len, 300);
     RADIO_SetTxParameters();
+    // Olafi manual packets keep the TX VFO sub-tone. Timed packets use
+    // the private, tone-free simplex VFO prepared in beacon_due().
+#ifndef ENABLE_OLAFI
     BK4819_WriteRegister(BK4819_REG_51, 0);
+#endif
     BK4819_TransmitTone(false, 1200);
     bool cancelled = !settle(50, automatic);
     uint32_t deadline = SCHEDULER_Cycles();

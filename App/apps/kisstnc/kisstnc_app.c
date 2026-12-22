@@ -128,7 +128,6 @@ static inline volatile uint32_t *hw(uint32_t a){
 #define K_P         2u
 
 /* ---- modulator (APRS TX) ---- */
-#define REG_51      0x51   /* sub-audio: 0 = no CTCSS/DCS               */
 #define REG_70      0x70   /* tone 1: <15> enable, <14:8> gain           */
 #define REG_71      0x71   /* tone 1 frequency, Hz x 10.32444            */
 #define F_MARK      12389u /* 1200 Hz */
@@ -369,7 +368,7 @@ static void transmit(void){
     g.sending=true;
     draw();
     A->tx_set_params();
-    A->bk_write(REG_51,0);                    /* no CTCSS/DCS under the AFSK */
+    /* Keep the TX channel sub-tone set by tx_set_params for host frames. */
     A->tx_tone(1200);
     g.space=0;
     setTone();

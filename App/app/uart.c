@@ -1178,7 +1178,7 @@ void UART_K10_DeleteDecision(bool accept)
             }
         }
     }
-    if (gCpsResult != '+') gCpsPhase = CPS_CANCELLED;
+    if (gCpsResult != '+') K10_CPS_Cancel();
     gCpsDelete = 0;
     gUpdateDisplay = true;
 }
@@ -1191,7 +1191,6 @@ void UART_K10_EndBleSession(void)
 {
 #ifdef ENABLE_OLAFI
     UART_K10_DeleteDecision(false);
-    gCpsPhase = CPS_WAIT_DISPLAY;
 #endif
     k10_ble_handshake = false;
     BLE_Timestamp = 0;
@@ -1424,16 +1423,13 @@ void UART_HandleCommand(uint32_t Port)
 
 #if defined(ENABLE_K10)
 #ifdef ENABLE_OLAFI
-    if (gCpsDelete || gCpsPhase == CPS_CANCELLED) {
-        // Cache only the immediately preceding validated delete request.
-        // UV CPS retries it on EXIT. Do not prompt again or ACK a refusal.
-        // A read, new handshake or different command ends the retry sequence.
+    if (gCpsDelete) {
+        // Exact retransmissions must not extend the pending confirmation.
         if (Port == UART_PORT_BLE && pUART_Command->Header.ID == 0x02c5 &&
             pUART_Command->Header.Size == 12u + rd16(stockBuffer + 4) &&
             !memcmp(stockBuffer, pUART_Command->Data, pUART_Command->Header.Size))
             return;
         UART_K10_DeleteDecision(false);
-        gCpsPhase = CPS_WAIT_DISPLAY;
     }
 #endif
     if (gK10Dialect[Port] != K10_DIALECT_K5 && K10_StockCommand(Port, pUART_Command->Buffer))

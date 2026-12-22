@@ -5,6 +5,10 @@ map, messages, beacons), the radio is its TNC: Bell 202 AFSK 1200 bauds on the
 VFO, KISS over the USB-C cable (USB OTG on the phone side). Any KISS client on a
 computer works the same way (`test/kiss_host.py` is one).
 
+Olafi KISS TNC 1.2 keeps the active channel's TX CTCSS or DCS setting for
+every KISS data frame, including beacons queued by the host. Turn off the
+channel TX tone for tone-free operation. KISS TXDELAY keeps its usual meaning.
+
 Needs the overlay API level 3 serial ports (`APP_CAP_SERIAL`, see
 `App/apps/app_api.h`); older firmware refuses the app.
 

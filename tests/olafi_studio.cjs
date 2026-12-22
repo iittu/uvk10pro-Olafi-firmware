@@ -6,7 +6,7 @@ const {join} = require('node:path');
 
 const root = 'https://studio.test/';
 const digest = raw => createHash('sha256').update(raw).digest('hex');
-const catalogue = ['fm','siradio','aprstx','aprsedit','aprsrx','geonav','olafi_mdc'].map(id => ({id,name:id.toUpperCase()}));
+const catalogue = ['fm','siradio','aprstx','kisstnc','aprsedit','aprsrx','geonav','olafi_mdc'].map(id => ({id,name:id.toUpperCase()}));
 const release = (version,apps) => JSON.stringify({version,apps,defaultApps:['fm'],bundle:'test.zip'});
 
 async function test(page) {
@@ -83,6 +83,13 @@ async function test(page) {
   assert.match(await page.textContent('#app-list'),/OLAFI_MDC/);
   await page.fill('#filter','');
   assert.equal(await page.locator('#app-list input:checked').count(),1);
+  await visit('?apps=aprs-tone#apps');
+  const chosen = page.locator('#app-list label:has(input:checked) span');
+  assert.deepEqual(await chosen.allTextContents(),['APRSTX','KISSTNC']);
+  await page.fill('#filter','kiss');
+  assert.deepEqual(await chosen.allTextContents(),['KISSTNC']);
+  await page.fill('#filter','');
+  assert.deepEqual(await chosen.allTextContents(),['APRSTX','KISSTNC']);
   await visit('?apps=aprsedit#apps');
   assert.equal(await page.locator('#app-list input:checked').count(),1);
   assert.match(await page.textContent('#app-list'),/APRSEDIT/);

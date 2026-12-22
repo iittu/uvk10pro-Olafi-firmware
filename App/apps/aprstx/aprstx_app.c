@@ -347,7 +347,7 @@ static void draw(void){
 static void arm(void){ g.due=g.A->ticks_ms()+(uint32_t)IV_SECONDS[g.iv]*1000u; }
 
 /* ---- one frame on the air ---- */
-static void send(void){
+static void send(bool automatic){
     const app_api_t *A=g.A;
     arm();                               /* also when refused: no retry at each loop */
     build();
@@ -358,7 +358,7 @@ static void send(void){
     draw();
 
     A->tx_set_params();                  /* carrier + PA on the TX VFO          */
-    A->bk_write(REG_51,0);               /* no CTCSS/DCS under the AFSK         */
+    if(automatic) A->bk_write(REG_51,0); /* scheduled beacons remain tone-free */
     A->tx_tone(1200);                    /* tone path on, mic off, 50 ms settle */
     g.space=0;
     setTone();                           /* mark at our level                   */
@@ -398,7 +398,7 @@ static void handleKeys(void){
     bool back=g.fArm;                    /* F then a key: it goes backwards (down) */
     g.fArm=false;
     if(key==APP_KEY_EXIT) g.running=false;
-    else if(key==APP_KEY_MENU||key==APP_KEY_PTT) send();
+    else if(key==APP_KEY_MENU||key==APP_KEY_PTT) send(false);
     else if(key==APP_KEY_0){
         const uint8_t request=APRS_HANDOFF_EDIT_RETURN;
         if(A->handoff(APRS_EDIT_APP_NAME,&request,sizeof request)) g.running=false;
@@ -455,7 +455,7 @@ void app_main(const app_api_t *api){
          * locals here would live on the stack across the inlined calls. */
         /* Beacon: the frame goes when the countdown ends, and the countdown is
          * redrawn about once a second meanwhile. */
-        if(g.iv && (int32_t)(api->ticks_ms()-g.due)>=0){ send(); g.redraw=true; }
+        if(g.iv && (int32_t)(api->ticks_ms()-g.due)>=0){ send(true); g.redraw=true; }
         if(++g.tick>=(g.iv || !g.saved ? BEACON_LOOPS : REFRESH_LOOPS)) g.redraw=true;
         if(g.redraw){ g.redraw=false; g.tick=0; if(!g.saved) build(); draw(); }
         /* Only between packets. The 10 ms SysTick wakes normal sleep,

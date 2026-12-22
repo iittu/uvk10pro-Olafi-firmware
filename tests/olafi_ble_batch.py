@@ -181,6 +181,12 @@ def check(elf):
     write(0,record,20)
     assert read(0,64)[24:40]=="总队885中".encode('gb2312').ljust(16,b'\0')
     print("Step, retries, legacy writer, GB2312 boundaries and protected table diagnostics passed")
+    # The earlier read cancelled this same channel. Ordinary writes should
+    # still work, but a fresh prompt must wait until its refusal expires.
+    assert not r.exchange(request(0x11000, stale))
+    assert not r.byte('gCpsDelete') and r.byte('gCpsResult') == ord('X')
+    for _ in range(1200):
+        r.tick()
     # Disconnect and reconnect cannot reuse the old programming handshake.
     before=bytes(r.nor)
     assert not r.exchange(request(0x11000, stale)) and r.byte('gCpsDelete') == 14
@@ -191,6 +197,11 @@ def check(elf):
     assert r.interruptions, 'A disconnected peer must not keep APRS paused'
     assert bytes(r.nor)==before
     assert r.exchange(hello)[4:8]==struct.pack('<HH',0x2bd,52)
+    assert not r.exchange(request(0x11000, stale), 33)
+    assert not r.byte('gCpsDelete') and r.byte('gCpsResult') == ord('X')
+    assert bytes(r.nor)==before
+    for _ in range(1200):
+        r.tick()
     # A mismatched table still must not receive a success reply.
     assert not r.exchange(request(0x11000,b'\x02'+attrs[1:128]))
     assert not r.exchange(request(0x20000,bytes(64)))

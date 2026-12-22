@@ -10,7 +10,7 @@ which is also the test receiver.
 | Radio app (`aprstx_app.c`) | **v0.1 works on the radio** (2026-09-30); v0.2-v0.7 add and refine the original editor and display; v0.8 introduces APRS Edit; v0.9 moves the complete beacon-profile editor into APRS Edit; v1.0-v1.2 extend comments to five editor lines and 89 characters; v1.3 adds the editable source callsign; v1.4 changes the default comment; v1.5 adds the beacon timer (key 3), **works on the radio** (2026-10-13); v1.7 adds the round trip to APRS Edit; v1.9 uses a live K5Viewer GPS fix when available |
 | On-air test: APRS RX on a second radio, FT3D | **Done** (2026-09-30, v0.1: frames received by a UV-K1 running APRS RX and by the FT3D, first try, default level 66 and twist 0) |
 
-## Olafi K10 Pro, APRS TX 1.13
+## Olafi K10 Pro, APRS TX 1.14
 
 The app sleeps between key polls and samples the battery about once a second
 while idle and again before TX. A stalled bit timer ends TX and disables the
@@ -23,7 +23,7 @@ direct frame takes about 0.6 s. At a 5 s interval that adds up to roughly
 
 ## Station settings on Olafi v1.2.3
 
-Install APRS Edit 1.7 together with TX 1.13. Press 0 from either the built-in
+Install APRS Edit 1.7 together with TX 1.14. Press 0 from either the built-in
 APRS page or TX. Both use the same station and AX.25 encoder. The default
 device is APZK10, the path is direct, and the SSID is 0. Enter a callsign
 before sending. Set Source to GPS to enable live fixes automatically. Loss
@@ -70,9 +70,10 @@ APRS Edit.
 
 ## How it transmits
 
-As the Beacon app keys MCW: `tx_set_params` (carrier + PA on the TX VFO),
-REG_51 = 0 (no CTCSS/DCS under the AFSK), `tx_tone(1200)` (tone path on, mic ADC
-off, 50 ms settle). Then each bit is timed from SysTick, 40000 cycles at 48 MHz
+The app calls `tx_set_params` on the TX VFO. Manual sends keep the channel's
+TX CTCSS or DCS setting. Only a scheduled beacon clears REG_51. The call to
+`tx_tone(1200)` starts the tone path with the mic ADC off and settles for 50 ms.
+Each bit is timed from SysTick, 40000 cycles at 48 MHz
 (exact), and at each NRZI transition the tone frequency REG_71 (1200 Hz = 12389,
 2200 Hz = 22714, the driver's `scale_freq`) and gain REG_70 are rewritten: two
 SPI writes, a few tens of µs out of 833. `tx_mute` + `tx_end` restore RX.

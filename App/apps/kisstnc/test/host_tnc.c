@@ -5,6 +5,7 @@
 #define HOST_TEST
 #define _Static_assert(...)   /* the API size check assumes 32-bit pointers */
 #include <stdio.h>
+#include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 #include "host_hw.h"
@@ -44,7 +45,10 @@ static uint8_t key(void){
     if(key2 && iadc >= 4800u && iadc < 5400u) return APP_KEY_2;
     return iadc > nadc + 9600u * 3u ? APP_KEY_EXIT : APP_KEY_INVALID;
 }
-static void bkw(uint8_t r, uint16_t v){ if(r == 0x71) printf("TONE %llu %u\n", (unsigned long long)hc, v); }
+static void bkw(uint8_t r, uint16_t v){
+    assert(r != 0x51); /* The host frame must leave the selected TX sub-tone alone. */
+    if(r == 0x71) printf("TONE %llu %u\n", (unsigned long long)hc, v);
+}
 static uint16_t bkr(uint8_t r){ (void)r; return 0; }
 static void txtone(uint16_t hz){ (void)hz; printf("TXSTART %llu\n", (unsigned long long)hc); }
 static void txmute(bool m){ if(m) printf("TXEND %llu\n", (unsigned long long)hc); }

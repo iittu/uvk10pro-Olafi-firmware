@@ -1,8 +1,12 @@
 # Olafi · UV-K10 Pro
 
-**Olafi v1.3.7**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=137#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
+**Olafi v1.3.8**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
 
-**[MDC1200 信令 0.3](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=137&apps=olafi_mdc#apps)**　先备份配置、校准和联系人。主屏接收修复需要升级到 v1.3.7。正常开机后连接 USB，点上面的信令链接，再点「仅安装所选 App」。只刷主固件会保留原来的 App。v1.3.5、v1.3.6 也能单独更新信令 App，主屏逻辑仍沿用原版本。
+**[更新 APRS TX 1.14 和 KISS TNC 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138&apps=aprs-tone#apps)**　先备份配置、信道和校准，升级主固件到 v1.3.8。正常开机后连接 USB，打开链接，核对勾选的两个 App，点「仅安装所选 App」。只刷主固件会保留旧 App。
+
+在 FM 信道核对发射频率和发射亚音（T）。内置 APRS 手动发包、APRS TX 按 MENU 或 PTT 发送、KISS TNC 转发主机数据帧时，沿用该信道的发射设置，包括关闭、CTCSS、正向或反向 DCS。只设接收亚音（R）不会开启发射亚音。内置和 APRS TX 自带的定时信标仍不带亚音。KISS 主机发来的定时数据帧也按主机帧处理。寄存器和软件回环已验证，中继开台与解码效果待实测。[反馈 #10](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/10)
+
+**[MDC1200 信令 0.3](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138&apps=olafi_mdc#apps)**　先备份配置、校准和联系人。主屏接收修复需要 v1.3.7 或更高版本。正常开机后连接 USB，点上面的信令链接，再点「仅安装所选 App」。只刷主固件会保留原来的 App。v1.3.5、v1.3.6 也能单独更新信令 App，主屏逻辑仍沿用原版本。
 
 在「电台 → 首尾音」选 MDC，同频 FM 待机。收到有效帧后，主屏在空闲时显示四位十六进制 ID，显示期从解码时起约 5 秒。也可在「应用 → 信令」查看对方 ID 和操作码。已通过 ARM 寄存器及屏幕回放，仍待用真机验证空口接收。[反馈 #9](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/9)
 
@@ -16,16 +20,16 @@
 
 再按一次恢复正常。原来关闭的亚音仍关闭。切换 A/B、换信道或重启会退出直频。默认按键、另一通道、已存信道和发射限制不变。扫描、跨段收发和正在发射时不能切换。
 
-**[更新 APRS Edit 1.7](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=137&apps=aprsedit#apps)**　已有 v1.3.4 至 v1.3.7 的手台正常开机，连接 USB，点「仅安装所选 App」。在内置 APRS 或 APRS TX 中按 `0`，选择子站号、经纬度或路径后按 MENU 查看按键提示。坐标下划线指示当前输入位。无需重刷字库或主固件。单刷主固件不会更新编辑器。
+**[更新 APRS Edit 1.7](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138&apps=aprsedit#apps)**　已有 v1.3.4 至 v1.3.8 的手台正常开机，连接 USB，点「仅安装所选 App」。在内置 APRS 或 APRS TX 中按 `0`，选择子站号、经纬度或路径后按 MENU 查看按键提示。坐标下划线指示当前输入位。无需重刷字库或主固件。单刷主固件不会更新编辑器。
 
 **信道显示**　双守选择「信道名＋频率」后，中文信道名恢复为原来的 12×12 点阵，右侧小字频率保留五位小数。收发时只反白频率，异频发射时显示实际发射频率。底行中间是调制方式、功率和带宽，左侧是发射减接收的频差，右侧 R 和 T 分别是收、发亚音。同频或未设亚音时相应位置留空。
 
 **最近来信**　双行主页上，最近一次正常打开音频的那一路收信结束后显示 LAST。它记住对应的 VFO 和接收频率。切换 A/B 后标记跟着换行，调离该频率后隐藏，下次有效收信时替换，重启清空。扫描、手动监听和未通过亚音的信号不计入。标记不判断对方是否在呼叫你。
 
-**蓝牙写频与删除确认**　先备份信道，再把手台解锁并停在主页。v1.3.7 的蓝牙改动只需更新主固件，字库和信道名格式不变。蓝牙写频兼容原厂格式的 2.5～25 kHz 步进，保留旧编辑器的步进字段。信道名上限为 10 字节，超长时舍去末尾不完整的汉字。
+**蓝牙写频与删除确认**　先备份信道，再把手台解锁并停在主页。v1.3.8 的蓝牙改动只需更新主固件，字库和信道名格式不变。蓝牙写频兼容原厂格式的 2.5～25 kHz 步进，保留旧编辑器的步进字段。信道名上限为 10 字节，超长时舍去末尾不完整的汉字。
 
 1. 在 UV CPS 先读频，再删除一条测试信道并写入。每次只删一条，避免混入其他改动。
-2. 看到「蓝牙删除信道?」后核对信道号、频率和名称，短按 MENU 确认，或按 EXIT 取消。按住 MENU、断开连接、收到其他命令或约 12 秒未确认都会取消。相同请求重发不会延长确认时间。取消后连续重发同一请求不再弹窗，也不会回报删除成功。若要重新操作，请先读频。
+2. 看到「蓝牙删除信道?」后核对信道号、频率和名称，短按 MENU 确认，或按 EXIT 取消。按住 MENU、断开连接、收到其他命令或约 12 秒未确认都会取消。相同请求重发不会延长确认时间。取消后约 12 秒内，最近取消的信道即使在重连、读频后重试，也不会再次弹窗或回报删除成功。手机可能提示超时。若要主动重试，请等 12 秒后重新读频再操作。
 3. 确认后，手台会复核原记录，再执行删除并读回校验。删除当前显示的信道时会重新选台。若手机先超时，请先重新读频核对结果。
 
 单页包含多个删除、同一包要求删除并改写另一条信道、属性不匹配或整条空记录中夹有其他数据时，手台会拒绝该包。原厂扫描表只允许原样回传。已处理的其他包不会自动撤销。
@@ -70,9 +74,9 @@ ARM 回放每秒注入一次 1 毫秒的 GPS 处理占用，11 个有效包中�
 
 内置 APRS 保留弱音频细节，收包时延后 GPS 配置命令。手动切换 A/B 后先守新通道，双守收听结束后约 100 ms 恢复轮询。隐藏菜单的「全部开放」「全部禁用」选中后按 MENU，看到「确认?」再按 MENU 保存，EXIT 取消。全局禁用保留各信道原有锁设置。请仅在获准的频率和条件下发射。
 
-**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 至 v1.3.7 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
+**[更新 Pager TX 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_tx#apps)**　已运行 Olafi v1.2.5 至 v1.3.8 的手台正常开机，连接 USB，点击「仅安装所选 App」。原槽升级，无需卸载或重刷主固件。发中文给 ADVISOR 时选「BP机」。没有拼音候选字时按 `1` 切换为「K5」或「配对」。发给 BB Pager RX 请选择「配对」。
 
-**[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 至 v1.3.7 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
+**[更新 BB Pager RX 1.1](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager_rx#apps)**　已运行 Olafi v1.2.5 至 v1.3.8 的手台正常开机，连接 USB，点击「仅安装所选 App」。保留原传呼号和铃声设置，无需卸载、重刷主固件或更新 Pager TX。收到 K5 的中文传呼后，若仍显示为英文或符号，按 `1` 切换当前消息的中英文显示。
 
 **[安装收发两款 App](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=pager#apps)**　包含 Pager TX 1.2 和 BB Pager RX 1.1。旧版主固件请先备份配置和校准数据，再通过[工作台](https://iittu.github.io/uvk10pro-Olafi-firmware/)升级到 Olafi v1.2.6。 [按键及频率范围](docs/pager.md)
 

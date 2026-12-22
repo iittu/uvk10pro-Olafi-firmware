@@ -4,6 +4,7 @@
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **v1.3.8** | [#10](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/10) 内置 APRS 手动发送、APRS TX 1.14 手动发送和 KISS TNC 1.2 主机帧保留信道发射亚音。定时信标维持原行为。主固件与两个 App 需分别升级。中继空口待复测。[#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 取消蓝牙删除后约 12 秒内，抑制同一信道跨握手、读频及不同写入格式的重复确认。保留短按 MENU 确认和原厂扫描表保护。 |
 | **v1.3.7** | [#9](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/9) 恢复提示音后的信令接收时钟，主屏显示完整四位 ID。信令 0.3 与主屏按 14 字节解码，校验两种极性。v1.3.5 和 v1.3.6 可单独更新 App。空口待复测。[#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 取消蓝牙删除后连续重发不再重复弹窗。原厂扫描表仍只读，写入全部遇到差异仍可能超时。 |
 | **v1.3.6** | [#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 蓝牙删除单条信道须在手台核对号码、频率和名称，短按 MENU 确认，EXIT 或超时取消。读回校验通过再回执，原厂扫描表保持只读。优化串口字段读取与编译选项。字库、88 个 App 和配置格式不变。 |
 | **v1.3.5** | [#8](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/8) APRS Edit 1.7 增加子站号、经纬度和路径按键提示，v1.3.4 可单独更新。[#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 兼容 K8 步进字段，避免信道名末尾截断半个汉字。新增扫描页差异 S 和疑似删除 D 定位，增删信道超时仍待实机验证。 |

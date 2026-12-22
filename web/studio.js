@@ -542,7 +542,12 @@ try {
   // A shared link only selects apps. Installation still requires a click.
   const preset = new URL(location.href).searchParams.get('apps');
   const field=['aprslog','fmwatch','ft8link'];
-  if (!recovery && (preset==='field' || field.includes(preset))) {
+  if (!recovery && preset === 'aprs-tone') {
+    for (const item of manifest.apps) {
+      if (['aprstx', 'kisstnc'].includes(item.id)) selected.add(item.id);
+    }
+    renderApps();
+  } else if (!recovery && (preset==='field' || field.includes(preset))) {
     for(const item of manifest.apps)
       if(preset==='field' ? field.includes(item.id) : item.id===preset) selected.add(item.id);
     $('filter').value=preset==='field'?'':preset;

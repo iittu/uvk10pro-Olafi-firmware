@@ -80,18 +80,22 @@ def check(build):
         assert pending() == 14 and r.nor == old
     def unchanged():
         assert not pending() and not r.replies and r.nor == old
+    def expire():
+        for _ in range(1201):
+            r.call("SysTick_Handler")
     def new_attempt():
         unchanged()
         assert not request(0x11000, attrs)
         unchanged()
         hello()
+        expire()
     prompt()
     show()
     r.fail = True
     key(menu)
     r.fail = False
-    new_attempt()
     assert r.byte("gCpsResult") == ord("!")
+    new_attempt()
     # A previously held key or a release without a fresh press cannot consent.
     prompt()
     put("gKeyReading1", menu)
@@ -112,12 +116,25 @@ def check(build):
         assert all(any(frame[n*128:(n+1)*128]) for n in (1, 3, 5, 7))
     key(back)
     unchanged()
-    # UV CPS retries twice after EXIT (#5). Neither retry may reopen the prompt.
+    # Simulate two immediate retries after EXIT (#5).
     for _ in range(2):
         assert not request(0x11000, attrs)
         unchanged()
         assert r.byte("gCpsResult") == ord("X")
+    # A new handshake, an intervening read or a different wire representation
+    # for the same channel must not bypass the refusal or restart its timer.
+    put("k10_ble_handshake", 0)  # simulate a fresh BLE session
+    token += 1
+    hello()
+    assert not request(0x11000, attrs)
+    unchanged()
     assert read(13*64,64) != bytes([255])*64
+    for _ in range(1000):
+        r.call("SysTick_Handler")
+    assert not request(13*64, bytes(64))
+    unchanged()
+    for _ in range(201):
+        r.call("SysTick_Handler")
     prompt()
     show()
     key(menu, True)
@@ -135,6 +152,7 @@ def check(build):
     show()
     hello()
     assert not pending() and r.nor == old
+    expire()
     for field, value in (("gScreenToDisplay", 1), ("gCurrentFunction", tx),
                          ("gLowBattery", 1), ("gK10ChannelProgramming", 0)):
         prompt()
@@ -157,6 +175,7 @@ def check(build):
     key(menu)
     r.nor[a] ^= 1
     unchanged()
+    expire()
     for conflict in (255, 4):
         page = attrs.copy()
         page[14] = conflict
@@ -178,6 +197,7 @@ def check(build):
     assert r.byte("gCpsResult") == ord("S")
     assert int.from_bytes(r.cpu.mem_read(r.sym["gCpsAddress"],4),"little") == 0x1602e
     unchanged()
+    expire()
     # Deleting the currently selected channel must reload it, not leave a
     # dismissed entry available to the next PTT.
     r.cpu.mem_write(ee, struct.pack("<HH",13,1))
