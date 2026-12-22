@@ -1,13 +1,13 @@
 {
   "target": "UV-K10 Pro GPS + SW",
-  "version": "v1.3.7",
+  "version": "v1.3.8",
   "bundle": "Olafi-K10-Pro.zip",
   "configSchema": "Olafi-K10-Pro/2",
-  "commit": "b5a390440c2b6060817497282812242c1e5391d7",
+  "commit": "3a012dfa311af8750b4e191aa22efb185dc167d6",
   "firmware": {
     "file": "Olafi-K10-Pro.bin",
-    "bytes": 122800,
-    "sha256": "6497801b9a3bf4d98a2a298321087615c00eb65760219ba7edb3385fa57d1dd2"
+    "bytes": 122788,
+    "sha256": "6f43a2db33ad9031d13a893f09e84fd05f51de6ad617580195d44a59996a9f75"
   },
   "lcd": {
     "file": "OlafiLCD.bin",
@@ -157,15 +157,15 @@
     },
     {
       "name": "APRS TX",
-      "code": 3236,
+      "code": 3248,
       "assets": 3233,
       "api_min": 3,
-      "sha256": "7d43c0302c248fbe8e1a1efe3e3c70d72524ee18bd6bee703cf1205cfc1b485e",
+      "sha256": "29e580a85d2de49404b1d6ca9156322c9e98c69a4c1716e1ccbd48d0574ac996",
       "needsBeam": false,
       "id": "aprstx",
-      "label": "APRS TX 1.13 · 定时信标",
+      "label": "APRS TX 1.14 · 发射亚音与定时信标",
       "file": "apps/aprstx.app",
-      "bytes": 6533
+      "bytes": 6545
     },
     {
       "name": "ATIS DSC RX",
@@ -553,15 +553,15 @@
     },
     {
       "name": "KISS TNC",
-      "code": 3404,
+      "code": 3396,
       "assets": 339,
       "api_min": 3,
-      "sha256": "140edf46a16f483cfa41d484cb9e1bc53b110d5d1c2d09530f5c50c8069b801d",
+      "sha256": "96573c6775cec900c7043a7f4075e16dedc7470a38064b9050f18614a251c122",
       "needsBeam": false,
       "id": "kisstnc",
-      "label": "KISS TNC",
+      "label": "KISS TNC 1.2 · 信道发射亚音",
       "file": "apps/kisstnc.app",
-      "bytes": 3807
+      "bytes": 3799
     },
     {
       "name": "KLink",
