@@ -1,4 +1,4 @@
-import {appPacks} from './app-packs.js?studio=5';
+import {appPacks} from './app-packs.js?studio=6';
 import {sha} from './backup.js';
 
 async function download(url) {

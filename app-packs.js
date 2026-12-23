@@ -13,6 +13,19 @@ const mdc03 = {
 };
 
 export const appPacks = {
+  "19b9decdc918e512ebf3149eb1e4e4b14c0380ce253b98661381863ac1243974": [
+    {
+      "id": "kisstnc",
+      "name": "KISS TNC",
+      "label": "KISS TNC 1.3 · 收发频率与发射亚音",
+      "code": 3472,
+      "assets": 339,
+      "sha256": "20a656c18db98755463cc8fcc8c0731e089cb766671ef41397ccbe9238c589f1",
+      "file": "apps/kisstnc-v1.3/KISSTNC.app",
+      "bytes": 3875,
+      "replaces": "96573c6775cec900c7043a7f4075e16dedc7470a38064b9050f18614a251c122"
+    }
+  ],
   "c7b3c67a4f28d449c3c23352aacfab1978cdcb8d81c2f93ee422450e2c1dd922": [mdc03],
   "86532ae6e63b74df74046f66e82718a6b63f07b8939b92df36dbd86b20c06ce0": [mdc03],
   "41f6b609e77b699e332bc29ebc529ddb4bd1ded11c7044c1cb9ad6d74ff9a406": [
