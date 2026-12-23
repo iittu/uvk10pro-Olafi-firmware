@@ -90,6 +90,10 @@ async function test(page) {
   assert.deepEqual(await chosen.allTextContents(),['KISSTNC']);
   await page.fill('#filter','');
   assert.deepEqual(await chosen.allTextContents(),['APRSTX','KISSTNC']);
+  await visit('?apps=kisstnc#apps');
+  assert.deepEqual(await chosen.allTextContents(),['KISSTNC']);
+  await page.fill('#filter','');
+  assert.deepEqual(await chosen.allTextContents(),['KISSTNC']);
   await visit('?apps=aprsedit#apps');
   assert.equal(await page.locator('#app-list input:checked').count(),1);
   assert.match(await page.textContent('#app-list'),/APRSEDIT/);

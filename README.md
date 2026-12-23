@@ -2,9 +2,11 @@
 
 **Olafi v1.3.8**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
 
-**[更新 APRS TX 1.14 和 KISS TNC 1.2](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138&apps=aprs-tone#apps)**　先备份配置、信道和校准，升级主固件到 v1.3.8。正常开机后连接 USB，打开链接，核对勾选的两个 App，点「仅安装所选 App」。只刷主固件会保留旧 App。
+**[单独更新 KISS TNC 1.3](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138k13&apps=kisstnc#apps)**　已有 v1.3.8 的手台正常开机并连接 USB，点「仅安装所选 App」。待机显示 RX 下行频率，主机发包时显示 TX 上行频率，结束后恢复 RX。频率保留五位小数。显示值取自当前信道设置，实际射频输出需另行测量。原 v1.3.8 离线包仍含 KISS TNC 1.2。
 
-在 FM 信道核对发射频率和发射亚音（T）。内置 APRS 手动发包、APRS TX 按 MENU 或 PTT 发送、KISS TNC 转发主机数据帧时，沿用该信道的发射设置，包括关闭、CTCSS、正向或反向 DCS。只设接收亚音（R）不会开启发射亚音。内置和 APRS TX 自带的定时信标仍不带亚音。KISS 主机发来的定时数据帧也按主机帧处理。寄存器和软件回环已验证，中继开台与解码效果待实测。[反馈 #10](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/10)
+**[更新 APRS TX 1.14 和 KISS TNC 1.3](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138&apps=aprs-tone#apps)**　先备份配置、信道和校准，升级主固件到 v1.3.8。正常开机后连接 USB，打开链接，核对勾选的两个 App，点「仅安装所选 App」。只刷主固件会保留旧 App。
+
+在 FM 信道核对发射频率和发射亚音（T）。内置 APRS 手动发包、APRS TX 按 MENU 或 PTT 发送、KISS TNC 转发主机数据帧时，沿用该信道的发射设置，包括关闭、CTCSS、正向或反向 DCS。只设接收亚音（R）不会开启发射亚音。内置和 APRS TX 自带的定时信标仍不带亚音。KISS 主机发来的定时数据帧也按主机帧处理。报告者实测内置 APRS 和 APRS TX 可经两座中继转发，在接收端静噪设为 0 时音频 TNC 能解码。KISS TNC 的异频收发已通过 ARM 回放，仍待实机复测。[反馈 #10](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/10)
 
 **[MDC1200 信令 0.3](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138&apps=olafi_mdc#apps)**　先备份配置、校准和联系人。主屏接收修复需要 v1.3.7 或更高版本。正常开机后连接 USB，点上面的信令链接，再点「仅安装所选 App」。只刷主固件会保留原来的 App。v1.3.5、v1.3.6 也能单独更新信令 App，主屏逻辑仍沿用原版本。
 

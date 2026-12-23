@@ -17,7 +17,7 @@ class AppRadio(OlafiDisplay):
         self.nor[addr:addr+size] = self.cpu.mem_read(buf, size)
 
 
-def setup(build, apps, audio=None):
+def setup(build, apps, audio=None, *, radio=False):
     r = AppRadio(build)
     cpu = r.cpu
     cpu.mem_map(0xe000e000, 0x1000)
@@ -41,6 +41,8 @@ def setup(build, apps, audio=None):
                  "ST7565_BlitScreen", "RADIO_SetupRegisters",
                  "BK4819_ReadRegister", "BK4819_WriteRegister", "app_backlight_on",
                  "app_serial_flush"):
+        if radio and name in ("RADIO_SetupRegisters", "BK4819_ReadRegister", "BK4819_WriteRegister"):
+            continue
         if name in r.sym:
             stub(name)
     stub("app_af_capture_sample", lambda: audio.popleft() if audio else 2048)

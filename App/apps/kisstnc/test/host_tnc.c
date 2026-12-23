@@ -57,6 +57,7 @@ static uint32_t ticks(void){ return (uint32_t)(hc / 48000u); }
 static uint32_t rnd(void){ return 0; }       /* p-persistence: always this slot */
 static int16_t rssi(void){ return -90; }
 static uint32_t rxf(void){ return 14480000u; }
+static uint32_t txf(void){ return 14541250u; }
 static uint16_t aread(uint16_t off, void *buf, uint16_t len){
     if(off >= nassets) return 0; if(len > nassets - off) len = (uint16_t)(nassets - off);
     memcpy(buf, assets + off, len); return len;
@@ -86,7 +87,7 @@ int main(int argc, char **argv){
     api.display_clear = nop; api.status_clear = nop; api.blit_full = nop; api.blit_status = nop;
     api.get_key = key; api.delay_ms = dly; api.print_normal = pn; api.print_inverse = pi;
     api.rssi_dbm = rssi; api.bk_read = bkr; api.bk_write = bkw; api.set_agc = nopb; api.set_af = nop8;
-    api.audio_path = nopb; api.rx_freq = rxf; api.cfg_load = cfgl; api.cfg_save = cfgs;
+    api.audio_path = nopb; api.rx_freq = rxf; api.tx_freq = txf; api.cfg_load = cfgl; api.cfg_save = cfgs;
     api.draw_battery = nop; api.battery_sample = nop; api.backlight_on = nop; api.backlight_update = nop;
     api.tx_state = txstate; api.tx_set_params = nop; api.tx_tone = txtone; api.tx_mute = txmute; api.tx_end = nop;
     api.boot_callsign = call; api.ticks_ms = ticks; api.rand32 = rnd; api.asset_read = aread;

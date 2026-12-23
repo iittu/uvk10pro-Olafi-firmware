@@ -530,11 +530,19 @@ static void draw(void){
         *putu(put(o,T(t,T_RE)),g.nRe)='\0';
         A->print_normal(s,0,0,5);
     }
-    /* the RX frequency (10 Hz units) as MHz with 3 decimals (f >= 1 MHz) */
-    { char *e=putu(s,A->rx_freq())-2;
-      e[1]='\0';
-      for(uint8_t k=0;k<3u;k++,e--) e[0]=e[-1];
-      e[0]='.'; }
+    /* Show the frequency selected for this phase, including 10 Hz digits.
+     * Read the effective VFO so split and temporary direct modes agree. */
+    const uint32_t freq=g.sending ? A->tx_freq() : A->rx_freq();
+    o=put(s,g.sending ? "TX " : "RX ");
+    if(freq>=100000u){
+        char *end=putu(o,freq);
+        o=end;
+        for(uint8_t k=0;k<5u;k++,o--) o[0]=o[-1];
+        *o='.';
+        *put(end+1," MHz")='\0';
+    } else {
+        *put(o,"--")='\0';
+    }
     A->print_normal(s,0,0,4);
     A->print_normal(T(t,T_KEYS),0,0,6);
     A->blit_status();
