@@ -220,6 +220,7 @@ uint8_t gCpsPhase;
 static channel_t original;
 static uint16_t refused;
 static uint32_t refused_at;
+enum { DELETE_RETRY_IDLE_TICKS = 30u * 100u };  // 10 ms scheduler ticks
 
 void K10_CPS_Cancel(void)
 {
@@ -230,9 +231,12 @@ void K10_CPS_Cancel(void)
 // Allow LTO to share each caller's rejection path on the 120 KiB target.
 static inline __attribute__((always_inline)) bool request_delete(unsigned number)
 {
-    // UV CPS can retry across a read or handshake, using either the
-    // attribute byte or the channel record. Never renew the refusal on retry.
-    if (number == refused && SCHEDULER_GetTick10ms() - refused_at < 1200u) {
+    // UV CPS can retry more than 12 s after EXIT, sometimes using
+    // a new handshake or record format. Only a validated retry for this
+    // channel restarts the quiet period. Never renew a pending prompt.
+    const uint32_t now = SCHEDULER_GetTick10ms();
+    if (number == refused && now - refused_at < DELETE_RETRY_IDLE_TICKS) {
+        refused_at = now;
         gCpsResult = 'X';
         return false;
     }

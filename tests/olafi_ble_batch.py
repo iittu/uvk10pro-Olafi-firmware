@@ -185,7 +185,7 @@ def check(elf):
     # still work, but a fresh prompt must wait until its refusal expires.
     assert not r.exchange(request(0x11000, stale))
     assert not r.byte('gCpsDelete') and r.byte('gCpsResult') == ord('X')
-    for _ in range(1200):
+    for _ in range(3000):
         r.tick()
     # Disconnect and reconnect cannot reuse the old programming handshake.
     before=bytes(r.nor)
@@ -200,7 +200,12 @@ def check(elf):
     assert not r.exchange(request(0x11000, stale), 33)
     assert not r.byte('gCpsDelete') and r.byte('gCpsResult') == ord('X')
     assert bytes(r.nor)==before
-    for _ in range(1200):
+    for _ in range(1500):
+        r.tick()
+    assert not r.exchange(request(0x11000, stale), 64)
+    assert not r.byte('gCpsDelete') and r.byte('gCpsResult') == ord('X')
+    assert bytes(r.nor)==before
+    for _ in range(3000):
         r.tick()
     # A mismatched table still must not receive a success reply.
     assert not r.exchange(request(0x11000,b'\x02'+attrs[1:128]))

@@ -148,7 +148,7 @@ def package(output, screenshot):
         raise ValueError("Invalid K10 vector table or image size")
     labelled = BUILD / "Olafi-K10-Pro.bin"
     shutil.copyfile(image, labelled)
-    manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.3.8", "bundle": "Olafi-K10-Pro.zip",
+    manifest = {"target": "UV-K10 Pro GPS + SW", "version": "v1.3.9", "bundle": "Olafi-K10-Pro.zip",
                 "configSchema": "Olafi-K10-Pro/2",
                 "commit": git("rev-parse", "HEAD"), "firmware": artifact(labelled, output),
                 "lcd": artifact(BUILD / "OlafiLCD.bin", output), "defaultApps": DEFAULT, "beam": True, "apps": []}
@@ -157,15 +157,25 @@ def package(output, screenshot):
         if component["sha256"] != info["sha256"]:
             raise ValueError(f"App changed after verification: {info['id']}")
         manifest["apps"].append({**info, **component})
-    # Pin the standalone update shared by 1.3.5 and 1.3.6. Future app
-    # builds must not overwrite a binary referenced by an older catalogue.
-    mdc = next(item for item in manifest["apps"] if item["id"] == "olafi_mdc")
-    if mdc["sha256"] == "a349e5b9d7a4f6cfa3ce7d6d360cdf18c19c608f3e912ba394ea82d49c0bed08":
-        pinned = output / "apps/olafi_mdc-v0.3/OlafiMDC.app"
-        pinned.parent.mkdir(exist_ok=True)
-        if pinned.exists() and hashlib.sha256(pinned.read_bytes()).hexdigest() != mdc["sha256"]:
-            raise ValueError("MDC 0.3 standalone path already contains a different app")
-        shutil.copyfile(output / mdc["file"], pinned)
+    # Preserve immutable Studio replacements for v1.3.5/6 (MDC) and
+    # v1.3.8 (KISS). Only the exact standalone build may populate its path.
+    pins = {
+        "olafi_mdc": ("apps/olafi_mdc-v0.3/OlafiMDC.app",
+                      "a349e5b9d7a4f6cfa3ce7d6d360cdf18c19c608f3e912ba394ea82d49c0bed08"),
+        "kisstnc": ("apps/kisstnc-v1.3/KISSTNC.app",
+                    "20a656c18db98755463cc8fcc8c0731e089cb766671ef41397ccbe9238c589f1"),
+    }
+    for item in manifest["apps"]:
+        if item["id"] not in pins:
+            continue
+        path, digest = pins[item["id"]]
+        pinned = output / path
+        if pinned.exists():
+            if hashlib.sha256(pinned.read_bytes()).hexdigest() != digest:
+                raise ValueError(f"Standalone app checksum mismatch: {path}")
+        elif item["sha256"] == digest:
+            pinned.parent.mkdir(exist_ok=True)
+            shutil.copyfile(output / item["file"], pinned)
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     (output / ".nojekyll").touch()
     with ZipFile(output / manifest["bundle"], "w", ZIP_DEFLATED) as zipfile:

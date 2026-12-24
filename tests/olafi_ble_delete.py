@@ -80,15 +80,45 @@ def check(build):
         assert pending() == 14 and r.nor == old
     def unchanged():
         assert not pending() and not r.replies and r.nor == old
-    def expire():
-        for _ in range(1201):
+    def advance(ticks):
+        for _ in range(ticks):
             r.call("SysTick_Handler")
+    def expire():
+        advance(3000)
     def new_attempt():
         unchanged()
         assert not request(0x11000, attrs)
         unchanged()
         hello()
         expire()
+    # UV CPS retries M0013 more than 12 s after EXIT (#5). Check a new
+    # handshake as well as the equivalent record form, across tick wrap.
+    m13 = bytearray(read(0x11000, 128))
+    m13[12] = 255
+    r.cpu.mem_write(r.sym["gGlobalSysTickCounter"], struct.pack("<I", 0xfffffc00))
+    assert not request(0x11000, m13) and pending() == 13
+    show()
+    key(back)
+    unchanged()
+    for ticks, addr, payload in ((1500, 0x11000, m13), (1800, 12*64, bytes(64)),
+                                 (2999, 0x11000, m13)):
+        advance(ticks)
+        assert not request(addr, payload)
+        assert not pending(), f"M0013 prompted again after {ticks/100:g}s"
+        unchanged()
+        assert r.byte("gCpsResult") == ord("X")
+        hello()
+        assert read(12*64, 64) != bytes([255])*64
+    # Reads don't extend the refusal. A fresh prompt is possible only
+    # after 30 s without another delete for this channel.
+    advance(2999)
+    assert read(12*64, 64) != bytes([255])*64
+    advance(1)
+    assert not request(0x11000, m13) and pending() == 13
+    show()
+    key(back)
+    unchanged()
+    # A different target can still be reviewed immediately.
     prompt()
     show()
     r.fail = True
@@ -122,19 +152,17 @@ def check(build):
         unchanged()
         assert r.byte("gCpsResult") == ord("X")
     # A new handshake, an intervening read or a different wire representation
-    # for the same channel must not bypass the refusal or restart its timer.
+    # for the same channel must not bypass the refusal.
     put("k10_ble_handshake", 0)  # simulate a fresh BLE session
     token += 1
     hello()
     assert not request(0x11000, attrs)
     unchanged()
     assert read(13*64,64) != bytes([255])*64
-    for _ in range(1000):
-        r.call("SysTick_Handler")
+    advance(1000)
     assert not request(13*64, bytes(64))
     unchanged()
-    for _ in range(201):
-        r.call("SysTick_Handler")
+    expire()
     prompt()
     show()
     key(menu, True)
@@ -218,13 +246,24 @@ def check(build):
     assert read(13*64,64) == bytes([255])*64
     # Upper bound, an empty peer, and explicit all-FF or all-zero records.
     for addr, data, number in ((0x113ff,b"\xff",1024),
-                               (12*64,bytes(128),13), (14*64,bytes([255])*64,15)):
+                               (14*64,bytes([255])*64,15), (12*64,bytes(128),13)):
         assert not request(addr,data) and pending() == number
         show()
         key(menu)
         assert r.replies == [ack(addr)]
         assert read((number-1)*64,64) == b"\xff"*64
+    # A20527 S can follow an already acknowledged M0013 deletion. Never
+    # report a changed scan table as stored or undo an approved deletion.
+    deleted = bytes(r.nor)
+    assert not request(0x16000, scan)
+    assert r.byte("gCpsResult") == ord("S") and not r.replies
+    assert int.from_bytes(r.cpu.mem_read(r.sym["gCpsAddress"],4),"little") == 0x1602e
+    assert r.nor == deleted and read(12*64, 64) == bytes([255])*64
+    assert read(0x16000, 128) == old[0x16000:0x16080]
+    assert request(0x16000, old[0x16000:0x16080]) == ack(0x16000)
+    assert r.nor == deleted
     assert r.nor[:0xc0000] == old[:0xc0000]
+    print("M0013 delayed retries, 30s inactivity, clock wrap and post-delete A20527 S passed")
     print("BLE deletion: explicit confirmation, expiry, cancellation, stale snapshots, page ACK and isolated NOR writes passed")
 
 

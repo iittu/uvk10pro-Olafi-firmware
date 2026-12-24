@@ -92,7 +92,7 @@ enable_feature(ENABLE_K10_TX)   # K10 TX path checked against stock 0x8006a98:
                                 # PA6 + GPIO2 audio off; same as K5/K1
 if(ENABLE_K10)
     if(ENABLE_OLAFI)
-        set(olafi_release "v1.3.8")
+        set(olafi_release "v1.3.9")
         target_compile_definitions(App INTERFACE OLAFI_NAME="Olafi" OLAFI_VERSION="${olafi_release}" OLAFI_SERIAL_VERSION="${olafi_release}")
     endif()
     target_compile_definitions(App INTERFACE "TONTO_VERSION=\"v${PROJECT_VERSION}\"")
