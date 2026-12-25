@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Marshmallow Colorful · 更新日志</title>
+<style>
+*{box-sizing:border-box}
+body{background:#10151b;color:#f1f5f8;margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:960px;padding:32px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid #2b3844;padding-bottom:18px;margin-bottom:24px}
+small{color:#59ceff;font:600 13px ui-monospace,monospace;letter-spacing:.1em}
+h1{margin:6px 0 0;font-size:30px;letter-spacing:-.03em}
+h2{margin:28px 0 10px;font-size:20px;color:#73deff;border-bottom:1px solid #22303c;padding-bottom:6px}
+h3{margin:20px 0 8px;font-size:17px;color:#eef4fa}
+p,li{color:#c4d2df;font-size:14px}
+ul{margin:8px 0 14px;padding-left:20px}
+li{margin:5px 0}
+a{color:#73deff;text-decoration:none}
+a:hover{text-decoration:underline}
+code{background:#1a242f;color:#bfe7ff;padding:1px 5px;border-radius:3px;font:13px ui-monospace,monospace}
+.badge{display:inline-block;background:#192836;color:#73deff;border:1px solid #2b455b;border-radius:4px;padding:1px 7px;font:600 12px ui-monospace,monospace;margin-left:8px;vertical-align:middle}
+.note{background:#16202a;border-left:3px solid #59ceff;padding:10px 14px;border-radius:0 4px 4px 0;margin:12px 0;color:#d6e4f0;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #23303d;vertical-align:top}
+th{color:#86d8ff;font-weight:600;white-space:nowrap}
+td:first-child{white-space:nowrap;font-family:ui-monospace,monospace;color:#eef4fa}
+footer{margin-top:32px;padding-top:16px;border-top:1px solid #23303d;font-size:13px;color:#8fa4b7}
+@media(max-width:720px){main{padding:18px}}
+</style>
+<main>
+<header>
+  <div>
+    <small>UV-K10 PRO　/　MARSHMALLOW COLORFUL</small>
+    <h1>固件更新日志</h1>
+  </div>
+  <nav>
+    <a href="./">← 返回 v0.0.20 刷机页</a>　
+    <a href="SHA256SUMS">文件校验值</a>　
+    <a href="NOTICE.txt">许可与声明</a>
+  </nav>
+</header>
+
+<div class="note">
+  本页与 <code>iittu/uvk10-marshmallow</code> 仓库中的 <code>CHANGELOG.md</code> 保持同步，记录 UV-K10 Pro 240×240 ST7789（T154B7-H12-07 V2）彩屏固件自实机基线 SWF 至最新 Colorful 版本的演进。
+</div>
+
+<h2>Colorful 系列（PA15 / 12 针转接板 &amp; 多主题架构）</h2>
+
+<h3>v0.0.20 · 六主题精修与字库/页面全面重构 <span class="badge">2026-12-25</span></h3>
+<p><em>离线 ARM Cortex-M0+ Unicorn 仿真与模拟 USB 全套回归通过，尚待物理实机刷写与射频验证。</em></p>
+<ul>
+  <li><strong>6 套独立风格主题</strong>：新增 <strong>05 森林战术（Field Olive）</strong> 与全新独立架构 <strong>06 钛灰精密（Titanium Pro，<code>menu_style == 4</code>）</strong>（瑞士建筑精密 / 莱卡仪器风：零圆角极细线框、莱卡信号橙 <code>#FC6C2C</code>、分屏聚焦主菜单、3 px 左竖焦点条、游标刻度尺 S 表与滑块、方形同心靶点单选、2×2 十字准线应用宫格）；主题选择器单屏无滚动展示全部 01–06 项。</li>
+  <li><strong>视口整体下移 5 px，非点亮区永久纯黑</strong>：240×180 有效视口移至物理 <code>y = 35..214</code>，瀑布硬件卷动窗口同步改为 <code>(48, 72, 200)</code>；ST7789 硬件极性锁定面板校准值，开启反色时仅在驱动与合成器中对有效视口像素按位取反，确保上下非点亮边区在任何主题与反色下恒为 <code>#000000</code>。</li>
+  <li><strong>全链路纯 OFL 开源字库重构</strong>：改用 FreeType 像素网格对齐（<code>Noto Sans SC</code> / <code>Barlow Semi Condensed</code> / <code>Oxanium</code> / <code>Liberation</code>）与零除法 Gamma 2.0 混合，移除 8× 缩放振铃与模糊 2× 放大；403 个 UI 汉字 100% 覆盖，<code>ACCENT</code> 升级为 8×16 消除右边界裁切，小数点与数字基线齐平。</li>
+  <li><strong>斜边 Gamma 2.0 抗锯齿与小图标全量统一</strong>：新增原生 <code>SLANT</code> / <code>BEVEL</code> 亚像素抗锯齿面元消除琥珀卡片与仪器斜边阶梯锯齿；重绘顶栏状态图标（GPS / BT / Lock / 电量）及全部 24 枚 UI 图标 + 9 枚标记，统一光学高度（11.5 px）、笔划粗细（1.45 px）与中线（y = 9.5）。</li>
+  <li><strong>深层菜单 13 分类 190 项全遍历治理</strong>：统一 <code>UI_MENU_FormatChoice</code> 实时右侧值渲染，修复空字段回落裸 <code>TFT_Form</code> 及 <code>MENU_ABR_MAX</code> 嵌入式 NUL 误显英文 <code>Dim level</code> 缺陷；编辑态收口为 2–6 项单选卡、标尺滑块、<code>&lt; &gt;</code> 切换卡与红色警示确认卡，原生彩色化英文/拼音命名、GPS 与内置 APRS。</li>
+  <li><strong>兼容升级与配套应用</strong>：24 B <code>ThemePrefs</code>（tag <code>0x33</code>）自动无损迁移 v0.0.11–v0.0.19 旧记录；248 KiB <code>ThemePack.bin</code> 自动校验并替换 v0.0.17 / 18 / 19 全 62 扇区；配套升级 <code>T154 2.5</code> 应用（<code>aprsrx</code> / <code>geonav</code> / <code>fm</code> / <code>aprstx</code>）与流线化在线刷机页。</li>
+</ul>
+
+<table>
+  <thead><tr><th>版本</th><th>日期</th><th>主要变化</th></tr></thead>
+  <tbody>
+    <tr><td>v0.0.19</td><td>2026-12-24</td><td>精修 4 套主题下 25 个核心页面的排版、间距与对比度；配套发布 BroadcastFM 与 APRS TX 2.4。</td></tr>
+    <tr><td>v0.0.18</td><td>2026-12-24</td><td>时钟、扫描仪、仪表、应用列表及恢复页面全面适配 4 套主题。</td></tr>
+    <tr><td>v0.0.17</td><td>2026-12-24</td><td>比例拉丁掩码、共享 Oxanium 轮廓与专用 APRS 排版，优化 GeoNav 与 APRS 间距；配套 T154 2.2 应用。</td></tr>
+    <tr><td>v0.0.16</td><td>2026-12-24</td><td>校准 Mono 标题与导航方位基线、恢复报文笔重，微调琥珀细节并配套 T154 2.1 应用。</td></tr>
+    <tr><td>v0.0.15</td><td>2026-12-24</td><td>调整四套布局表盘字重、中文排版与原始矢量图标路径，新增笔划覆盖率自动化校验。</td></tr>
+    <tr><td>v0.0.14</td><td>2026-12-24</td><td>对齐表盘、菜单、输入与仪器页几何尺寸，优化「显示」菜单常用项排序。</td></tr>
+    <tr><td>v0.0.13</td><td>2026-12-24</td><td>第 4 主题统一重制为藏蓝配青色焦点的「深海青（Deep Sea）」。</td></tr>
+    <tr><td>v0.0.12</td><td>2026-12-24</td><td>原生覆盖掩码重建字库图集与各主题独立页面几何，配套 ARM 全帧画廊与离线安装器。</td></tr>
+    <tr><td>v0.0.11</td><td>2026-12-24</td><td>引入 4 套可切换主题、每主题 3 档独立配色滑块与配对 NOR 主题包安装器。</td></tr>
+    <tr><td>v0.0.10</td><td>2026-12-23</td><td>背光、PTT 返收恢复与引脚诊断切换至 G 通道（PA15 / TIM2_CH1，20 kHz PWM），新增 <code>#</code> + 长按 <code>EXIT</code> 应急重初始化。</td></tr>
+    <tr><td>v0.0.09</td><td>2026-12-22</td><td>保持 48 MHz 主频，单次 PA 边沿背光限制，返收校验 PB5 并提供只读亮度报告。</td></tr>
+    <tr><td>v0.0.08</td><td>2026-12-22</td><td>新增「显示 → H TX PWM」，为 H / T 档单独设置发射前背光占空比上限（默认 47%）。</td></tr>
+    <tr><td>v0.0.07</td><td>2026-12-22</td><td>PTT 期间保持 PA13 键盘灯原状态，功放关闭后异常时自动重建 TIM3/PB5 PWM。</td></tr>
+    <tr><td>v0.0.06</td><td>2026-12-22</td><td>绘制发射画面前限制背光至菜单 20% 并保持 PWM 周期连续，PA 关闭或取消后立即恢复。</td></tr>
+    <tr><td>v0.0.05</td><td>2026-12-22</td><td>发射前背光上限从菜单 50% 下调至 25%。</td></tr>
+    <tr><td>v0.0.04</td><td>2026-12-22</td><td>重映射正常/低亮亮度刻度（1% 对应旧 45%），发射上限 50%，普通扫描瀑布改用局部底噪。</td></tr>
+    <tr><td>v0.0.03</td><td>2026-12-22</td><td>「显示」新增背光亮度、低亮档与低亮时间，自动背光到期平滑降至低亮档。</td></tr>
+    <tr><td>v0.0.02</td><td>2026-12-22</td><td>发射期间暂停背光倒计时、返收唤醒重绘；频谱监听按锁定频点实采滚动并显示计时。</td></tr>
+    <tr><td>v0.0.01</td><td>2026-12-21</td><td>基于 ND41 适配 12 针转接板（D/C PB2、CS PF2、LEDK PB5、外部复位）。</td></tr>
+  </tbody>
+</table>
+
+<h2>ND 维修台与频谱演进系列（旧飞线倒装硬件）</h2>
+<table>
+  <thead><tr><th>版本</th><th>日期</th><th>主要变化</th></tr></thead>
+  <tbody>
+    <tr><td>ND41</td><td>2026-12-21</td><td>按实测接收曲线设定固定采样时刻，扫描显示相对强度、收听显示 dBm。</td></tr>
+    <tr><td>ND40</td><td>2026-12-20</td><td>恢复射频时序，频谱换频后等待 1 ms 获取新鲜 RSSI。</td></tr>
+    <tr><td>ND39</td><td>2026-12-20</td><td>信号消失自动静音并续扫，监听期间保留全段实测瀑布色彩。</td></tr>
+    <tr><td>ND38</td><td>2026-12-20</td><td>自适应底噪门限自动监听（AU）、连续瀑布与简化刷机页。</td></tr>
+    <tr><td>ND37</td><td>2026-12-20</td><td>实时锁定峰值电平、中位数底噪估计与 64 点渐进曲线预览。</td></tr>
+    <tr><td>ND36</td><td>2026-12-20</td><td>恢复 ND33 频谱扫描与瀑布路径，保留自动锁峰与彩屏应用。</td></tr>
+    <tr><td>ND35</td><td>2026-12-20</td><td>原生彩屏 APRS RX / GeoNav、全轮瀑布与在线工作台诊断。</td></tr>
+    <tr><td>ND34</td><td>2026-12-20</td><td>全局离线 72 MHz 时钟与默认自动峰值监听，离线吞吐提升 56.8%。</td></tr>
+    <tr><td>ND33</td><td>2026-12-20</td><td>USB 感知 48/72 MHz 切换与两行硬件滚动瀑布图。</td></tr>
+    <tr><td>ND32</td><td>2026-12-19</td><td>频谱锁峰/自动监听（WF/AU 切换）、有界射频稳定与差分瀑布。</td></tr>
+    <tr><td>ND31</td><td>2026-12-19</td><td>128 点扫频每 16 点边扫边画并验证时钟切换。</td></tr>
+    <tr><td>ND30</td><td>2026-12-19</td><td>仅优化 ND27 瀑布绘制路径并保证像素/射频等价。</td></tr>
+    <tr><td>ND27</td><td>2026-12-19</td><td>遇强信号连续扫频、原生字模缓存与精简 DMA 刷新。</td></tr>
+    <tr><td>ND26</td><td>2026-12-19</td><td>首个 36 行实时 RSSI 瀑布频谱视图与有界 DMA。</td></tr>
+    <tr><td>ND25</td><td>2026-12-19</td><td>PA 开启期间将屏幕 SCK / MOSI 停靠为低电平 GPIO。</td></tr>
+    <tr><td>ND24</td><td>2026-12-19</td><td>按键与分派字面量交叉核验，提升片内 Flash 读取裕量。</td></tr>
+    <tr><td>ND23</td><td>2026-12-19</td><td>持久化 Cortex-M0+ HardFault 寄存器并解码 Thumb 访存地址。</td></tr>
+    <tr><td>ND22</td><td>2026-12-19</td><td>分离启动帧与主循环调度标志，消除对启动栈地址的依赖。</td></tr>
+    <tr><td>ND21</td><td>2026-12-19</td><td>内存中校正已配对彩屏扇区头并增强普通 NOR 写边界检查。</td></tr>
+    <tr><td>ND20</td><td>2026-12-19</td><td>启动直接进入常驻主界面，延后异常中断的 FM/App 恢复。</td></tr>
+    <tr><td>ND19</td><td>2026-12-19</td><td>逐字节对齐 Olafi v1.3.3 射频写序，发射期静默屏幕刷新。</td></tr>
+    <tr><td>ND18</td><td>2026-12-18</td><td>推迟跨段 VFO 扇区写入至射频关闭后，修复保存/发射冲突锁定。</td></tr>
+    <tr><td>ND17</td><td>2026-12-18</td><td>断电持久化最近 16 条故障帧并支持 Web Serial 导出。</td></tr>
+    <tr><td>ND16</td><td>2026-12-18</td><td>集成 T154 射频保护、音频诊断与网页在线更新器。</td></tr>
+  </tbody>
+</table>
+
+<h2>早期历史基线</h2>
+<table>
+  <thead><tr><th>版本</th><th>日期</th><th>主要变化</th></tr></thead>
+  <tbody>
+    <tr><td>NEON 180</td><td>2026-12-17</td><td>针对 240×180 可视窗重新排版全部高频界面，纯黑高饱和渐变表盘 + SPI1 DMA 管线。</td></tr>
+    <tr><td>NEON</td><td>2026-12-17</td><td>240×240 RGB666 渐变界面与配对离线升级套件。</td></tr>
+    <tr><td>SWF (swf-24mhz)</td><td>2026-12-17</td><td>首个实机验证通过的 24 MHz SPI1 T154 彩屏基线（240×180 整帧实测 43.58 ms）。</td></tr>
+  </tbody>
+</table>
+
+<footer>Marshmallow Colorful · Quansheng UV-K10 Pro · 遵循 Apache-2.0（主固件）与 SIL OFL 1.1（字库）。</footer>
+</main>
+</html>
