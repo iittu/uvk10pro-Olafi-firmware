@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>应用库 · Marshmallow Colorful v0.0.31</title>
+<style>
+body{max-width:800px;margin:32px auto;padding:0 18px 36px;background:#10151b;color:#ccdbe7;font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+a,small{color:#70ddff;text-underline-offset:4px}h1,h2{color:white;line-height:1.45}h1{font-size:30px;margin-top:8px}h2{font-size:20px;margin-top:32px}
+img{width:100%;height:auto;display:block}nav{display:flex;gap:18px;flex-wrap:wrap}strong{color:#ffd293}
+</style><main>
+<small>UV-K10 PRO　/　MARSHMALLOW COLORFUL　/　v0.0.31</small>
+<h1>背光亮度与频谱刷新</h1>
+<nav><a href="./#catalogue">预览应用</a><a href="./">进入安装器</a><a href="marshmallow-colorful-v0.0.31-test.zip">离线测试包</a><a href="verification.txt">测试记录</a><a href="SHA256SUMS">文件校验</a></nav>
+<p>三档背光共用 0% 关闭、1% 最低可见、5%、10% 等档位。1% 对应旧 30%。正常及低亮最高 100%，发射最高 35%。原设定数值保留，想延续过去 30% 的目标亮度请调整至 1%。</p><p>瀑布图先滚动再写顶部新行，修正底行提前显示新数据的问题。</p>
+<p>选中应用画面即可放大，切换预览主题不影响手台设置。以下画面均取自模拟器。</p>
+<img src="overview.png" width="800" height="479" alt="应用列表、色环电阻、收发记录、短波广播、地图二维码和拼音短信">
+<h2>应用的显示方式</h2>
+<p>18 个应用使用 240 × 180 原生布局。包括 APRS Log、Beam、CBSkaner、FM Watch、FT8 Link、KISS TNC、MDC1200、SatPass、Sat TLE、SMS、QR Map、Resistor、SW Radio 和 ToneCall。</p>
+<p>另外 70 个应用由主程序按用途绘制图标、标题、版本、底栏与分区颜色，保留原始 128 × 64 点阵内容。连续图形使用统一底色。应用列表和运行画面跟随手台主题。</p>
+<h2>升级与安装</h2>
+<p><strong>仅限 T154B7-H12-07 V2 彩屏、PA15 背光且已装 NEON 180 的 UV-K10 Pro，GPS + SW，8.01.10 引导。曾异常发热的设备请保持断电，先检修。</strong></p>
+<p>用桌面 Chrome 或 Edge 打开安装器，建议先双读备份。按 02 更新主程序，重新正常开机后按 03 安装主题及 4 个配套应用。再正常重启，按 04 核验。使用 06 筛选、勾选与安装其他应用。字形和应用图标需要配套主题包，恢复阶段英文字母可能显示为问号。</p>
+<p>通用槽位共 45 个，包含已安装的应用。同名更新沿用原槽，安装前检查整批容量。中断后请检查各槽的写入结果。回退仅恢复 v0.0.10 主程序。</p>
+<h2>测试范围</h2>
+<p>基于 v0.0.29，保留频谱快扫和发射压降补偿。同步 Olafi v1.3.9 的 APRS Edit、KISS TNC 和 MDC1200，包含上游调制及解码变更，运行协议仍为 Olafi v1.3.3。本次完成 ARM 仿真和模拟 USB 回放，未实机刷写或进行射频测试。</p>
+<nav><a href="https://github.com/iittu/uvk10-marshmallow/tree/marshmallow/colorful31">源码与说明</a><a href="NOTICE.txt">署名与许可</a></nav>
+</main></html>

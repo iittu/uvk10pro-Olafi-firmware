@@ -1,0 +1,3 @@
+losehu/uv-k5-firmware-custom, Apache-2.0
+https://github.com/losehu/uv-k5-firmware-custom/tree/49222a9f431a006dfaaaa665b839e4953b1a1882
+The AM/SW band table, receiver layout and keys are adapted from app/si.c. The board power-up, SSB patch and calibration follow the K10 driver.

@@ -1,0 +1,99 @@
+Marshmallow Colorful v0.0.31 / rev 0xdf / GCC 13.3.1 / SOURCE_DATE_EPOCH=1798282800
+ARM peripheral models and simulated USB only. No physical LED or display measurement.
+Clean build matches MCU, ThemePack, NeonDisplay, catalogue and 88 application binaries.
+FLASH 122880 / 122880 bytes, static RAM 13152 / 16384 bytes.
+Waterfall DMA order regression reproduced on v28, all 41 writes at new top on v31.
+
+PASS tests/colorful_backlight.py
+  PASS both stages, cap and release, 0/1/20/25/50/100 ticks [0, 746, 1063, 1147, 1564, 2400]
+  PASS reset vector, PA15 AF2, TIM2_CH1 PWM1, ARR=2399 PSC=31 (625 Hz), all 101 levels and static endpoints
+  PASS no pre-draw dip, single 20% limit at PA, return to 25% with timer intact
+  PASS release reasserts saved level after TX brightness follow and simulated CCR1 loss
+  PASS uniform 625 Hz TX brightness 0/1/10/20/35% across 144.640 vs 438.500 MHz, L/M/H/T, dim/timed-out stages, and TIM2 fault
+  PASS timed, always, off, capped dim, wake, pause during TX, menu rescue, shutdown while dim
+  PASS normal, dim and TX steps in both directions, wrap and legacy 12%
+  PASS seven key editor bindings and their stored offsets
+  PASS 发射亮度 (TX Bright) 0..35%, default 20%, save and reboot, battery type preserved
+  PASS invalid and old settings, arrow keys, save, cold reload, old nibbles and boot message
+  PASS bilingual native RGB666 brightness & 发射亮度 (TX Bright 0/20/35%) live previews
+PASS tests/colorful_canvas.py
+PASS tests/colorful_catalogue.py
+PASS tests/colorful_fast.py
+  weak coarse 64 normal 5 ticks 161 RX True round 2
+  late coarse 192 normal 65 ticks 353 RX True round 1
+  impulse coarse 217 normal 70 ticks 379 RX False round 0
+  dense coarse 64 normal 80 ticks 225 RX False round 1
+  tap coarse 0 normal 0 ticks 82 RX False round 0
+PASS tests/colorful_launch.py
+PASS tests/colorful_ptt_light.py
+  main 14464000 TX 17 policy 3 before 2400 expected 801 actual 801 UG [801]
+  side 43850000 TX 17 policy 3 before 2400 expected 801 actual 801 UG [801]
+  main 43850000 TX 9 policy 1 before 896 expected 773 actual 773 UG [773]
+  side 14464000 TX 9 policy 1 before 896 expected 773 actual 773 UG [773]
+  main 14464000 TX 27 policy 2 before 2149 expected 836 actual 836 UG [836]
+  side 43850000 TX 27 policy 2 before 0 expected 836 actual 836 UG [836]
+  main 43850000 TX 0 policy 3 before 1815 expected 0 actual 0 UG [0]
+  side 14464000 TX 0 policy 3 before 1815 expected 0 actual 0 UG [0]
+  main 14464000 TX 35 policy 0 before 0 expected 864 actual 864 UG [864]
+  side 43850000 TX 35 policy 0 before 0 expected 864 actual 864 UG [864]
+  main 43850000 TX 20 policy 3 before 0 expected 0 actual 0 UG [0]
+  side 14464000 TX 20 policy 3 before 0 expected 0 actual 0 UG [0]
+  main 14464000 TX 30 policy 3 before 896 expected 846 actual 864 UG [846]
+  side 43850000 TX 30 policy 3 before 896 expected 846 actual 846 UG [846]
+  main 14464000 TX 1 policy 3 before 896 expected 746 actual 783 UG [746]
+  side 43850000 TX 1 policy 3 before 896 expected 746 actual 746 UG [746]
+  main 43850000 TX 30 policy 3 before 896 expected 846 actual 864 UG [846]
+  side 14464000 TX 30 policy 3 before 896 expected 846 actual 846 UG [846]
+  main 43850000 TX 1 policy 3 before 896 expected 746 actual 783 UG [746]
+  side 14464000 TX 1 policy 3 before 896 expected 746 actual 746 UG [746]
+PASS tests/colorful_spectrum_cost.py
+PASS tests/colorful_themes.py
+PASS tests/marshmallow_install.py
+  PASS read-only probes: GPIO mismatch, fixed register set, heartbeat, no writes
+  PASS temporary SPI1 BR for 3/6/12/24 MHz, status, rejection, no NOR write
+  PASS NEON boundaries, op, nonce, ready lock, alignment, no erase, idempotence
+  PASS actual 248 KiB theme install, readback, locked ranges and conflict rejection
+  PASS exact v17 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v18 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v19 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v20 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v21 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v22 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v23 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v24 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v25 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v26 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v28 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+  PASS exact v29 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+PASS tests/marshmallow_tft.py
+PASS tests/t154_fm_scan.py
+PASS tests/t154_menu.py
+PASS tests/t154_native.py
+PASS tests/t154_settle.py
+PASS tests/t154_spectrum_rx.py
+PASS tests/t154_waterfall.py
+  PASS all 41 recycled rows addressed at the top before DMA
+  PASS one scroll area definition, 41 advances
+  PASS ring wrap, 240x180 RGB666, two-row advance, no scroll on repaint
+  PASS cache handoff, bin counts, DMA error cleanup and retry
+  PASS alternating floor, fine variation retained and missing bins blank
+  PASS broad lift compressed, isolated and strong peaks retained, RX range mapping
+  PASS identical synthetic spectrum input on six themed frames (incl. Field Olive & Titanium Pro)
+PASS tests/theme_storage.py
+USB 17 PASS
+USB fresh PASS
+USB 18 PASS
+USB 19 PASS
+USB 23 PASS
+USB 21 PASS
+USB 22 PASS
+USB 20 PASS
+USB 24 PASS
+USB 25 PASS
+USB 26 PASS
+USB 28 PASS
+USB 29 PASS
+USB 28 backup and all apps PASS
+PASS 1150 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 390 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 320 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
