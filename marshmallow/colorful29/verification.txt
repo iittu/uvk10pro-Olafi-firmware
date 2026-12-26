@@ -1,0 +1,139 @@
+Marshmallow Colorful v0.0.29 / 2026-12-26 / PA15 / T154 / NEON 180
+Firmware source 599026e, GNU Arm 13.3.1, SOURCE_DATE_EPOCH=1798282800
+Emulator, browser and simulated serial transport only. No physical radio or RF validation.
+PASS matched incremental and clean builds of 122844 B MCU + 253952 B theme pack
+PASS 13152 B static RAM, 36 B free MCU flash. Original Marshmallow target builds.
+
+ARM / panel suites
+PASS colorful_backlight   bilingual native RGB666 brightness & 发射亮度 (TX Bright 0/20/35%) live previews
+PASS colorful_canvas   88 apps in 6 themes, 528 app frames + 144 launcher pages
+PASS colorful_catalogue   15 overlays in Chinese and English across six themes, five additional states
+PASS colorful_fast   All assertions completed
+PASS colorful_launch   70 canvas overlays launched and rendered in six themes
+PASS colorful_ptt_light   All assertions completed
+PASS colorful_spectrum_cost   774 quantiles incl. 0..128 bins, empty, blocked, repeated and descending
+PASS colorful_themes   IME cursor left/right direction, 8-Chinese-char edit/save/render, and 昌平协会/北京巅峰 unified font checks
+PASS marshmallow_install   exact v28 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+PASS marshmallow_tft   ST7789 reset, RGB666, clear-before-display and one-shot repaint
+PASS t154_fm_scan   FM full 52 steps, simulated 912 ms, stored [875, 876, 877, 878, 879, 880, 881, 882]
+PASS t154_menu   83 menu names present, hidden RGB and bilingual display options
+PASS t154_native   APRS RX, GeoNav, team tracking, FM scan lock and redraw after exit
+PASS t154_settle   guarded tuning, stale first read, acquisition, release and rescan
+PASS t154_spectrum_rx   ALL MARSHMALLOW SPECTRUM RX & DISPLAY TESTS PASSED!
+PASS t154_waterfall   identical synthetic spectrum input on six themed frames (incl. Field Olive & Titanium Pro)
+PASS theme_storage   NOR driver: slot, sector erase, unchanged save, reboot, protected layouts and boundaries
+
+Web Serial mock / exact installer script
+PASS blank   1977 theme writes, retry and rollback
+PASS v17   1977 theme writes, retry and rollback
+PASS v18   1977 theme writes, retry and rollback
+PASS v19   1977 theme writes, retry and rollback
+PASS v20   1977 theme writes, retry and rollback
+PASS v21   1626 theme writes, retry and rollback
+PASS v22   1306 theme writes, retry and rollback
+PASS v23   378 theme writes, retry and rollback
+PASS v24   378 theme writes, retry and rollback
+PASS v25   378 theme writes, retry and rollback
+PASS v26   378 theme writes, retry and rollback
+PASS v28   346 theme writes, retry and rollback
+PASS v28 with backup and all 88 packages   346 theme writes, retry and rollback
+PASS preflight capacity (two free for three apps, no writes), settings, retained MDC1200 table and same-image reinstall
+
+Headless Chrome / offline HTML
+PASS 1150 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 390 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 320 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS six QR Map screen captures decoded with Core Image to the same simulated coordinates
+
+Packages / code and assets in bytes
+PASS acarsrx            3564 +  404   packet
+PASS afscope            3648 + 1854   scope
+PASS afspectro          3520 +  740   scope
+PASS aisrx              3940 +  483   packet
+PASS aprsdigi           3224 +  264   packet
+PASS aprsedit           4064 + 3824   edit
+PASS aprslink           4020 + 3832   packet
+PASS aprslinked         3396 + 3702   edit
+PASS aprslinktx         3144 + 3225   packet
+PASS aprslog            3640 +    0   native
+PASS aprsrx             4096 + 3832   native
+PASS aprstx             3444 + 3233   native
+PASS atisdscrx          3660 + 1798   packet
+PASS atisrx             2456 +  972   packet
+PASS beacon             3856 +  187   signal
+PASS beam               1568 +  244   native
+PASS breakout           1840 + 1139   play
+PASS cbskaner           2188 +    0   native
+PASS channelbook        3520 + 1362   list
+PASS chscan             2416 +    0   scope
+PASS cssfinder          3084 +  126   radio
+PASS cube3d             2480 + 1200   play
+PASS cwdecode           3608 +  979   signal
+PASS cwkeyer            3560 +  311   signal
+PASS cwmem              3984 +  798   signal
+PASS cwmemedit          1644 +  263   edit
+PASS cwqsoauto          4084 + 2286   signal
+PASS cwqsotrainer       4008 + 1580   signal
+PASS cwtrainer          4056 + 2763   signal
+PASS cwusb              4088 +  367   signal
+PASS doppler            4032 +    0   list
+PASS epirb406           4060 +  874   packet
+PASS flashmap            940 +  931   scope
+PASS flexrx             4048 +  264   packet
+PASS fm                 3572 +   99   native
+PASS fmwatch            1632 +    0   native
+PASS foxhunt            3008 +  197   radio
+PASS ft8link            1688 +    0   native
+PASS geonav             4056 + 3047   native
+PASS handoffa           1448 +    0   list
+PASS handoffb           1448 +    0   list
+PASS hellmaze           4088 +  934   play
+PASS hfreceiver         3512 +    0   radio
+PASS kchat              4096 + 3839   chat
+PASS kisstnc            3528 +  339   native
+PASS klink              4096 + 3830   chat
+PASS krelay             4096 + 3449   chat
+PASS marine             3628 + 1826   radio
+PASS minesweeper        1752 + 2110   play
+PASS olafi_mdc          2904 +    0   native
+PASS olafi_passes       1928 +    0   native
+PASS olafi_sat          3712 +    0   native
+PASS olafi_sms          4064 +    0   native
+PASS pager_rx           4080 + 2554   chat
+PASS pager_tx           4076 +  698   edit
+PASS pickray            3428 + 3409   play
+PASS plasma             1552 +  773   play
+PASS pocsagrx           3904 +  216   packet
+PASS qrmap              3072 +  327   qr
+PASS rapidroll          2332 + 1163   play
+PASS resistor           1956 + 1357   native
+PASS satfm              3492 +  311   radio
+PASS scan406            4092 +  408   packet
+PASS selcall            3200 +    0   signal
+PASS sigfind            3364 +  241   radio
+PASS siradio            3936 + 1664   native
+PASS snake              1860 + 1178   play
+PASS sokoban            2588 + 1744   play
+PASS sondedfm17         4088 +  338   sonde
+PASS sondem10           4072 +  444   sonde
+PASS sondem20           4092 +  518   sonde
+PASS sondemrz           4052 +  318   sonde
+PASS sonders41          4064 +  382   sonde
+PASS spaceimpact        3196 + 1225   play
+PASS spectrum3d         4020 +  191   scope
+PASS spectrumlink       3256 +    0   scope
+PASS sstv               3452 + 2950   scope
+PASS sysinfo            3476 + 2302   list
+PASS temp433            3776 + 2485   sensor
+PASS tetris             2668 + 1236   play
+PASS thermo             4036 +  306   sensor
+PASS tonecall           2640 +  204   native
+PASS tpms-eu            4084 +  252   sensor
+PASS tpms-eu2           3784 +  252   sensor
+PASS tpms-eu3           3760 +  244   sensor
+PASS tpms-na            4080 +  252   sensor
+PASS tpms-na2           3856 +  256   sensor
+PASS vfotest            2588 +    0   radio
+
+PASS 88 immutable app names, CRC and size limits, 18 native panels, 70 original Olafi v1.3.9 payloads with shell rendering.
+PASS all member SHA-256 checks, 528 distinct-by-theme panel previews in the installer.
