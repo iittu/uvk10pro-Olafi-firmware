@@ -97,3 +97,4 @@ USB 28 backup and all apps PASS
 PASS 1150 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
 PASS 390 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
 PASS 320 528 previews, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS read-only v28 four-record cross-check on v31 web page. Simulated v28 NOR install remains blocked until firmware upgrade.

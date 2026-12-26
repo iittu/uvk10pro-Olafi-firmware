@@ -56,8 +56,14 @@ body:has(#library input:checked) .summary{display:flex}aside{z-index:2;margin:0 
 <section><div><h2><b>04</b>核验已启用</h2><p>安装完成后正常关机再开机，点击只读核验主题包状态。</p></div><button disabled id="verify">核验主题</button></section>
 <section><div><h2><b>05</b>单独重装配套应用（可选）</h2><p>步骤 03 已自动更新全部 4 项配套应用。如需单独重装，可在此执行。</p></div>
 <nav><button id="dials" disabled>FM 2.6 + APRS TX 2.5</button><button id="maps" disabled>APRS RX 2.5 + GeoNav 2.5</button></nav></section>
-<section><div><h2>发射背光对照</h2><p>松开 PTT 后读取一次，换通道发射并返收后再读一次。下方按最新在前显示两条记录，重启手台会清空设备记录。</p>
-<p>1% 对应旧版 30% 的 746 计数。发射压降补偿最多增加 5%，不超过 35% 档。PA15 按完整周期折算，不能测量屏幕亮度。</p></div><button disabled id="light">读取发射背光</button></section>
+<section id="tx-light"><div><h2>发射背光对照</h2>
+<p>只读，支持 v0.0.28、29、31。每次返收后选择本次观察，再点读取。标签由你填写，同一条重读会覆盖。保留最近四条，刷新网页清空。</p>
+<p>交叉对照时保持相同功率档和按键，先看 A 438、B 144，对调后再看 A 144、B 438。再单独比较主、侧 PTT。</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+<select id="light-channel" aria-label="通道和频段"><option value="">通道和频段</option><option>A 438</option><option>B 144</option><option>A 144</option><option>B 438</option></select>
+<select id="light-key" aria-label="发射按键"><option value="">发射按键</option><option>主 PTT</option><option>侧 PTT</option></select>
+<select id="light-view" aria-label="肉眼亮度"><option value="">肉眼亮度</option><option>较暗</option><option>较亮</option><option>相同</option></select></div>
+<p>v0.0.31 的 1% 对应旧版 30% 的 746 计数。发射压降补偿最多增加 5%，不超过 35% 档。PA15 按完整周期折算，不能测量屏幕亮度。</p></div><button disabled id="light">读取发射背光</button></section>
 <output id="lightlog" style="display:block;white-space:pre-line;line-height:2;color:#86d8ff"></output>
 <section><div><h2>回退</h2><p>如需恢复旧版，进入引导模式即可回刷 v0.0.10 主程序，片外设置不受影响。</p></div><button disabled id="rollback">回刷 v0.0.10</button></section>
 <section id="catalogue"><div><h2><b>06</b>选择应用</h2>
@@ -998,14 +1004,17 @@ bind('light', async()=>{
   const port=await choose(65535);
   const record=await runtime(port,async io=>{
     const probe=statusProbe(io);
-    requireOK((await probe(0x5314)&65535)===0xdf,'请先升级至 v0.0.31');
+    // Only this read-only report shares the v28/v29 telemetry format.
+    const rev=await probe(0x5314)&65535;
+    requireOK([0xdc,0xdd,0xdf].includes(rev),'背光对照支持 v0.0.28、29、31');
     const seq=await probe(0x5326);
     const plan=await probe(0x5323), pin=await probe(0x5324), battery=await probe(0x5325);
     const flags=await probe(0x5316);
     requireOK(!(flags&(1<<20)) && seq===await probe(0x5326),'记录正在变化，请在返收后再读');
     requireOK((flags&(1<<24)) && plan,'本次开机尚无完整的发射记录');
     const count=seq&65535, ticks=plan&65535, actual=pin&65535;
-    const level=ticks?1+Math.round((ticks-746)*256/889):0;
+    const level=!ticks?0:rev===0xdf?1+Math.round((ticks-746)*256/889):Math.round((ticks*64-2400)/1512);
+    const tag=['light-channel','light-key','light-view'].map(id=>$(id).value).filter(Boolean).join(' / ');
     const notes=[];
     if(seq&(1<<17))notes.push('曾检测到配置异常，已尝试重设');
     if(seq&(1<<18))notes.push('引脚电平异常');
@@ -1014,15 +1023,22 @@ bind('light', async()=>{
       actual>ticks && actual<=Math.min(864,ticks+Math.floor(ticks/20)) ?
       '压降补偿 +'+(actual-ticks)+' 计数' : '末次计数不符');
     const volts=battery>>>16;
-    return {number:seq>>>24,text:'第 '+(seq>>>24)+' 次  ·  发射目标 '+level+'%（'+ticks+'）'+
+    const idle=battery&65535;
+    if(count && ticks && actual===864)notes.push('已达 35% 上限');
+    if(count && idle && volts!==65535)notes.push('最大压降 '+((idle-volts)/100).toFixed(2)+' V');
+    if(count)notes.push('PA13 '+((pin>>>29)&1?'高':'低')+' / '+count+' 窗');
+    return {number:seq>>>24,rev,text:'第 '+(seq>>>24)+' 次  ·  v0.0.'+(rev-0xc0)+
+      (tag?'  ·  '+tag:'')+'  ·  发射目标 '+level+'%（'+ticks+'）'+
       (count?'  ·  末次计数 '+actual+'  ·  PA15 高电平 '+((pin>>>16)&2047)+'/1024（预期约 '+Math.round(actual*1024/2400)+'）'+
       '  ·  发射前 '+((battery&65535)/100).toFixed(2)+' V'+
       (volts!==65535?'  ·  最低采样 '+(volts/100).toFixed(2)+' V':''):'  ·  本次没有引脚采样')+
       (notes.length?'  ·  '+notes.join('，'):'')};
   },false);
-  if(records.length && records[0].number===record.number) records.shift();
+  if(records.length && records[0].rev!==record.rev)records.length=0;
+  if(records.length && records[0].number===record.number)records.shift();
   records.unshift(record);
-  records.length=Math.min(records.length,2);
+  records.length=Math.min(records.length,4);
+  for(const id of ['light-channel','light-key','light-view'])$(id).value='';
   $('lightlog').textContent=records.map(r=>r.text).join('\n');
   report('已读取最近一次发射的背光记录，未写入设备。',1);
 });
