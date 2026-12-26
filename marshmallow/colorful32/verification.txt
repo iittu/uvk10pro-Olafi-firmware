@@ -1,0 +1,144 @@
+Marshmallow Colorful v0.0.32 / 2026-12-26 / PA15 / T154 / NEON 180
+Firmware source 33af638, GNU Arm 13.3.1, SOURCE_DATE_EPOCH=1798282800
+Emulator, browser and simulated serial transport only. No physical radio or RF validation.
+PASS matched incremental and clean builds of 122844 B MCU + 253952 B theme pack
+PASS 13152 B static RAM, 36 B free MCU flash. Original Marshmallow target builds.
+
+ARM / panel suites
+PASS colorful_backlight   bilingual native RGB666 brightness & 发射亮度 (TX Bright 0/20/35%) live previews
+PASS colorful_canvas   88 native packages and 144 ARM launcher pages
+PASS colorful_catalogue   15 overlays in Chinese and English across six themes, five additional states
+PASS colorful_fast   All assertions completed
+PASS colorful_ptt_light   All assertions completed
+PASS colorful_spectrum_cost   774 quantiles incl. 0..128 bins, empty, blocked, repeated and descending
+PASS colorful_themes   IME cursor left/right direction, 8-Chinese-char edit/save/render, and 昌平协会/北京巅峰 unified font checks
+PASS marshmallow_install   exact v31 replacement (62 sectors), blank/zero guards, offsets, changed tail, nonce, ready lock and replay
+PASS marshmallow_tft   ST7789 reset, RGB666, clear-before-display and one-shot repaint
+PASS t154_fm_scan   FM full 52 steps, simulated 912 ms, stored [875, 876, 877, 878, 879, 880, 881, 882]
+PASS t154_menu   83 menu names present, hidden RGB and bilingual display options
+PASS t154_native   APRS RX, GeoNav, team tracking, FM scan lock and redraw after exit
+PASS t154_settle   guarded tuning, stale first read, acquisition, release and rescan
+PASS t154_spectrum_rx   ALL MARSHMALLOW SPECTRUM RX & DISPLAY TESTS PASSED!
+PASS t154_waterfall   identical synthetic spectrum input on six themed frames (incl. Field Olive & Titanium Pro)
+PASS theme_storage   NOR driver: slot, sector erase, unchanged save, reboot, protected layouts and boundaries
+PASS colorful_launch   70 ARM scene packages x 6, unique body per theme, full panel transfers and application code restored
+PASS colorful_interactions   35 apps x 6, key replay and distinct internal page or game state (header and footer excluded)
+PASS minimum observed stack clearance in those launches 188 B after 768 B launcher reservation
+
+Web Serial mock / exact installer script
+PASS blank   1953 theme writes, retry and rollback
+PASS v17   1954 theme writes, retry and rollback
+PASS v18   1954 theme writes, retry and rollback
+PASS v19   1954 theme writes, retry and rollback
+PASS v20   1954 theme writes, retry and rollback
+PASS v21   1603 theme writes, retry and rollback
+PASS v22   1283 theme writes, retry and rollback
+PASS v23   1219 theme writes, retry and rollback
+PASS v24   1219 theme writes, retry and rollback
+PASS v25   1219 theme writes, retry and rollback
+PASS v26   1219 theme writes, retry and rollback
+PASS v28   1219 theme writes, retry and rollback
+PASS v29   1187 theme writes, retry and rollback
+PASS v31   1187 theme writes, retry and rollback
+PASS five known predecessors with modified user data preserved, incompatible programs refused
+PASS v31 with backup and all 88 packages   1187 theme writes, retry and rollback
+PASS preflight capacity (two free for three apps, no writes), settings, retained MDC1200 table and same-image reinstall
+
+Headless Chrome / offline HTML
+PASS 1150 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 390 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 320 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS six QR Map screen captures decoded with Core Image to the same simulated coordinates
+
+Packages / code and assets in bytes
+PASS acarsrx            3504 +  404   packet
+PASS afscope            3704 + 1854   scope
+PASS afspectro          3568 +  740   scope
+PASS aisrx              3828 +  483   packet
+PASS aprsdigi           3540 +  264   packet
+PASS aprsedit           4012 + 3824   edit
+PASS aprslink           3720 + 3832   packet
+PASS aprslinked         3456 + 3702   edit
+PASS aprslinktx         3508 + 3225   packet
+PASS aprslog            3640 +    0   native
+PASS aprsrx             4096 + 3832   native
+PASS aprstx             3444 + 3233   native
+PASS atisdscrx          3672 + 1798   packet
+PASS atisrx             3528 +  972   packet
+PASS beacon             3772 +  187   signal
+PASS beam               1568 +  244   native
+PASS breakout           3500 + 1139   play
+PASS cbskaner           2188 +    0   native
+PASS channelbook        3492 + 1362   list
+PASS chscan             3876 +    0   scope
+PASS cssfinder          3484 +  126   radio
+PASS cube3d             3448 + 1200   play
+PASS cwdecode           3924 +  979   signal
+PASS cwkeyer            3488 +  311   signal
+PASS cwmem              3896 +  798   signal
+PASS cwmemedit          3448 +  263   edit
+PASS cwqsoauto          4092 + 2286   signal
+PASS cwqsotrainer       3960 + 1580   signal
+PASS cwtrainer          4028 + 2763   signal
+PASS cwusb              4016 +  367   signal
+PASS doppler            4032 +    0   list
+PASS epirb406           3928 +  874   packet
+PASS flashmap           3408 +  931   scope
+PASS flexrx             4008 +  264   packet
+PASS fm                 3572 +   99   native
+PASS fmwatch            1632 +    0   native
+PASS foxhunt            3464 +  197   radio
+PASS ft8link            1688 +    0   native
+PASS geonav             4056 + 3047   native
+PASS handoffa           3412 +    0   list
+PASS handoffb           3412 +    0   list
+PASS hellmaze           4088 +  934   play
+PASS hfreceiver         3464 +    0   radio
+PASS kchat              4096 + 3357   chat
+PASS kisstnc            3528 +  339   native
+PASS klink              4096 + 3622   chat
+PASS krelay             4096 + 3233   chat
+PASS marine             3668 + 1826   radio
+PASS minesweeper        3516 + 2110   play
+PASS olafi_mdc          2904 +    0   native
+PASS olafi_passes       1928 +    0   native
+PASS olafi_sat          3712 +    0   native
+PASS olafi_sms          4064 +    0   native
+PASS pager_rx           3768 + 2554   chat
+PASS pager_tx           3888 +  698   edit
+PASS pickray            3572 + 3409   play
+PASS plasma             3424 +  773   play
+PASS pocsagrx           3880 +  216   packet
+PASS qrmap              3072 +  327   qr
+PASS rapidroll          3484 + 1163   play
+PASS resistor           1956 + 1357   native
+PASS satfm              3596 +  311   radio
+PASS scan406            4080 +  408   packet
+PASS selcall            4020 +    0   signal
+PASS sigfind            3496 +  241   radio
+PASS siradio            3936 + 1664   native
+PASS snake              3500 + 1178   play
+PASS sokoban            3572 + 1744   play
+PASS sondedfm17         4076 +  338   sonde
+PASS sondem10           4060 +  444   sonde
+PASS sondem20           4080 +  518   sonde
+PASS sondemrz           4036 +  318   sonde
+PASS sonders41          4056 +  382   sonde
+PASS spaceimpact        3564 + 1225   play
+PASS spectrum3d         3940 +  191   scope
+PASS spectrumlink       3464 +    0   scope
+PASS sstv               3612 + 2950   scope
+PASS sysinfo            3536 + 2302   list
+PASS temp433            3812 + 2485   sensor
+PASS tetris             3496 + 1236   play
+PASS thermo             4056 +  306   sensor
+PASS tonecall           2640 +  204   native
+PASS tpms-eu            4028 +  252   sensor
+PASS tpms-eu2           3728 +  252   sensor
+PASS tpms-eu3           3708 +  244   sensor
+PASS tpms-na            4024 +  252   sensor
+PASS tpms-na2           3800 +  256   sensor
+PASS vfotest            3416 +    0   radio
+
+PASS 88 immutable app names, CRC and size limits, 18 existing + 70 new native panels.
+PASS all member SHA-256 checks, 528 distinct-by-theme panel previews and 210 secondary views in the installer.
