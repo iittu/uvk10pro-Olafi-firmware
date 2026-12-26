@@ -1,0 +1,8 @@
+Olafi LCD resources derived from losehu/uv-k5-firmware-custom
+https://github.com/losehu/uv-k5-firmware-custom/tree/49222a9f431a006dfaaaa665b839e4953b1a1882
+
+gb2312.dat: uv-k5font/uv-k5font_full/chinese_array.txt, byte-for-byte.
+pinyin.txt: 输入法/PINYIN.cpp, original candidate order, GB2312 characters only.
+ascii.inc: standard small ASCII, tiny ASCII and large digits from font.c.
+Olafi adapts the small ASCII to five ink columns for its six-pixel text grid.
+See LICENSE and the upstream project for attribution and resource sources.

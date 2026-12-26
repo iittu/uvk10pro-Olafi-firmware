@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>应用库 · Marshmallow Colorful v0.0.33</title>
+<style>
+body{max-width:800px;margin:32px auto;padding:0 18px 36px;background:#10151b;color:#ccdbe7;font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+a,small{color:#70ddff;text-underline-offset:4px}h1,h2{color:white;line-height:1.45}h1{font-size:30px;margin-top:8px}h2{font-size:20px;margin-top:32px}
+img{width:100%;height:auto;display:block}nav{display:flex;gap:18px;flex-wrap:wrap}strong{color:#ffd293}
+</style><main>
+<small>UV-K10 PRO　/　MARSHMALLOW COLORFUL　/　v0.0.33</small>
+<h1>恢复开机显示和提示音，缩短等待</h1>
+<nav><a href="./#catalogue">预览应用</a><a href="./">进入安装器</a><a href="marshmallow-colorful-v0.0.33-test.zip">离线测试包</a><a href="verification.txt">测试记录</a><a href="SHA256SUMS">文件校验</a></nav>
+<h2>开机显示</h2>
+<p>进入「显示 → 开机显示」。选择「全」会显示两行文字、电压和电量。「声音」只响一次，「无」直接进入主屏。图标模式读取原有的 OLG1 位图，校验失败时回退到电压页。</p>
+<p>上电等待和主题包校验同时进行，最多减少 250 毫秒等待。画面显示时响一声，再停留 350 毫秒。按键可跳过剩余停留。实际开机时间和声音需实机确认。</p>
+<h2>发射背光</h2>
+<p>取消随压降增加背光的补偿。保持相同频率和亮度设置切换功率档，可在返收后对照 PA15 计数。引脚电平无法反映屏幕的实际亮度。</p>
+<h2>六套主题和 88 个应用</h2>
+<img src="overview.png" width="800" alt="应用库预览">
+<h2>升级与安装</h2>
+<p><strong>仅限 T154B7-H12-07 V2 彩屏、PA15 背光且已装 NEON 180 的 UV-K10 Pro，GPS + SW，8.01.10 引导。曾异常发热的设备请保持断电，先检修。</strong></p>
+<p>用桌面版 Chrome 或 Edge 打开安装器，建议先双读备份。02 更新主程序，正常开机，03 安装主题包与四个配套应用，再正常重启并用 04 核验。<strong>06 重新选择并更新日常使用的应用。</strong>只更新主程序和主题包会保留其他旧版应用。</p>
+<p>全部 45 个通用槽位包括已安装的应用。同名更新沿用原槽，批量写入前检查容量。中断后请检查各槽的写入结果。回退只恢复 v0.0.10 主程序。</p>
+<h2>验证范围</h2>
+<p>应用清单对应 Olafi v1.3.9，沿用 Olafi v1.3.3 运行协议。完成 19 套 ARM 仿真、16 场景模拟 USB 回放和三种窗口宽度的浏览器测试。实机刷写、实际屏幕显示、持续刷新与射频尚待验证。</p>
+<nav><a href="https://github.com/iittu/uvk10-marshmallow/tree/marshmallow/colorful33">源码与说明</a><a href="NOTICE.txt">署名与许可</a></nav>
+</main></html>

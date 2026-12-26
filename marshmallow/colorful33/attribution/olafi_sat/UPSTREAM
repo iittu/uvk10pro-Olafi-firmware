@@ -1,0 +1,3 @@
+losehu/uv-k5-firmware-custom, doppler branch, Apache-2.0
+https://github.com/losehu/uv-k5-firmware-custom/tree/38c13b72f4e7716f1ed455cf641532f2bb1cf81c/tle
+sgp.c is the source for the equation compiler. polar.inc adapts PIC_DISPLAY arrays from tle.c. Topocentric geometry and the K10 overlay are adapted for Olafi.
