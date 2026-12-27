@@ -31,6 +31,18 @@ extern uint8_t gBacklightBrightness;
     extern uint16_t gSleepModeCountdown_500ms;
 #endif
 
+#ifdef ENABLE_OLAFI
+typedef struct {
+    uint8_t normal, dim, dimTime, txColor, txLevel, rxColor, rxLevel, marker;
+} OlafiLight;
+extern OlafiLight gOlafiLight;
+extern bool gDimmed;
+void BACKLIGHT_Expire(void);
+void BACKLIGHT_RGB(unsigned color, unsigned percent);
+#else
+#define BACKLIGHT_Expire BACKLIGHT_TurnOff
+#endif
+
 void BACKLIGHT_InitHardware();
 void BACKLIGHT_UpdateTickless(void);
 void BACKLIGHT_TurnOn();

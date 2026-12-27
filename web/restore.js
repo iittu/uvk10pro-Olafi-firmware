@@ -42,6 +42,11 @@ const station = {
   fields:[...fields, ['APRS 路径、SSID、符号、设备与备注',0xa1a4,104]],
   regions:regions.map(([start,n]) => [start, start===0xa000 ? 528 : n])
 };
+const lighting = {
+  schema:'Olafi-K10-Pro/3',
+  fields:[...station.fields, ['背光亮度、暗光与收发灯',0xa210,8]],
+  regions:regions.map(([start,n]) => [start, start===0xa000 ? 536 : n])
+};
 // These two archived manifests predate configSchema. Never infer EEPROM
 // compatibility from a higher version number or a user-supplied JSON file.
 const compatible = new Map([['Olafi v1.2.1',legacy], ['Olafi v1.2.2',legacy]]);
@@ -49,7 +54,7 @@ async function checkLayout(version, releases) {
   if (compatible.has(version)) return compatible.get(version);
   if (releases && typeof version === 'string' && /^Olafi v[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) {
     const build = await releaseForRadio(version, releases);
-    const layout = [legacy,station].find(item => item.schema===build.configSchema);
+    const layout = [legacy,station,lighting].find(item => item.schema===build.configSchema);
     if ('Olafi ' + build.version === version && layout) {
       compatible.set(version,layout); // Do not fetch again during writes or verification.
       return layout;
@@ -182,7 +187,7 @@ export async function restore(radio, source, before, selected, first, last, prog
   if(source.kind==='resource') await writeRegion(radio,current,target,progress);
   else {
     const layout=await checkLayout(radio.version);
-    check(changes.every(c=>c.index<layout.fields.length), '手台不支持共享 APRS 配置，请升级主固件或取消勾选该项');
+    check(changes.every(c=>c.index<layout.fields.length), '手台不支持所选的共享 APRS 配置或背光设置，请升级主固件或取消勾选该项');
     const blocks=[];
     for(const [start,n] of layout.regions)
       for(let off=start;off<start+n;off+=8)

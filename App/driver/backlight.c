@@ -61,9 +61,65 @@ static void BACKLIGHT_Sound(void)
 
 #ifdef ENABLE_K10
 
+#ifdef ENABLE_OLAFI
+bool gDimmed;
+
+// 48 MHz / 2400 = 20 kHz. Preload compares so a level change takes
+// effect on the next PWM period without generating interrupts.
+static void start_pwm(TIM_TypeDef *timer, unsigned enable)
+{
+    timer->ARR = 2399;
+    timer->CCER = enable;
+    timer->EGR = TIM_EGR_UG;
+    timer->CR1 = TIM_CR1_CEN;
+}
+
+void BACKLIGHT_RGB(unsigned color, unsigned percent)
+{
+    if (!color) color = 7;  // white
+    unsigned duty = percent * 24;
+    TIM1->CCR3 = (color & 1) ? duty : 0;
+    TIM2->CCR1 = (color & 2) ? duty : 0;
+    TIM3->CCR2 = (color & 4) ? duty : 0;
+}
+
+void BACKLIGHT_Expire(void)
+{
+    // On expiry of the second timer backlightOn is already false.
+    gDimmed = backlightOn && gOlafiLight.dim && gOlafiLight.dimTime;
+    backlightOn = false;
+    if (gDimmed && gOlafiLight.dimTime < 61)
+        gBacklightCountdown_500ms = gOlafiLight.dimTime * 10;
+    K10_RgbState(0x80u, false);
+}
+#endif
+
 void BACKLIGHT_InitHardware(void)
 {
-    /* K10: separate RGB and PA13 outputs, plain GPIO on/off only */
+#ifdef ENABLE_OLAFI
+    const uint32_t timers = LL_APB1_GRP1_PERIPH_TIM2 | LL_APB1_GRP1_PERIPH_TIM3;
+    LL_APB1_GRP1_EnableClock(timers);
+    LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_TIM1);
+    LL_APB1_GRP1_ForceReset(timers);
+    LL_APB1_GRP2_ForceReset(LL_APB1_GRP2_PERIPH_TIM1);
+    LL_APB1_GRP1_ReleaseReset(timers);
+    LL_APB1_GRP2_ReleaseReset(LL_APB1_GRP2_PERIPH_TIM1);
+
+    // PB6 red TIM1_CH3, PA15 green TIM2_CH1, PB5 blue TIM3_CH2.
+    TIM1->CCMR2 = 0x68;
+    TIM1->BDTR = TIM_BDTR_MOE;
+    TIM2->CCMR1 = 0x68;
+    TIM3->CCMR1 = 0x6800;
+    start_pwm(TIM1, TIM_CCER_CC3E);
+    start_pwm(TIM2, TIM_CCER_CC1E);
+    start_pwm(TIM3, TIM_CCER_CC2E);
+    LL_GPIO_SetAFPin_0_7(GPIOB, LL_GPIO_PIN_6, LL_GPIO_AF_11);
+    LL_GPIO_SetAFPin_8_15(GPIOA, LL_GPIO_PIN_15, LL_GPIO_AF_2);
+    LL_GPIO_SetAFPin_0_7(GPIOB, LL_GPIO_PIN_5, LL_GPIO_AF_1);
+    LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_6, LL_GPIO_MODE_ALTERNATE);
+    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_15, LL_GPIO_MODE_ALTERNATE);
+    LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_5, LL_GPIO_MODE_ALTERNATE);
+#endif
 }
 
 void BACKLIGHT_UpdateTickless(void)
@@ -89,6 +145,9 @@ void BACKLIGHT_TurnOn(void)
         return;
     }
 
+#ifdef ENABLE_OLAFI
+    gDimmed = false;
+#endif
     backlightOn = true;
     K10_RgbState(0x80u, true);
 
@@ -110,6 +169,9 @@ void BACKLIGHT_TurnOn(void)
 
 void BACKLIGHT_TurnOff(void)
 {
+#ifdef ENABLE_OLAFI
+    gDimmed = false;
+#endif
     K10_RgbState(0x80u, false);
     gBacklightCountdown_500ms = 0;
     backlightOn = false;

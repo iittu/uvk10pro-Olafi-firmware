@@ -1,10 +1,21 @@
 # Olafi · UV-K10 Pro
 
-**[Olafi v1.3.10 原屏 24 MHz 测试版](https://iittu.github.io/uvk10pro-Olafi-firmware/spi24.html#flash)**　适用于 UV-K10 Pro GPS + 短波原装单色屏。开机即用 24 MHz（SPI1，48 MHz 二分频），v1.3.9 为 750 kHz。SPI2 外部存储、配置格式、字库和应用均不变。
+**[Olafi v1.3.11 · 在线刷写](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=1311#flash)**　[离线包与校验值](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/v1.3.11) · [选装接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
 
-从 v1.3.9 升级前备份配置、信道和校准，只刷主固件。正常开机后读取版本，确认是 `Olafi v1.3.10`。请检查冷启动、连续翻菜单和切换信道。若白屏、花屏或缺行，关机后按住 PTT 开机进入 BL，[回刷 v1.3.9](https://iittu.github.io/uvk10pro-Olafi-firmware/spi24.html?restore=139#flash)。真机屏幕稳定性待验证。
+适用于 UV-K10 Pro GPS + 短波原装单色屏。原屏 SPI1 默认 24 MHz，已合入主线。从 v1.3.9 或 v1.3.10 升级，先备份配置、信道和校准，**只刷主固件**。字库和 88 个 App 与 v1.3.10 相同。升级后正常开机，读取版本应为 `Olafi v1.3.11`。需要对照时可[回刷 v1.3.10](https://iittu.github.io/uvk10pro-Olafi-firmware/spi24.html#flash)。
 
-**Olafi v1.3.9 稳定版**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=139#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
+### 菜单 → 显示
+
+| 项目 | 用法 |
+| --- | --- |
+| 自动背光、背光亮度 | 设置亮屏时间和 1%–100% 的亮度。常亮时不进入暗光。 |
+| 暗光亮度、暗光时长 | 亮屏倒计时结束后转为暗光。亮度最高等于正常亮度。时长可选关、5 秒到 5 分钟（每档 5 秒）或开（保持暗光）。亮度为 0% 或时长为关时直接熄灭。 |
+| 发射颜色、发射亮度 | 默认红色、100%。有白、红、绿、黄、蓝、紫、青七色，亮度 0%–100%。 |
+| 接收颜色、接收亮度 | 默认绿色、100%。独立选择同样的七色和亮度，原「收发灯」仍控制收发唤醒。 |
+
+亮度和颜色在编辑时可预览，按 MENU 保存，EXIT 取消。升级后默认亮度 100%，暗光亮度 0%。可先试自动背光 10 秒、亮度 70%、暗光 10%、暗光时长 15 秒。按键恢复正常亮度，键盘灯只跟随亮屏阶段。Studio 配置备份支持新增设置，旧备份不会改写这些设置。
+
+欢迎页停留时间从 2.5 秒缩到 1 秒。方向键首次长按仍为 400 毫秒，随后每 50 毫秒重复，普通按键音缩至 30 毫秒。频谱每轮更新峰值，扫频过程中可以操作。相同 128 点无信号首轮 ARM 仿真，指令数从约 116 万降到 29 万。实机扫频耗时、弱信号表现和新增背光效果待实测。
 
 **[单独更新 KISS TNC 1.3](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=139&apps=kisstnc#apps)**　已有 v1.3.8 或 v1.3.9 的手台正常开机并连接 USB，点「仅安装所选 App」。待机显示 RX 下行频率，主机发包时显示 TX 上行频率，结束后恢复 RX。频率保留五位小数。显示值取自当前信道设置，实际射频输出需另行测量。v1.3.9 离线包已收录 KISS TNC 1.3，原 v1.3.8 离线包仍含 1.2。
 

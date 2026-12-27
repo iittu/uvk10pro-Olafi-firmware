@@ -33,7 +33,9 @@ class Receiver(BootRadio):
         self.lines = []
         self.hook("BK4819_ReadRegister", self.get_reg)
         self.hook("BK4819_WriteRegister", self.set_reg)
-        for name in ("SYSTICK_DelayUs", "SYSTEM_DelayMs", "ST7565_BlitFullScreen",
+        self.delays = []
+        self.hook("SYSTEM_DelayMs", lambda ms, *_: self.delays.append(ms))
+        for name in ("SYSTICK_DelayUs", "ST7565_BlitFullScreen",
                      "ST7565_BlitStatusLine"):
             if name in self.sym:
                 self.hook(name, lambda *_: None)
@@ -86,7 +88,9 @@ def resident(build):
     r.call("RADIO_SetupRegisters", 1)
     assert r.reg[0x3f] & 0x3002 == 0x3002
     assert (r.reg[0x5a],r.reg[0x5b],r.reg[0x70]) == (0x7240,0x99a7,0xe0)
+    r.delays.clear()
     r.call("AUDIO_PlayBeep", 1)
+    assert r.delays.count(30) == 1 and r.delays.count(60) == 1, r.delays
     assert r.reg[0x70] == 0xe0, ("tone 2 disabled after beep", r.reg[0x70])
     def feed(payload, neg=False):
         r.cpu.mem_write(r.sym["gOlafiMdcHeard"], bytes(2))

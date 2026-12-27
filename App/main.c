@@ -296,7 +296,11 @@ void Main(void)
         if (gEeprom.POWER_ON_DISPLAY_MODE != POWER_ON_DISPLAY_MODE_NONE)
 #endif
         {   // Start the visible interval after flash reads and LCD transfer.
+#ifdef ENABLE_OLAFI
+            boot_counter_10ms = 100;
+#else
             boot_counter_10ms = 250;
+#endif
             while (boot_counter_10ms > 0)
             {
                 if (KEYBOARD_Poll() != KEY_INVALID)

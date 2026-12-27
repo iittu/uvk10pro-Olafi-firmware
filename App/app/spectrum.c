@@ -14,6 +14,7 @@
  *     limitations under the License.
  */
 #include "app/spectrum.h"
+#include "app/app.h"
 #include "audio.h"
 #include "misc.h"
 
@@ -101,16 +102,14 @@ uint32_t fMeasure = 0;
 uint32_t currentFreq, tempFreq;
 uint16_t rssiHistory[128];
 
-// Peak hold: tracks the highest Y per column with timed decay
-#ifdef ENABLE_OLAFI
-// Use the zeroed gap before the fixed sector-cache VMA. The linker checks
-// that this and the USB state fit without moving the overlay or stack.
-__attribute__((section(".noncacheable.peak")))
-#endif
+#ifndef ENABLE_OLAFI
+// Peak hold for the dotted curve.
 static uint8_t  peakHoldY[128];       // Peak Y value per display column (0=top)
 static uint8_t  peakHoldAge[64];      // Shared decay timer (1 per 2 columns)
 #define PEAK_HOLD_DELAY  15           // Sweeps before decay starts
 #define PEAK_HOLD_INIT   0xFF         // "no peak" sentinel (same as SPECTRUM_TOPY_SKIP)
+
+#endif
 
 // Cached REG_30 value for scan steps: avoids re-reading it on every SetFScan()
 // call (saves 1 SPI read per step = fewer SPI bus events = less SPI-induced audio interference).
@@ -120,9 +119,11 @@ static uint16_t scanReg30 = 0;
 static bool scanForward = true;
 // Alternate sweep start side across full sweep cycles to reduce directional bias.
 static bool scanStartFromLeft = true;
+#ifndef ENABLE_OLAFI
 // True until the opposite half-sweep is completed.
 static bool scanReturnPending = true;
 
+#endif
 // Optional interlaced progression for large scans (>128 steps).
 // 1 = enabled, 0 = disabled.
 #ifndef SPECTRUM_INTERLACE_LARGE_SWEEPS
@@ -133,6 +134,7 @@ static uint16_t interlaceStride = 1;
 static uint16_t interlacePhase = 0;
 #endif
 
+#ifndef ENABLE_OLAFI
 // Incremental display: one framebuffer page sent per tick instead of a full
 // BlitFullScreen burst.
 static uint8_t renderPage = 0;
@@ -143,6 +145,7 @@ static uint8_t renderPage = 0;
 static uint16_t renderTimer = 0;
 #define RENDER_PERIOD_TICKS 20
 
+#endif
 // Disabling automatic DbMax and squelch trigger settings
 static bool manualSetFlag = false;
 
@@ -579,13 +582,15 @@ uint16_t GetStepsCount()
     {
         uint32_t range = gScanRangeStop - gScanRangeStart;
         uint16_t step = GetScanStep();
-        return (range / step) + 1;  // +1 to include up limit
+        // Leave room for the inclusive upper bin without wrapping to zero.
+        uint32_t intervals = range / step;
+        return intervals >= UINT16_MAX ? UINT16_MAX : intervals + 1;
     }
 #endif
     return 128 >> settings.stepsCount;
 }
 
-#ifdef ENABLE_SCAN_RANGES
+#if defined(ENABLE_SCAN_RANGES) && !defined(ENABLE_OLAFI)
 static uint16_t GetStepsCountDisplay()
 {
     if (gScanRangeStart)
@@ -599,18 +604,25 @@ static uint16_t GetStepsCountDisplay()
 uint32_t GetBW() { return GetStepsCount() * GetScanStep(); }
 uint32_t GetFStart()
 {
+#if defined(ENABLE_OLAFI) && defined(ENABLE_SCAN_RANGES)
+    if (gScanRangeStart) return gScanRangeStart;
+#endif
     return IsCenterMode() ? currentFreq - (GetBW() >> 1) : currentFreq;
 }
 
 uint32_t GetFEnd()
 {
-#ifdef ENABLE_SCAN_RANGES
+#if defined(ENABLE_SCAN_RANGES) && !defined(ENABLE_OLAFI)
     if (gScanRangeStart)
     {
         return gScanRangeStop;
     }
 #endif
+#ifdef ENABLE_OLAFI
+    return GetFStart() + GetBW() - GetScanStep();
+#else
     return currentFreq + GetBW();
+#endif
 }
 
 static void TuneToPeak()
@@ -755,7 +767,9 @@ static void InitScanPosition()
         scanInfo.f = GetFStart();
         scanForward = true;
     }
+#ifndef ENABLE_OLAFI
     scanReturnPending = scanInfo.measurementsCount > 1;
+#endif
 }
 
 static void InitScan()
@@ -779,7 +793,7 @@ static void ResetBlacklist()
             rssiHistory[i] = 0;
     }
 #ifdef ENABLE_SCAN_RANGES
-    memset(blacklistFreqs, 0, sizeof(blacklistFreqs));
+    memset(blacklistFreqs, 0xff, sizeof(blacklistFreqs));
     blacklistFreqsIdx = 0;
 #endif
 }
@@ -795,8 +809,10 @@ static void RelaunchScan()
 #endif
     preventKeypress = true;
     scanInfo.rssiMin = RSSI_MAX_VALUE;
+#ifndef ENABLE_OLAFI
     memset(peakHoldY,   PEAK_HOLD_INIT, sizeof(peakHoldY));
     memset(peakHoldAge, 0,              sizeof(peakHoldAge));
+#endif
 
 }
 
@@ -877,12 +893,14 @@ static void UpdatePeakInfoForce()
     AutoTriggerLevel();
 }
 
+#ifndef ENABLE_OLAFI
 static void UpdatePeakInfo()
 {
     if (peak.f == 0 || peak.t >= 1024 || peak.rssi < scanInfo.rssiMax)
         UpdatePeakInfoForce();
 }
 
+#endif
 static uint8_t GetHistorySlot(uint16_t idx)
 {
 #ifdef ENABLE_SCAN_RANGES
@@ -953,8 +971,10 @@ static void RearmRuntimeState()
 #endif
         settings.dbMax = -97;
     memset(rssiHistory, 0, sizeof(rssiHistory));
+#ifndef ENABLE_OLAFI
     memset(peakHoldY,   PEAK_HOLD_INIT, sizeof(peakHoldY));
     memset(peakHoldAge, 0,              sizeof(peakHoldAge));
+#endif
     rssiSmoothed = 0;
     manualDbMaxTimer = 0;
     
@@ -1126,6 +1146,11 @@ static void UpdateCurrentFreqStill(bool inc)
 static void ResumeSweepInDirection(bool forward)
 {
     ToggleRX(false);
+#ifdef ENABLE_OLAFI
+    ResetPeak();
+    scanStartFromLeft = forward;
+    InitScanPosition();
+#else
     ResetScanStats();
     ResetPeak();
     InitScanPosition();
@@ -1143,6 +1168,7 @@ static void ResumeSweepInDirection(bool forward)
         scanInfo.f = GetFEnd();
     }
 
+#endif
     newScanStart = false;
     preventKeypress = false;
     redrawScreen = true;
@@ -1369,13 +1395,13 @@ static bool IsRssiHistoryInvalid(uint16_t rssi)
 // occupy more of the display height while strong peaks are not clipped.
 uint8_t Rssi2PX(uint16_t rssi, uint8_t pxMin, uint8_t pxMax)
 {
-    const int DB_MIN = settings.dbMin << 1;
-    const int DB_MAX = settings.dbMax << 1;
+    const int DB_MIN = settings.dbMin * 2;
+    const int DB_MAX = settings.dbMax * 2;
     const int DB_RANGE = DB_MAX - DB_MIN;
 
     const uint8_t PX_RANGE = pxMax - pxMin;
 
-    int dbm = clamp(Rssi2DBm(rssi) << 1, DB_MIN, DB_MAX);
+    int dbm = clamp(Rssi2DBm(rssi) * 2, DB_MIN, DB_MAX);
 
     // Linear 0..PX_RANGE position
     uint8_t linear = (uint8_t)(((dbm - DB_MIN) * PX_RANGE + DB_RANGE / 2) / DB_RANGE);
@@ -1394,6 +1420,33 @@ uint8_t Rssi2Y(uint16_t rssi)
     return DrawingEndY - Rssi2PX(rssi, 0, DrawingEndY - DrawingTopY);
 }
 
+#define SPECTRUM_TOPY_SKIP 0xFF
+#ifdef ENABLE_OLAFI
+// Draw the measured bins directly. Expand narrow scans without averaging
+// down isolated peaks. Each column spans at most five framebuffer pages.
+static void DrawBins(uint8_t *topY, unsigned bars)
+{
+    if (bars > 128) bars = 128;
+    unsigned x = 0;
+    for (unsigned i = 0; i < bars; ++i) {
+        uint16_t rssi = rssiHistory[i];
+        unsigned y = IsRssiHistoryInvalid(rssi) ? SPECTRUM_TOPY_SKIP : Rssi2Y(rssi);
+        do {
+            topY[x] = y;
+            if (y <= DrawingEndY) {
+                unsigned mask = 0xffu << (y & 7);
+                for (unsigned page = y / 8; page < DrawingEndY / 8; ++page) {
+                    gFrameBuffer[page][x] |= mask;
+                    mask = 0xff;
+                }
+                gFrameBuffer[DrawingEndY / 8][x] |= 1u;
+            }
+            ++x;
+        } while (x * bars < (i + 1) * 128);
+    }
+}
+
+#else
 // Resolve the RSSI value at fractional sample index (Q8 fixed-point) using
 // linear interpolation. Blacklisted samples (RSSI_MAX_VALUE) are skipped by
 // falling back to the other neighbour; if both are blacklisted, returns
@@ -1424,7 +1477,6 @@ static uint16_t InterpolateRssi(uint8_t bars, uint16_t pos256)
 
 // Sentinel value in topY[] to mark a column that should not be drawn
 // (blacklisted RSSI sample on both neighbours).
-#define SPECTRUM_TOPY_SKIP 0xFF
 
 // Half-step bridging helper: compute crestTop/crestBot for column x
 // from a topY-like array.
@@ -1603,6 +1655,7 @@ static void BuildCurrentSpectrumTopY(uint8_t *topY)
         SmoothTopY(topY);
 }
 
+#endif
 static void DrawStatus()
 {
 #ifdef ENABLE_OLAFI
@@ -1737,7 +1790,7 @@ static void DrawNums()
 
     if (currentState == SPECTRUM)
     {
-#ifdef ENABLE_SCAN_RANGES
+#if defined(ENABLE_SCAN_RANGES) && !defined(ENABLE_OLAFI)
         sprintf(String, "%ux", gScanRangeStart ? GetStepsCountDisplay() : GetStepsCount());
 #else
         sprintf(String, "%ux", GetStepsCount());
@@ -1791,8 +1844,10 @@ static bool SpectrumColumnAtOrAboveY(const uint8_t *topY, uint8_t x, uint8_t y)
         uint8_t n = x + dx;
         if (topY[n] != SPECTRUM_TOPY_SKIP && topY[n] <= y + 1)
             return true;
+#ifndef ENABLE_OLAFI
         if (peakHoldY[n] != PEAK_HOLD_INIT && peakHoldY[n] <= y + 1)
             return true;
+#endif
     }
 
     return false;
@@ -1829,12 +1884,16 @@ static void DrawRssiTriggerLevel(const uint8_t *topY)
 
 static void DrawTicks()
 {
-    uint32_t f = GetFStart();
-    uint32_t span = GetFEnd() - GetFStart();
+    uint32_t start = GetFStart();
+#ifdef ENABLE_OLAFI
+    uint32_t span = GetBW(); // include the width of the last bin
+#else
+    uint32_t span = GetFEnd() - start;
+#endif
     uint32_t step = span / 128;
     for (uint8_t i = 0; i < 128; i += (1 << settings.stepsCount))
     {
-        f = GetFStart() + span * i / 128;
+        uint32_t f = start + (span / 128) * i + (span % 128) * i / 128;
         uint8_t barValue = 0b00000001;
         (f % 10000) < step && (barValue |= 0b00000010);
         (f % 50000) < step && (barValue |= 0b00000100);
@@ -1944,6 +2003,9 @@ static void OnKeyDown(uint8_t key) {
 #endif
         break;
     case KEY_SIDE1:
+#ifdef ENABLE_OLAFI
+        if (!peak.f) break;
+#endif
         Blacklist();
         break;
     case KEY_5:
@@ -1959,6 +2021,9 @@ static void OnKeyDown(uint8_t key) {
             ToggleStepsCount();
         break;
     case KEY_PTT:
+#ifdef ENABLE_OLAFI
+        if (!peak.f) break;
+#endif
         SetState(STILL);
         TuneToPeak();
         break;
@@ -2079,21 +2144,22 @@ static void RenderStatus()
 static void RenderSpectrum()
 {
     uint16_t steps = GetStepsCount();
-    uint8_t arrowX = (steps > 1) ? (uint8_t)(128u * peak.i / (steps - 1)) : 0;
+    uint8_t arrowX = (steps > 1) ? (uint8_t)(127u * peak.i / (steps - 1)) : 0;
     uint8_t topY[128];
 
-    BuildCurrentSpectrumTopY(topY);
     DrawTicks();
     DrawArrow(arrowX);
 #ifdef ENABLE_OLAFI
-    /* losehu draws one solid RSSI column for each sample, without peak hold. */
-    for (uint8_t x = 0; x < 128; ++x)
-        if (topY[x] <= DrawingEndY)
-            UI_DrawLineBuffer(gFrameBuffer, x, topY[x], x, DrawingEndY, 1);
+    DrawBins(topY, steps);
 #else
+    BuildCurrentSpectrumTopY(topY);
     DrawSpectrumCurve(topY);
 #endif
+#ifdef ENABLE_OLAFI
+    DrawF(peak.f ? peak.f : currentFreq);
+#else
     DrawF(peak.f);
+#endif
     DrawNums();
     DrawRssiTriggerLevel(topY);
 }
@@ -2265,7 +2331,7 @@ static void Render()
         break;
     }
 
-    // Display blit is done incrementally (one page per tick) — see Tick().
+    // Tick owns the display transfer.
 }
 
 static bool HandleUserInput()
@@ -2275,11 +2341,17 @@ static bool HandleUserInput()
 
     if (kbd.current != KEY_INVALID && kbd.current == kbd.prev)
     {
+#ifdef ENABLE_OLAFI
+        // Scheduler ticks, never sleep in the sweep. Repeat after 400 ms.
+        if (kbd.counter == 40) kbd.counter -= 6;
+        ++kbd.counter;
+#else
         if (kbd.counter < 16)
             kbd.counter++;
         else
             kbd.counter -= 3;
         SYSTEM_DelayMs(20);
+#endif
     }
     else
     {
@@ -2307,8 +2379,14 @@ static bool HandleUserInput()
     }
 
 #endif
+#ifdef ENABLE_OLAFI
+    if (kbd.counter == 2 || kbd.counter == 40)
+    {
+        if (settings.backlightState) BACKLIGHT_TurnOn();
+#else
     if (kbd.counter == 3 || kbd.counter == 16)
     {
+#endif
 #ifndef ENABLE_OLAFI
         if (currentState == SPECTRUM && kbd.current == KEY_MENU)
         {
@@ -2357,6 +2435,7 @@ static void Scan()
     }
 }
 
+#ifndef ENABLE_OLAFI
 static void NextScanStep()
 {
     ++peak.t;
@@ -2369,6 +2448,7 @@ static void NextScanStep()
     }
 }
 
+#endif
 #if SPECTRUM_INTERLACE_LARGE_SWEEPS
 static bool UseInterlacedSweep()
 {
@@ -2378,7 +2458,7 @@ static bool UseInterlacedSweep()
 
 static bool NextScanStepInterlaced()
 {
-    uint16_t next = scanInfo.i + interlaceStride;
+    uint32_t next = scanInfo.i + interlaceStride;
 
     if (next < scanInfo.measurementsCount)
     {
@@ -2428,6 +2508,40 @@ static void FinalizeCompletedSweep()
     newScanStart = true;
 }
 
+#ifdef ENABLE_OLAFI
+static void UpdateScan(void)
+{
+    Scan();
+    // Complete a frame in one pass. Keep alternating directions and retain
+    // the interlaced stride for ranges wider than the display.
+#if SPECTRUM_INTERLACE_LARGE_SWEEPS
+    if (UseInterlacedSweep()) {
+        if (!NextScanStepInterlaced()) return;
+    } else
+#endif
+    if (scanForward) {
+        if (scanInfo.i + 1 < scanInfo.measurementsCount) {
+            ++scanInfo.i;
+            scanInfo.f += scanInfo.scanStep;
+            return;
+        }
+    } else if (scanInfo.i) {
+        --scanInfo.i;
+        scanInfo.f -= scanInfo.scanStep;
+        return;
+    }
+
+    UpdatePeakInfoForce();
+    redrawScreen = true;
+    if (peak.f && IsPeakOverOpenLevel()) {
+        TuneToPeak();
+        ToggleRX(true);
+    } else {
+        FinalizeCompletedSweep();
+    }
+}
+
+#else
 static void UpdateScan()
 {
     Scan();
@@ -2496,10 +2610,19 @@ static void UpdateScan()
     FinalizeCompletedSweep();
 }
 
+#endif
 static void UpdateStill()
 {
     Measure();
+#ifdef ENABLE_OLAFI
+    // Keep measuring at full speed, update the meter at 25 Hz.
+    if (gNextTimeslice40ms) {
+        gNextTimeslice40ms = false;
+        redrawScreen = true;
+    }
+#else
     redrawScreen = true;
+#endif
     preventKeypress = false;
 
     peak.rssi = scanInfo.rssi;
@@ -2628,6 +2751,19 @@ static void Tick()
     K5VIEWER_ParseInput();
 #endif
 
+#ifdef ENABLE_OLAFI
+#ifdef ENABLE_SCAN_RANGES
+    if (gNextTimeslice40ms && scanInfo.measurementsCount > 128 && !isListening) {
+        gNextTimeslice40ms = false;
+        redrawScreen = true;
+    }
+#endif
+    if (gNextTimeslice) {
+        APP_ModalBacklightTick(false);
+        HandleUserInput();
+        if (!isInitialized) return;
+    }
+#else
     if (gNextTimeslice)
     {
         gNextTimeslice = false;
@@ -2654,6 +2790,7 @@ static void Tick()
     {
         HandleUserInput();
     }
+#endif
     if (newScanStart)
     {
         InitScanPosition();
@@ -2674,6 +2811,17 @@ static void Tick()
             UpdateStill();
         }
     }
+#ifdef ENABLE_OLAFI
+    if (redrawScreen) {
+        if (redrawStatus) {
+            RenderStatus();
+            redrawStatus = false;
+        }
+        Render();
+        ST7565_BlitFullScreen();
+        redrawScreen = false;
+    }
+#else
     if (redrawStatus || ++statuslineUpdateTimer > 4096)
     {
         RenderStatus();
@@ -2699,6 +2847,7 @@ static void Tick()
     ST7565_BlitLine(renderPage);
     if (++renderPage >= FRAME_LINES)
         renderPage = 0;
+#endif
 }
 
 void APP_RunSpectrum()
@@ -2725,8 +2874,13 @@ void APP_RunSpectrum()
     }
     else {
 #endif
-        currentFreq = initialFreq = gTxVfo->pRX->Frequency -
-                                    ((GetStepsCount() / 2) * GetScanStep());
+        currentFreq = gTxVfo->pRX->Frequency;
+#ifdef ENABLE_OLAFI
+        // Fine steps already subtract half the bandwidth in GetFStart().
+        if (!IsCenterMode())
+#endif
+            currentFreq -= (GetStepsCount() / 2) * GetScanStep();
+        initialFreq = currentFreq;
         #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
             gEeprom.CURRENT_STATE = 4;
         #endif
@@ -2759,9 +2913,13 @@ void APP_RunSpectrum()
 
     ResetBlacklist();
     RearmRuntimeState();
+#ifdef ENABLE_OLAFI
+    kbd = (KeyboardState){KEY_INVALID, KEY_INVALID, 0};
+#else
     renderPage = 0;
     UI_DisplayClear();
     ST7565_BlitFullScreen();
+#endif
 
     isInitialized = true;
 

@@ -29,6 +29,12 @@ uint16_t CRC_Calculate(const void *pBuffer, uint16_t Size)
     Crc = 0;
     for (i = 0; i < Size; i++)
     {
+#ifdef ENABLE_OLAFI
+        // Fold eight XMODEM (0x1021) steps without a lookup table.
+        uint32_t t = (Crc >> 8) ^ pData[i];
+        t ^= t >> 4;
+        Crc = (uint16_t)((Crc << 8) ^ (t << 12) ^ (t << 5) ^ t);
+#else
         Crc ^= (pData[i] << 8);
 
         for (int j = 0; j < 8; j++)
@@ -43,6 +49,7 @@ uint16_t CRC_Calculate(const void *pBuffer, uint16_t Size)
                 Crc = Crc << 1;
             }
         }
+#endif
     }
 
     return Crc;

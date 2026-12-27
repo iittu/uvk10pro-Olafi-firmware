@@ -37,7 +37,7 @@ static void AddrTranslate(uint16_t addr, uint16_t size, uint32_t *physical,
     if (end) *end = false;  // Preserve adjacent records at mapping boundaries.
     static const uint16_t lengths[] = {
         4096,4096,4096,4096,4096,4096,4096,4096,
-        0x86e,0xe9,0x210,0x200,4096
+        0x86e,0xe9,0x218,0x200,4096
     };
     unsigned page = addr >> 12, offset = addr & 4095;
     *physical = HOLE_ADDR;

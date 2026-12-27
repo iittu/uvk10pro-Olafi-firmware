@@ -129,6 +129,10 @@ if(ENABLE_OLAFI)
     if(NOT ENABLE_K10 OR NOT ENABLE_K10_ZH OR NOT ENABLE_FEAT_F4HWN_OVERLAY_APPS)
         message(FATAL_ERROR "Olafi requires the bilingual K10 board and app loader")
     endif()
+    # Keep hot menu, key and radio globals close enough for GCC's Thumb-1
+    # section anchors. CMake de-duplicates these sources from App/.
+    target_sources(${EXE_NAME} PRIVATE App/functions.c App/app/menu.c App/ui/menu.c
+        App/app/main.c App/ui/helper.c App/app/k10_cps.c App/app/k10_aprs.c)
     target_sources(${EXE_NAME} PRIVATE App/olafi_float.c App/olafi_div.s)
     set_source_files_properties(App/olafi_float.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
     # One LTO unit can address adjacent globals from a shared Thumb base
@@ -151,6 +155,13 @@ if(ENABLE_OLAFI)
         DEPENDS tools/pack_olafi_lcd.py App/ui/menu.c App/ui/menu_list.def App/ui/olafi_menu.inc App/ui/helper.c App/apps/olafi_sat/sgp4.ops App/ui/fonts/losehu/gb2312.dat App/ui/fonts/losehu/pinyin.txt
         VERBATIM)
     target_sources(${EXE_NAME} PRIVATE "${lcd_header}")
+    set(views "${CMAKE_CURRENT_BINARY_DIR}/olafi_views.h")
+    add_custom_command(OUTPUT "${views}"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/olafi_views.py" "${views}"
+        DEPENDS tools/olafi_views.py App/ui/menu.c App/ui/menu.h App/ui/menu_list.def
+                App/ui/olafi_menu.inc "${lcd_header}" "${CMAKE_BINARY_DIR}/compile_commands.json"
+        VERBATIM)
+    target_sources(${EXE_NAME} PRIVATE "${views}")
     target_include_directories(${EXE_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 elseif(ENABLE_K10_ZH)
     if(ENABLE_FEAT_F4HWN_SCAN_PROGRESS)

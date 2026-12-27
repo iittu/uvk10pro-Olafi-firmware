@@ -80,7 +80,7 @@
     MENU_ITEM(LCD_LABEL(L_CHDISP, "ChDisp", "信道显"),      MENU_MDF           ) // was "MDF"
     MENU_ITEM(LCD_LABEL(L_PONMSG, "POnMsg", "开机屏"),      MENU_PONMSG        )
     MENU_ITEM(LCD_LABEL(L_BLTIME, "BLTime", "亮屏时"),      MENU_ABR           ) // was "ABR"
-#ifndef ENABLE_K10   /* K10 backlight is on/off only: BLTime alone controls it */
+#if !defined(ENABLE_K10) || defined(ENABLE_OLAFI)
     MENU_ITEM(LCD_LABEL(L_BLMIN, "BLMin", "最低亮"),       MENU_ABR_MIN       )
     MENU_ITEM(LCD_LABEL(L_BLMAX, "BLMax", "最高亮"),       MENU_ABR_MAX       )
 #endif
@@ -178,6 +178,11 @@
 #endif
 #ifdef ENABLE_OLAFI
     MENU_ITEM("Keypad", MENU_OLAFI_KEYS)
+    MENU_ITEM("DimTm", MENU_DIM_TIME)
+    MENU_ITEM("TxRGB", MENU_TX_COLOR)
+    MENU_ITEM("TxLvl", MENU_TX_LEVEL)
+    MENU_ITEM("RxRGB", MENU_RX_COLOR)
+    MENU_ITEM("RxLvl", MENU_RX_LEVEL)
 #endif
     // hidden menu items from here on
     // enabled if pressing both the PTT and upper side button at power-on

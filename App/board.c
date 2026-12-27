@@ -73,7 +73,7 @@
  *   keypad rows (in, pull-up): PB15 PB14 PB13 PB12 PA8
  *   keypad cols (out):         PF8 PB4 PB3 PA14
  *   PTT PC13 (in), power switch PB7 (in, low = off)
- *   LCD: SPI1 PA5/PA7, CS PB2, A0 PF2      backlight PA13
+ *   LCD: SPI1 PA5/PA7, CS PB2, A0 PF2      keypad light PA13
  *   BK4829: SCK PF5, SDA PF6, CS PF9       BK1080/Si4732 I2C: PB8/PB9
  *   speaker amplifier PA6                  SPI flash CS PA3
  *   RGB LED: red PB6, green PA15, blue PB5, active high */
@@ -91,7 +91,7 @@ void BOARD_GPIO_Init(void)
     InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
     InitStruct.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
 
-    // Backlight dark first (PA13 leaves SWD here)
+    // Keypad dark first (PA13 leaves SWD here)
     LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_13);
     InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
     InitStruct.Pull = LL_GPIO_PULL_NO;
@@ -134,7 +134,7 @@ void BOARD_GPIO_Init(void)
     LL_GPIO_Init(GPIOA, &InitStruct);
 
     // PB6/PB5 RGB red/blue (stock drives them as TIM1_CH3/TIM3_CH2 PWM,
-    // on/off here), PB4/PB3 keypad cols, PB2 LCD CS
+    // Olafi switches to PWM after GPIO init), PB4/PB3 keypad cols, PB2 LCD CS
     InitStruct.Pin = LL_GPIO_PIN_6 | LL_GPIO_PIN_5 | LL_GPIO_PIN_4 | LL_GPIO_PIN_3 | LL_GPIO_PIN_2;
     LL_GPIO_Init(GPIOB, &InitStruct);
 
@@ -309,8 +309,12 @@ void BOARD_K10_PowerOff(void)
 
     GPIO_ResetOutputPin(GPIO_PIN_BACKLIGHT);
     GPIO_ResetOutputPin(GPIO_PIN_AUDIO_PATH);   /* amplifier */
+#ifdef ENABLE_OLAFI
+    BACKLIGHT_RGB(0, 0);
+#else
     LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_15);                 /* RGB off */
     LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_6 | LL_GPIO_PIN_5);
+#endif
     K10_AllGpioOff();                           /* RX/PA/LNA/BLE/GPS off */
     BK4819_Sleep();
     ST7565_FillScreen(0x00);

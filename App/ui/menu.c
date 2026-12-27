@@ -553,6 +553,7 @@ const char CategoryNames[CAT_COUNT][9] FW_ASSET = {
     [CAT_ALL]      = LCD_LABEL(L_ALL_ALT193, "All", "全部"),
 };
 
+#if !defined(ENABLE_OLAFI) || defined(OLAFI_GENERATE_VIEWS)
 // Les menu_id de sous-features optionnelles sont gardes exactement comme dans
 // l'enum (menu.h) : sur un preset qui ne les compile pas, ils ne sont pas
 // references (sinon build KO, ex. preset Custom). Les autres MENU_SET_* sont
@@ -615,6 +616,10 @@ static const uint8_t CatDisplay[] = {
     MENU_K10_LANGUAGE,
 #endif
     MENU_K10_RGB,
+#ifdef ENABLE_OLAFI
+    MENU_ABR_MAX, MENU_ABR_MIN, MENU_DIM_TIME,
+    MENU_TX_COLOR, MENU_TX_LEVEL, MENU_RX_COLOR, MENU_RX_LEVEL,
+#endif
 #else
     MENU_ABR_MIN, MENU_ABR_MAX,
 #endif
@@ -677,6 +682,10 @@ static const uint8_t *const CategoryLists[CAT_COUNT] = {
     [CAT_ALL]      = NULL,
 };
 
+#else
+#include "olafi_views.h"
+#endif
+
 uint8_t gMenuCategory = CAT_ALL;
 
 uint8_t gMenuLevel     = MENU_LEVEL_CAT;
@@ -684,6 +693,13 @@ uint8_t gCatOrder[CAT_COUNT];
 uint8_t gMenuCatCursor = 0;
 uint8_t gCatLastPos[CAT_COUNT];   // derniere position du curseur item, par categorie
 
+#ifdef ENABLE_OLAFI
+uint8_t UI_MENU_CategoryItemCount(uint8_t cat)
+{
+    return viewStart[cat + 1] - viewStart[cat] -
+           (cat == CAT_ALL && !gF_LOCK ? SERVICE_COUNT : 0);
+}
+#else
 // Counting and constructing a category must skip exactly the same
 // unavailable entries. A null output requests only the count.
 static uint8_t category_items(uint8_t cat, uint8_t *indices)
@@ -716,6 +732,7 @@ uint8_t UI_MENU_CategoryItemCount(uint8_t cat)
 
     return category_items(cat, NULL);
 }
+#endif
 
 // Construit l'ecran niveau categories : gCatOrder = categories visibles,
 // gMenuListCount = leur nombre. Service n'apparait que si gF_LOCK.
@@ -811,7 +828,7 @@ static void UI_MENU_DrawCategories(void)
 // Construit la "vue" courante = table position affichee -> index MenuList.
 // Unique endroit qui fixe gMenuListCount + gMenuIndices.
 // CAT_ALL (defaut) = liste plate, identite -> ordre/numeros d'origine preserves.
-#ifdef ENABLE_OLAFI
+#ifdef OLAFI_GENERATE_VIEWS
 static const uint8_t olafi_menu[] = {
 #define OLAFI_MENU(id, en, zh) id,
 #include "ui/olafi_menu.inc"
@@ -821,6 +838,10 @@ static const uint8_t olafi_menu[] = {
 
 void UI_MENU_BuildView(void)
 {
+#ifdef ENABLE_OLAFI
+    gMenuListCount = UI_MENU_CategoryItemCount(gMenuCategory);
+    memcpy(gMenuIndices, viewSlots + viewStart[gMenuCategory], gMenuListCount);
+#else
     gMenuListCount = 0;
 
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
@@ -831,29 +852,14 @@ void UI_MENU_BuildView(void)
     }
 #endif
 
-#ifdef ENABLE_OLAFI
-    /* Mark indices already placed in the preferred order once. */
-    uint8_t placed[(ARRAY_SIZE(MenuListId) + 7u) / 8u] = {0};
-    for (unsigned k = 0; k < ARRAY_SIZE(olafi_menu); ++k) {
-        const uint8_t index = menu_find_idx(olafi_menu[k]);
-        if (index != 0xFF) {
-            gMenuIndices[gMenuListCount++] = index;
-            placed[index >> 3] |= 1u << (index & 7);
-        }
-    }
-#endif
-
     for (uint8_t i = 0; MenuListId[i] != 0xFF; i++)
     {
         if (!gF_LOCK && MenuListId[i] == FIRST_HIDDEN_MENU_ITEM)
             break;
 
-#ifdef ENABLE_OLAFI
-        if (placed[i >> 3] & (1u << (i & 7)))
-            continue;
-#endif
         gMenuIndices[gMenuListCount++] = i;
     }
+#endif
 }
 
 int32_t gSubMenuSelection;
@@ -1120,7 +1126,14 @@ void UI_DisplayMenu(void)
 #ifdef ENABLE_OLAFI
     char name[32];
     /* Keep the new label usable with the existing LCD resource pack. */
-    if (UI_MENU_GetCurrentMenuId() == MENU_OLAFI_KEYS)
+    static const char lightNames[][9] = {
+        "暗光时长", "发射颜色", "发射亮度", "接收颜色", "接收亮度"
+    };
+    if (!LCD_IS_ENGLISH && m >= MENU_DIM_TIME && m <= MENU_RX_LEVEL)
+        strcpy(name, lightNames[m - MENU_DIM_TIME]);
+    else if (!LCD_IS_ENGLISH && m == MENU_ABR_MIN)
+        strcpy(name, "暗光亮度");
+    else if (m == MENU_OLAFI_KEYS)
         strcpy(name, K10_TEXT("Keypad", "键盘模式"));
     else
         ZH_Label(name, sizeof(name), MenuListName[gMenuIndices[gMenuCursor]], MENU_NAME_SIZE);
@@ -1418,6 +1431,9 @@ void UI_DisplayMenu(void)
             #endif
             break;
 
+#ifdef ENABLE_OLAFI
+        case MENU_DIM_TIME:
+#endif
         case MENU_ABR:
         case MENU_AUTOLK:
         case MENU_TOT:
@@ -1427,7 +1443,7 @@ void UI_DisplayMenu(void)
                 FW_ASSETS_STRCPY(String, gSubMenu_OFF_ON, 0);
                 break;
             }
-            if (m == MENU_ABR && gSubMenuSelection >= 61)
+            if (m != MENU_TOT && gSubMenuSelection >= 61)
             {
                 strcpy(String, K10_TEXT("ON", "开"));
                 break;
@@ -1452,7 +1468,20 @@ void UI_DisplayMenu(void)
             break;
         }
 
-#ifndef ENABLE_K10
+#ifdef ENABLE_OLAFI
+        case MENU_ABR_MIN:
+        case MENU_ABR_MAX:
+        case MENU_TX_LEVEL:
+        case MENU_RX_LEVEL:
+            sprintf(String, "%u%%", (unsigned)gSubMenuSelection);
+            gaugeLine = 4;
+            gaugeMax = 100;
+            if (gIsInSubMenu && (m == MENU_TX_LEVEL || m == MENU_RX_LEVEL || gSetting_k10_rgb != 7))
+                BACKLIGHT_RGB(m == MENU_TX_LEVEL ? gOlafiLight.txColor :
+                              m == MENU_RX_LEVEL ? gOlafiLight.rxColor :
+                              gSetting_k10_rgb, gSubMenuSelection);
+            break;
+#elif !defined(ENABLE_K10)
         case MENU_ABR_MIN:
         case MENU_ABR_MAX:
             sprintf(String, "%d", gSubMenuSelection);
@@ -1967,8 +1996,18 @@ void UI_DisplayMenu(void)
             strcpy(String, gSubMenuSelection ? "English" : K10_TEXT("Chinese", "中文"));
             break;
 #endif
+#ifdef ENABLE_OLAFI
+        case MENU_TX_COLOR:
+        case MENU_RX_COLOR:
+            if (gIsInSubMenu)
+                BACKLIGHT_RGB(gSubMenuSelection, m == MENU_TX_COLOR ?
+                              gOlafiLight.txLevel : gOlafiLight.rxLevel);
+            // fall through
+#endif
         case MENU_K10_RGB: {
 #ifdef ENABLE_OLAFI
+            if (m == MENU_K10_RGB && gIsInSubMenu)
+                BACKLIGHT_RGB(gSubMenuSelection, gSubMenuSelection == 7 ? 0 : gOlafiLight.normal);
             if (gSubMenuSelection == 7) {
                 strcpy(String, K10_TEXT("Mono", "单色"));
                 break;

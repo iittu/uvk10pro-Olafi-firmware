@@ -35,7 +35,13 @@
 
 static const uint16_t BEEP_Classic_array[][3] = { /* Tone    Duration    Repeats  */                                     
     [BEEP_NONE]                                   = {0,      0,          0      },
+#ifdef ENABLE_OLAFI
+    // Shorten the blocking key click only. Keep the amplifier settling
+    // intervals and all error, call and alarm tones unchanged.
+    [BEEP_1KHZ_60MS_OPTIONAL]                     = {1000,   30,         1      },
+#else
     [BEEP_1KHZ_60MS_OPTIONAL]                     = {1000,   60,         1      },
+#endif
     [BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL]        = {500,    60,         2      },
 #ifdef ENABLE_DTMF_CALLING
     [BEEP_880HZ_200MS]                            = {880,    200,        1      },

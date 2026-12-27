@@ -1,0 +1,165 @@
+"""Check the real Olafi display-menu, timers and EEPROM image using ARM emulation."""
+import struct
+import sys
+from pathlib import Path
+
+from k10_panel_elf import REGS, SCRATCH, layout
+from olafi_boot_upload import BootRadio
+from olafi_lcd import RESOURCE, png
+from olafi_startup import Boot
+
+RECORD = 0xca210
+DEFAULTS = bytes([100, 0, 61, 1, 100, 2, 100, 0xb1])
+TIM1, TIM2, TIM3 = 0x40012c00, 0x40000000, 0x40000400
+CCR = (TIM1+0x3c, TIM2+0x34, TIM3+0x38)
+
+
+def check(build):
+    pack = (build/'OlafiLCD.bin').read_bytes()
+    boot = Boot(build, pack)
+    assert boot.home() == 'home LCD'
+    for timer, enable, ccmr, mode in [(TIM1, 256, 28, 0x68), (TIM2, 1, 24, 0x68), (TIM3, 16, 24, 0x6800)]:
+        assert boot.word(timer) == 1 and boot.word(timer+0x2c) == 2399
+        assert boot.word(timer+0x20) == enable and boot.word(timer+ccmr) == mode
+        assert not boot.word(timer+0x0c)  # no timer IRQs
+    assert boot.word(TIM1+0x44) == 0x8000
+    for base, pin, af in [(0x50000400, 6, 11), (0x50000000, 15, 2), (0x50000400, 5, 1)]:
+        assert (boot.word(base) >> (pin*2)) & 3 == 2
+        assert (boot.word(base+32+4*(pin//8)) >> ((pin%8)*4)) & 15 == af
+    assert (boot.word(0x50000000) >> 26) & 3 == 1  # PA13 is still a GPIO
+    assert [boot.word(addr) for addr in CCR] == [2400]*3
+
+    names = ['ABR_MAX', 'ABR_MIN', 'DIM_TIME', 'TX_COLOR', 'TX_LEVEL', 'RX_COLOR', 'RX_LEVEL']
+    cat, *ids = layout(build, ['CAT_DISPLAY']
+                                + ['MENU_'+k for k in names])
+    nor = bytearray(b'\xff'*0x200000)
+    nor[RESOURCE:RESOURCE+len(pack)] = pack
+    nor[0xca00d] = 1
+
+    def cold():
+        r = BootRadio(build/'f4hwn.k10.elf')
+        r.nor = nor
+        for sym in ('SYSTICK_DelayUs', 'SYSTEM_DelayMs', 'BK4819_WriteRegister',
+                    'BOARD_ADC_GetBatteryInfo'):
+            r.hook(sym, lambda *_: None)
+        r.hook('BK4819_ReadRegister', lambda *_: r.cpu.reg_write(REGS[0], 0))
+        r.call('SETTINGS_InitEEPROM')
+        r.cpu.mem_write(r.sym["gTzSaved"], bytes([r.byte("gK10TzIdx")]))
+        r.call('RADIO_SelectVfos')
+        r.call('ZH_RefreshLanguage')
+        assert not r.byte('gK10English')
+        r.cpu.mem_write(r.sym['gK5startup'], b'\0')
+        r.cpu.mem_write(r.sym['gMenuLevel'], b'\1')
+        r.cpu.mem_write(r.sym['gMenuCategory'], bytes([cat]))
+        r.call('UI_MENU_BuildView')
+        return r
+
+    def value(sym, n=1):
+        return int.from_bytes(r.cpu.mem_read(r.sym[sym], n), 'little')
+
+    def set_byte(sym, x):
+        r.cpu.mem_write(r.sym[sym], bytes([x]))
+
+    def duty(*levels):
+        got = [int.from_bytes(r.cpu.mem_read(addr, 4), 'little') for addr in CCR]
+        assert got == [24*i for i in levels], (levels, got)
+
+    def select(i, x):
+        cursor = r.call('UI_MENU_GetViewPos', ids[i])
+        set_byte('gMenuCursor', cursor)
+        assert r.call('UI_MENU_GetCurrentMenuId') == ids[i]
+        r.cpu.mem_write(r.sym['gSubMenuSelection'], struct.pack('<i', x))
+
+    def timer():
+        return value('gBacklightCountdown_500ms', 2)
+
+    r = cold()
+    assert r.cpu.mem_read(r.sym['gOlafiLight'], 8) == DEFAULTS
+    assert nor[RECORD:RECORD+8] == b'\xff'*8
+    params = [72, 15, 2, 5, 42, 6, 27]
+    previews = [(72,72,72), (15,15,15), (72,72,72), (100,0,100),
+                (42,0,42), (0,100,100), (0,27,27)]
+    for i, x in enumerate(params):
+        select(i, x)
+        assert r.call('MENU_GetLimits', ids[i], SCRATCH, SCRATCH+4) == 0
+        assert struct.unpack('<ii', r.cpu.mem_read(SCRATCH, 8)) == (
+            int(i == 0), [100, 72, 61, 6, 100, 6, 100][i])
+        set_byte('gIsInSubMenu', 1)
+        r.call('UI_DisplayMenu')
+        duty(*previews[i])
+        assert not value('k10_rgb_flags') & 3
+        if (build/'screens').exists():
+            frame = bytes(r.cpu.mem_read(r.sym['gStatusLine'], 128) +
+                          r.cpu.mem_read(r.sym['gFrameBuffer'], 896))
+            png(build/'screens'/('light-'+names[i]+'.png'), frame)
+        set_byte('gK10English', 1)
+        r.call('UI_DisplayMenu')
+        duty(*previews[i])
+        set_byte('gK10English', 0)
+        set_byte('gIsInSubMenu', 0)
+        r.call('UI_DisplayMenu')
+        duty(*([100 if i == 0 else 72]*3))
+        r.call('MENU_AcceptSetting')
+        assert value('gRequestSaveSettings')
+        r.call('SETTINGS_SaveSettings')
+        r = cold()
+        select(i, 0)
+        r.call('MENU_ShowCurrentSetting')
+        assert value('gSubMenuSelection', 4) == x
+    assert nor[RECORD:RECORD+8] == bytes(params+[0xb1])
+    assert nor[RECORD-4:RECORD] == nor[RECORD+8:RECORD+12] == b'\xff'*4
+    modal = next(k for k in r.sym if k.split('.')[0] == 'APP_ModalBacklightTick')
+    for handler in (modal, 'APP_TimeSlice500ms'):
+        def tick(n):
+            for _ in range(n):
+                set_byte('gNextTimeslice_500ms', 1)
+                r.call(handler, 0)
+        r.call('BACKLIGHT_TurnOn')
+        duty(72,72,72)
+        tick(10)
+        assert timer() == 1
+        tick(1)
+        assert value('gDimmed') and not value('backlightOn') and timer() == 20
+        duty(15,15,15)
+        r.call('K10_RgbState', 1, 1)
+        duty(0,27,27)
+        r.call('K10_RgbState', 2, 1)
+        duty(42,0,42)
+        r.call('K10_RgbState', 4, 1)
+        duty(15,15,15)
+        r.call('K10_RgbState', 4, 0)
+        r.call('K10_RgbState', 2, 0)
+        duty(0,27,27)
+        r.call('K10_RgbState', 1, 0)
+        tick(19)
+        duty(15,15,15)
+        tick(1)
+        duty(0,0,0)
+        assert not value('gDimmed') and not timer()
+    for t in (0, 61):
+        select(2, t)
+        r.call('MENU_AcceptSetting')
+        r.call('BACKLIGHT_TurnOn')
+        tick(11)
+        assert timer() == 0
+        duty(*([15 if t else 0]*3))
+    r.call('BACKLIGHT_TurnOn')
+    duty(72,72,72)
+    select(0, 5)
+    r.call('MENU_AcceptSetting')
+    assert r.cpu.mem_read(r.sym['gOlafiLight'], 2) == bytes([5,5])
+    for code in range(7):
+        for level in [0,1,33,99,100]:
+            r.call('BACKLIGHT_RGB', code, level)
+            duty(*(level if (code or 7) & (1 << i) else 0 for i in range(3)))
+    for i, bad in enumerate([0,73,62,7,101,7,101,0]):
+        nor[RECORD:RECORD+8] = bytes(params+[0xb1])
+        nor[RECORD+i] = bad
+        r = cold()
+        assert r.cpu.mem_read(r.sym['gOlafiLight'], 8) == DEFAULTS
+    print('K10 LCD PWM: pin mux, timers, 7 bilingual controls, preview, persistence,',
+          'two-stage timeouts, RX/TX, broadcast and malformed records passed')
+
+
+if __name__ == '__main__':
+    check(Path(sys.argv[1]))

@@ -38,6 +38,14 @@
 #include "settings.h"
 #include "ui/menu.h"
 
+#ifdef ENABLE_OLAFI
+#include "driver/backlight.h"
+#define OLAFI_LIGHT_ADDR 0x00A210u
+#define LIGHT_DEFAULTS {100, 0, 61, 1, 100, 2, 100, 0xb1}
+OlafiLight gOlafiLight = LIGHT_DEFAULTS;
+_Static_assert(sizeof(OlafiLight) == 8, "backlight record");
+#endif
+
 #define SETTINGS_SCAN_MIX_ADDR 0x00A170u
 
 EEPROM_Config_t gEeprom = { 0 };
@@ -216,7 +224,15 @@ void SETTINGS_InitEEPROM(void)
     gEeprom.BACKLIGHT_MAX         = (Data[0] & 0xF) <= 10 ? (Data[0] & 0xF) : 10;
     gEeprom.BACKLIGHT_MIN         = (Data[0] >> 4) < gEeprom.BACKLIGHT_MAX ? (Data[0] >> 4) : 0;
 #ifdef ENABLE_K10
-    gEeprom.BACKLIGHT_MAX = 10;   /* no BLMin/BLMax menu: full on, off when BLTime runs out */
+    gEeprom.BACKLIGHT_MAX = 10;   /* keep legacy K10 packed settings unchanged */
+#ifdef ENABLE_OLAFI
+    PY25Q16_ReadBuffer(OLAFI_LIGHT_ADDR, (uint8_t *)&gOlafiLight, sizeof(gOlafiLight));
+    if (gOlafiLight.marker != 0xb1 || !gOlafiLight.normal || gOlafiLight.normal > 100 ||
+        gOlafiLight.dim > gOlafiLight.normal || gOlafiLight.dimTime > 61 ||
+        gOlafiLight.txColor > 6 || gOlafiLight.rxColor > 6 ||
+        gOlafiLight.txLevel > 100 || gOlafiLight.rxLevel > 100)
+        gOlafiLight = (OlafiLight)LIGHT_DEFAULTS;
+#endif
     gEeprom.BACKLIGHT_MIN = 0;
 #endif
     gEeprom.CHANNEL_DISPLAY_MODE  = (Data[1] < 4) ? Data[1] : MDF_FREQUENCY;    // 4 instead of 3 - extra display mode
@@ -1370,6 +1386,9 @@ void SETTINGS_SaveSettings(void)
 
 
     PY25Q16_WriteBuffer(0x00A158, SecBuf, 8, false);
+#ifdef ENABLE_OLAFI
+    PY25Q16_WriteBuffer(OLAFI_LIGHT_ADDR, (uint8_t *)&gOlafiLight, sizeof(gOlafiLight), false);
+#endif
 #endif
 
 #ifdef ENABLE_FEAT_F4HWN_VOL

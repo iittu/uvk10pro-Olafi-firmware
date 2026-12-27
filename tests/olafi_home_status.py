@@ -30,7 +30,9 @@ def check(build):
     assert label(16) == first and len(reads) == cold
     cpu.hook_del(hook)
     print("Chinese label", first, "NOR reads cold/warm:", cold, 1)
-    cpu.mem_map(0x50000000, 0x3000)  # K10 RGB GPIO writes during TX
+    cpu.mem_map(0x50000000, 0x3000)  # Keypad lamp and GPIO
+    cpu.mem_map(0x40000000, 4096)  # Green and blue PWM
+    cpu.mem_map(0x40012000, 4096)  # Red PWM
     vfo, size, channel, rx, dw, apps, position, cat_apps, cat_gps = layout(build, [
         "offsetof(__typeof__(gEeprom), VfoInfo)", "sizeof(VFO_Info_t)",
         "offsetof(__typeof__(gEeprom), ScreenChannel)", "offsetof(__typeof__(gEeprom), RX_VFO)",

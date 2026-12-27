@@ -53,7 +53,7 @@ await assert.rejects(snapshot({...radio,version:'Olafi v1.2.0'},'config',progres
   };
   globalThis.document = {baseURI:'https://studio.test/'};
   try {
-    for (const schema of [undefined,'Olafi-K10-Pro/3']) {
+    for (const schema of [undefined,'Olafi-K10-Pro/4']) {
       await manifest(schema);
       await assert.rejects(snapshot(future,'config',progress,index),/配置格式/);
     }
@@ -83,6 +83,26 @@ await assert.rejects(snapshot({...radio,version:'Olafi v1.2.0'},'config',progres
     assert.equal(ram[0xa1a4],0x55); assert.equal(ram[0xa20b],0x55);
     assert.equal(ram[0xa20c],0xab);
     ram[0xa20c]=0x55; writes=0;
+    version='v9.8.9';
+    await manifest('Olafi-K10-Pro/3');
+    const pwm={...radio,version:'Olafi '+version};
+    const lights=Uint8Array.of(75,10,2,1,45,6,90,0xb1);
+    ram.set(lights,0xa210);
+    const ready=await snapshot(pwm,'config',progress,index);
+    const saved=await parseBackup('pwm.json',await encodeConfig(ready,pwm.version));
+    const slot=[fields.length+1];
+    assert.deepEqual(saved.data.slice(0xa210,0xa218),lights);
+    assert.equal(saved.data[0xa218],0);
+    await assert.rejects(restore(current,saved,full,slot,1,1024,progress),/背光/);
+    assert.equal(writes,0);
+    ram.fill(0xff,0xa210,0xa218);
+    const empty=await snapshot(pwm,'config',progress);
+    assert.deepEqual(differences(updated,empty),[]);
+    await restore(pwm,saved,empty,slot,1,1024,progress);
+    assert.equal(writes,1);
+    assert.deepEqual(ram.slice(0xa210,0xa218),lights);
+    assert.equal(ram[0xa218],0x55);
+    ram.fill(0x55,0xa210,0xa218); writes=0;
   } finally { globalThis.fetch = previous; delete globalThis.document; }
 }
 const cal=await parseBackup('calibration.bin',new Uint8Array(4096));

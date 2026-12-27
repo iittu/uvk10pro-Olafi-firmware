@@ -4,7 +4,8 @@
 
 | 版本 | 主要变化 |
 | --- | --- |
-| **v1.3.10 测试版** | 原屏 SPI1 默认从 750 kHz 调到 24 MHz，SPI2 外部存储时钟保持不变。仅需刷主固件，待真机验证。 |
+| **[v1.3.11](https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/v1.3.11)** | 原屏默认 24 MHz。加快开机、菜单、按键连发、中文绘制和数据校验。频谱每轮更新画面和峰值，按键不再阻塞扫频。「显示」新增正常亮度、暗光亮度和时长、发射与接收各自的颜色和亮度。Studio 支持备份与恢复。v1.3.9 和 v1.3.10 只需更新主固件。 |
+| **v1.3.10 测试版** | 原屏 SPI1 默认从 750 kHz 调到 24 MHz，SPI2 外部存储时钟保持不变。原屏测试已通过，改动已合入主线。 |
 | **v1.3.9** | [#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 取消蓝牙删除后，同一信道的延时重试不再重复弹窗。停止重试 30 秒后可重新发起。保留约 12 秒确认时限、短按 MENU 确认、读回校验及原厂扫描表保护。「写入全部」遇到扫描表差异仍可能超时。离线包收录已单独上线的 KISS TNC 1.3。 |
 | **KISS TNC 1.3** | [#10](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/10) 发包时显示 TX 频率，结束后恢复 RX，保留五位小数。v1.3.8 可在 [Studio 单独安装](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=138k13&apps=kisstnc#apps)。发射路径和时序不变。 |
 | **v1.3.8** | [#10](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/10) 内置 APRS 手动发送、APRS TX 1.14 手动发送和 KISS TNC 1.2 主机帧保留信道发射亚音。定时信标维持原行为。主固件与两个 App 需分别升级。中继空口待复测。[#5](https://github.com/iittu/uvk10pro-Olafi-firmware/issues/5) 取消蓝牙删除后约 12 秒内，抑制同一信道跨握手、读频及不同写入格式的重复确认。保留短按 MENU 确认和原厂扫描表保护。 |

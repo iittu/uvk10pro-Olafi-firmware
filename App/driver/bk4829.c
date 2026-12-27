@@ -24,6 +24,7 @@
 #include "audio.h"
 
 #include "driver/bk4819.h"
+#include "driver/backlight.h"
 #include "driver/gpio.h"
 #include "driver/system.h"
 #include "driver/systick.h"
@@ -410,17 +411,23 @@ static void k10_rgb_apply(void)
     const bool lit = (k10_rgb_flags & 0x80u) != 0;
     const bool broadcast = (k10_rgb_flags & K10_RGB_BROADCAST) != 0;
     const unsigned signal = broadcast ? 0u : k10_rgb_flags & 3u;
+#ifdef ENABLE_OLAFI
+    // Never extend the keypad timeout for a signal. In Mono mode keep
+    // the independent RX/TX indicator even with the backlight off.
+    if (signal & 2u)
+        BACKLIGHT_RGB(gOlafiLight.txColor, gOlafiLight.txLevel);
+    else if (signal && (lit || gDimmed || gSetting_k10_rgb == 7))
+        BACKLIGHT_RGB(gOlafiLight.rxColor, gOlafiLight.rxLevel);
+    else
+        BACKLIGHT_RGB(gSetting_k10_rgb, gSetting_k10_rgb == 7 ? 0 :
+                      lit ? gOlafiLight.normal : gDimmed ? gOlafiLight.dim : 0);
+#else
     const uint8_t color = gSetting_k10_rgb ? gSetting_k10_rgb : 7u;
     uint8_t rgb = (signal & 2u) ? 1u : lit ? ((signal & 1u) ? 2u : color) : 0u;
-#ifdef ENABLE_OLAFI
-    // PA13 drives the keypad, so even an active RX/TX indicator must not
-    // extend its timeout. Keep the single-output setting for legacy panels.
-    if (gSetting_k10_rgb == 7u)
-        rgb = (signal & 2u) ? 1u : signal ? 2u : 0u;
-#endif
     if (rgb & 1) LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_6);  else LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_6);
     if (rgb & 2) LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_15); else LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_15);
     if (rgb & 4) LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_5);  else LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_5);
+#endif
     if (lit) LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_13); else LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_13);
 }
 

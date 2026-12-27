@@ -116,12 +116,9 @@ unsigned ZH_WidthSmall(const char *text, unsigned pitch)
 
 static void draw_column(unsigned x, unsigned y, unsigned ink)
 {
-    for (unsigned page = y / 8; ink; page++) {
-        ink <<= y & 7u;
+    ink <<= y & 7u;
+    for (unsigned page = y / 8; ink; ++page, ink >>= 8)
         gFrameBuffer[page][x] |= ink;
-        ink >>= 8;
-        y = 0;
-    }
 }
 
 static void draw_glyph(const uint8_t *p, unsigned x, unsigned y, bool small)
@@ -136,13 +133,13 @@ static void draw_glyph(const uint8_t *p, unsigned x, unsigned y, bool small)
     unsigned at = 132u * index;
     uint8_t raw[17];
     PY25Q16_ReadBufferPhysical(OLAFI_RES_BASE + OLAFI_RES_HEADER_SIZE + at / 8u, raw, sizeof(raw));
-    at %= 8u;
-    for (unsigned x = 0; x < 11u; ++x, at += 8u) {
-        uint16_t low = raw[at / 8u];
-        if (at & 7u) low |= (uint16_t)raw[at / 8u + 1u] << 8;
-        const unsigned high = at + 88u - 4u * x;
-        column[x] = ((low >> (at & 7u)) & 0xffu) |
-                    (((raw[high / 8u] >> (high & 7u)) & 15u) << 8);
+    // 132 bits per glyph: first column starts on bit 0 or 4.
+    unsigned shift = at & 4u;
+    for (unsigned i = 0; i < 11; ++i) {
+        const unsigned pair = raw[i] | (raw[i+1] << 8);
+        const unsigned nibble = i + (shift >> 2);
+        const unsigned high = raw[11 + (nibble >> 1)] >> ((nibble & 1) * 4);
+        column[i] = (uint8_t)(pair >> shift) | ((high & 15u) << 8);
     }
 #else
     uint8_t raw[32];

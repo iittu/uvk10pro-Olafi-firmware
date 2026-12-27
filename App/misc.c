@@ -43,7 +43,11 @@ const uint8_t     DTMF_txstop_countdown_500ms      =  3000 / 500;  // 6 seconds
 const uint8_t     key_input_timeout_500ms          =  8000 / 500;  // 8 seconds
 
 const uint16_t    key_repeat_delay_10ms            =   400 / 10;   // 400ms
-const uint16_t    key_repeat_10ms                  =    80 / 10;   // 80ms .. MUST be less than 'key_repeat_delay'
+#ifdef ENABLE_OLAFI
+const uint16_t    key_repeat_10ms                  =    50 / 10;   // UP/DOWN only, after the same initial hold
+#else
+const uint16_t    key_repeat_10ms                  =    80 / 10;
+#endif
 const uint16_t    key_debounce_10ms                =    20 / 10;   // 20ms
 
 const uint8_t     scan_delay_10ms                  =   210 / 10;   // 210ms

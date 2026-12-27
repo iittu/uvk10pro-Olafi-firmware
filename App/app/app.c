@@ -369,7 +369,7 @@ void APP_ModalBacklightTick(bool allowScreenSaver)
     if (gBacklightCountdown_500ms > 0 &&
         gEeprom.BACKLIGHT_TIME < 61 &&
         --gBacklightCountdown_500ms == 0)
-        BACKLIGHT_TurnOff();
+        BACKLIGHT_Expire();
 
 #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
     if (allowScreenSaver && gBacklightCountdown_500ms == 0)
@@ -2183,6 +2183,10 @@ void APP_TimeSlice10ms(void)
         UI_DisplayAudioScope();
 #endif
 
+#ifdef ENABLE_OLAFI
+    // Consume new key events before this slice takes its display snapshot.
+    CheckKeys();
+#endif
     bool gUpdateDisplayCurrent = gUpdateDisplay;
     bool gUpdateStatusCurrent  = gUpdateStatus;
 
@@ -2289,7 +2293,19 @@ void APP_TimeSlice10ms(void)
     }
 #endif
 
+#ifndef ENABLE_OLAFI
     CheckKeys();
+#endif
+}
+
+static bool editing_backlight(int m)
+{
+    return gScreenToDisplay == DISPLAY_MENU &&
+           (m == MENU_ABR || m == MENU_ABR_MAX || m == MENU_ABR_MIN
+#ifdef ENABLE_OLAFI
+            || m == MENU_K10_RGB || (m >= MENU_DIM_TIME && m <= MENU_RX_LEVEL)
+#endif
+           );
 }
 
 void cancelUserInputModes(void)
@@ -2420,11 +2436,11 @@ void APP_TimeSlice500ms(void)
 
     if (gBacklightCountdown_500ms > 0 && !gAskToSave && !gCssBackgroundScan
         // don't turn off backlight if user is in backlight menu option
-        && !(gScreenToDisplay == DISPLAY_MENU && (m == MENU_ABR || m == MENU_ABR_MAX || m == MENU_ABR_MIN))
+        && !editing_backlight(m)
         && --gBacklightCountdown_500ms == 0
         && gEeprom.BACKLIGHT_TIME < 61
     ) {
-        BACKLIGHT_TurnOff();
+        BACKLIGHT_Expire();
 #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
         ScreenSaverTryDisplay(false);
 #endif
@@ -2578,7 +2594,7 @@ void APP_TimeSlice500ms(void)
 
             const int m = UI_MENU_GetCurrentMenuId();
 
-            if (gScreenToDisplay == DISPLAY_MENU && (m == MENU_ABR || m == MENU_ABR_MAX || m == MENU_ABR_MIN)) {
+            if (editing_backlight(m)) {
                 BACKLIGHT_TurnOn();
             }
 
@@ -2833,7 +2849,7 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         if  (   //not when PTT and the backlight shouldn't turn on on TX
                 !(Key == KEY_PTT && !(gSetting_backlight_on_tx_rx & BACKLIGHT_ON_TR_TX))
                 // not in the backlight menu
-                && !(gScreenToDisplay == DISPLAY_MENU && ( m == MENU_ABR || m == MENU_ABR_MAX || m == MENU_ABR_MIN))
+                && !editing_backlight(m)
             )
         {
             BACKLIGHT_TurnOn();

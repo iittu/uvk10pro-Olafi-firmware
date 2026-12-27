@@ -273,6 +273,9 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
     {
         *pMin = setting->minimum;
         *pMax = setting->maximum;
+#ifdef ENABLE_OLAFI
+        if (menu_id == MENU_ABR_MIN) *pMax = gOlafiLight.normal;
+#endif
         return 0;
     }
     *pMin = 0;
@@ -590,6 +593,7 @@ void MENU_AcceptSetting(void)
 #endif
         if (menu_id == MENU_K10_RGB && BACKLIGHT_IsOn()) BACKLIGHT_TurnOn();
 #ifdef ENABLE_OLAFI
+        if (gOlafiLight.dim > gOlafiLight.normal) gOlafiLight.dim = gOlafiLight.normal;
         if (menu_id == MENU_TURBO) gTurboVfo = NULL;
 #endif
         if (menu_id == MENU_K10_PROGRAM) return; /* local session only */

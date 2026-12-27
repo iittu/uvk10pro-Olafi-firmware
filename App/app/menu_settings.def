@@ -71,6 +71,13 @@ MENU_SETTING(MENU_K10_LANGUAGE, gK10EnglishPreference, 0, 1)
 #ifdef ENABLE_OLAFI
 MENU_SETTING(MENU_OLAFI_KEYS, gSetting_function_first, 0, 1)
 MENU_SETTING(MENU_K10_RGB, gSetting_k10_rgb, 0, 7)
+MENU_SETTING(MENU_ABR_MAX, gOlafiLight.normal, 1, 100)
+MENU_SETTING(MENU_ABR_MIN, gOlafiLight.dim, 0, 100)
+MENU_SETTING(MENU_DIM_TIME, gOlafiLight.dimTime, 0, 61)
+MENU_SETTING(MENU_TX_COLOR, gOlafiLight.txColor, 0, 6)
+MENU_SETTING(MENU_TX_LEVEL, gOlafiLight.txLevel, 0, 100)
+MENU_SETTING(MENU_RX_COLOR, gOlafiLight.rxColor, 0, 6)
+MENU_SETTING(MENU_RX_LEVEL, gOlafiLight.rxLevel, 0, 100)
 #else
 MENU_SETTING(MENU_K10_RGB, gSetting_k10_rgb, 0, 6)
 #endif
