@@ -98,29 +98,43 @@ $('boot-check').onclick = () => task(async () => {
 }, '读取开机版本');
 
 
-const restore = new URL(location.href).searchParams.get('restore');
+// Keep the unversioned v1.3.12 release link pinned for existing users.
+const params = new URL(location.href).searchParams;
+const restore = params.get('restore');
+const requested = params.get('v');
 const rollback = restore === '1311';
-const version = rollback ? 'v1.3.11' : 'v1.3.12';
-const digest = rollback
-  ? '2b080bab5aebe3ca05178e2cc10fb7f7caad706f52a6eab066bd85bcb27e3b19'
-  : '787f2d403abe9d673a511ef879834f6a37c6550d7fc5b9d9e38da22fa8eae42c';
+const latest = requested === '1313';
+const version = rollback ? 'v1.3.11' : latest ? 'v1.3.13' : 'v1.3.12';
+const digest = {
+  'v1.3.11': '2b080bab5aebe3ca05178e2cc10fb7f7caad706f52a6eab066bd85bcb27e3b19',
+  'v1.3.12': '787f2d403abe9d673a511ef879834f6a37c6550d7fc5b9d9e38da22fa8eae42c',
+  'v1.3.13': '2c33ee307b1bb2fbc8a99621acfd126e1fcf8848288b4f08ce62b44fa7e71f06'
+}[version];
 $('page-title').textContent = rollback ? '回刷正式版' : '背光测试';
 if (rollback) $('light-check').textContent = '松开 PTT，正常开机后读取版本，确认已回到 v1.3.11。';
+if (latest) $('light-check').textContent = '松开 PTT，正常开机后读取版本。连续调节亮度，切换红、绿、蓝三色，观察有无闪烁。';
 $('manual').href = 'https://github.com/iittu/uvk10pro-Olafi-firmware/blob/' + version + '/docs/olafi.md';
-document.title = $('page-title').textContent + ' · Olafi Studio';
-$('switch-build').href = rollback ? './backlight.html#flash' : './backlight.html?restore=1311#flash';
-$('switch-build').textContent = rollback ? '切换到背光测试版 →' : '回刷 v1.3.11 正式版 →';
+document.title = $('page-title').textContent + ' · ' + version + ' · Olafi Studio';
+$('switch-build').href = rollback ? './backlight.html?v=1313#flash' : './backlight.html?restore=1311#flash';
+$('switch-build').textContent = rollback ? '测试 v1.3.13 →' : '回刷 v1.3.11 正式版 →';
+$('compare-build').href = latest || rollback ? './backlight.html?v=1312#flash' : './backlight.html?v=1313#flash';
+$('compare-build').textContent = latest || rollback ? '对比 v1.3.12 →' : '测试 v1.3.13 预览修复 →';
 $('flash-label').textContent = '刷写 ' + version;
 updateButtons();
 try {
-  if (restore !== null && !rollback) throw Error('回退版本无效，请重新选择。');
+  if ((restore !== null && (!rollback || requested !== null)) ||
+      (requested !== null && !latest && requested !== '1312')) {
+    throw Error('固件版本无效，请重新选择。');
+  }
   manifest = await loadRelease(digest, version);
   $('build-info').textContent = version;
   $('build-info').href = 'https://github.com/iittu/uvk10pro-Olafi-firmware/releases/tag/' + version;
   $('download-bundle').href = new URL(manifest.bundle, manifest.base);
   $('download-bundle').download = 'Olafi-K10-Pro-' + version + '.zip';
-  report(supported ? (rollback ? '回刷 v1.3.11，保留已保存的设置。' : '默认亮度 70%，10 秒后降至 10%，再过 15 秒熄灭。')
-                   : '此浏览器不支持 Web Serial。请用桌面 Chrome 或 Edge 刷写。');
+  const description = rollback ? '回刷 v1.3.11，保留已保存的设置。'
+    : latest ? '修复调色闪烁。亮度 10% 对应原来 50% 的输出。'
+    : '默认亮度 70%，10 秒后降至 10%，再过 15 秒熄灭。';
+  report(supported ? description : '此浏览器不支持 Web Serial。请用桌面 Chrome 或 Edge 刷写。');
 } catch (error) {
   manifest = undefined;
   $('build-info').textContent = '版本不可用';

@@ -7,16 +7,16 @@
   <meta name="description" content="Olafi Studio 为泉盛 UV-K10 Pro 提供 USB 刷机、应用管理、备份和还原。">
   <title>Olafi Studio · UV-K10 Pro 背光测试</title>
   <link rel="stylesheet" href="./style.css?studio=6">
-  <script type="module" src="./backlight.js?v=1312"></script>
+  <script type="module" src="./backlight.js?v=1313"></script>
   <style>
     .choices { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px }
-    #switch-build { font-size: .9rem; color: var(--mint); text-decoration: underline; text-underline-offset: 4px }
-    #switch-build:hover { color: var(--lime) }
+    .build-link { font-size: .9rem; color: var(--mint); text-decoration: underline; text-underline-offset: 4px }
+    .build-link:hover { color: var(--lime) }
     #download-bundle:not([href]) { display: none }
     @media (max-width: 560px) {
       .hero { padding-bottom: 122px }
       .choices { gap: 12px }
-      #switch-build { font-size: .82rem }
+      .build-link { font-size: .82rem }
     }
   </style>
 </head>
@@ -52,7 +52,8 @@
         <a id="download-bundle" download>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载整包
         </a>
-        <a id="switch-build"></a>
+        <a class="build-link" id="switch-build"></a>
+        <a class="build-link" id="compare-build"></a>
       </div>
     </section>
     <dialog id="transfer" aria-labelledby="transfer-title" aria-describedby="transfer-stage" tabindex="-1">
@@ -93,7 +94,7 @@
         </div>
       </li>
     </ol>
-    <p class="notice"><svg aria-hidden="true" class="" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/></svg>仅适用 UV-K10 Pro GPS + 短波原装单色屏。两版共用字库和应用，只需刷主固件。自定义背光设置会保留，可在「菜单 → 显示」中查看。</p>
+    <p class="notice"><svg aria-hidden="true" class="" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/></svg>仅适用 UV-K10 Pro GPS + 短波原装单色屏。字库和应用不变，只需刷主固件。自定义背光设置会保留，可在「菜单 → 显示」中查看。</p>
 
     <footer>
       <span><svg aria-hidden="true" class="" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>刷写和备份在本机完成</span>
