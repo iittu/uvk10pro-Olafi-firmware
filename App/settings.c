@@ -41,9 +41,18 @@
 #ifdef ENABLE_OLAFI
 #include "driver/backlight.h"
 #define OLAFI_LIGHT_ADDR 0x00A210u
-#define LIGHT_DEFAULTS {100, 0, 61, 1, 100, 2, 100, 0xb1}
+// Both timeouts use five-second menu units. RX/TX keep their own levels.
+#define LIGHT_TIME_DEFAULT 2u
+#define LIGHT_TIME_PREVIOUS 12u
+#define LIGHT_DEFAULTS {70, 10, 3, 1, 100, 2, 100, 0xb1}
 OlafiLight gOlafiLight = LIGHT_DEFAULTS;
 _Static_assert(sizeof(OlafiLight) == 8, "backlight record");
+
+static bool previous_light_defaults(void)
+{
+    static const uint8_t old[] = {100, 0, 61, 1, 100, 2, 100};
+    return memcmp(&gOlafiLight, old, sizeof(old)) == 0;
+}
 #endif
 
 #define SETTINGS_SCAN_MIX_ADDR 0x00A170u
@@ -227,11 +236,19 @@ void SETTINGS_InitEEPROM(void)
     gEeprom.BACKLIGHT_MAX = 10;   /* keep legacy K10 packed settings unchanged */
 #ifdef ENABLE_OLAFI
     PY25Q16_ReadBuffer(OLAFI_LIGHT_ADDR, (uint8_t *)&gOlafiLight, sizeof(gOlafiLight));
-    if (gOlafiLight.marker != 0xb1 || !gOlafiLight.normal || gOlafiLight.normal > 100 ||
+    // v1.3.11 also saved the defaults when changing unrelated settings.
+    // Migrate only an unchanged profile, in RAM until the next settings save.
+    if ((gOlafiLight.marker != 0xb1 && gOlafiLight.marker != 0xb2) ||
+        !gOlafiLight.normal || gOlafiLight.normal > 100 ||
         gOlafiLight.dim > gOlafiLight.normal || gOlafiLight.dimTime > 61 ||
         gOlafiLight.txColor > 6 || gOlafiLight.rxColor > 6 ||
-        gOlafiLight.txLevel > 100 || gOlafiLight.rxLevel > 100)
+        gOlafiLight.txLevel > 100 || gOlafiLight.rxLevel > 100 ||
+        (gOlafiLight.marker == 0xb1 && (Data[5] == LIGHT_TIME_PREVIOUS || Data[5] >= 62) &&
+         previous_light_defaults()))
+    {
         gOlafiLight = (OlafiLight)LIGHT_DEFAULTS;
+        if (Data[5] == LIGHT_TIME_PREVIOUS) Data[5] = LIGHT_TIME_DEFAULT;
+    }
 #endif
     gEeprom.BACKLIGHT_MIN = 0;
 #endif
@@ -247,8 +264,10 @@ void SETTINGS_InitEEPROM(void)
     // Also refresh the stored mode after a settings upload without a reset.
     gDW = gEeprom.DUAL_WATCH;
     gCB = gEeprom.CROSS_BAND_RX_TX;
-#endif
+    gEeprom.BACKLIGHT_TIME = Data[5] < 62 ? Data[5] : LIGHT_TIME_DEFAULT;
+#else
     gEeprom.BACKLIGHT_TIME        = (Data[5] < 62) ? Data[5] : 12;
+#endif
     #ifdef ENABLE_FEAT_F4HWN_NARROWER
         gEeprom.TAIL_TONE_ELIMINATION = Data[6] & 0x01;
         gSetting_set_nfm = (Data[6] >> 1) & 0x01;
@@ -1215,6 +1234,11 @@ void SETTINGS_SaveSettings(void)
         State[7] = gEeprom.VFO_OPEN;
     #endif
 
+#ifdef ENABLE_OLAFI
+    // Mark an explicit return to the old defaults so it survives reboot.
+    // v1.3.11 reads 0xb2 as its own defaults, which are identical here.
+    gOlafiLight.marker = State[5] == LIGHT_TIME_PREVIOUS && previous_light_defaults() ? 0xb2 : 0xb1;
+#endif
     PY25Q16_WriteBuffer(0x00A000, SecBuf, 0x10, false);
 
     // -------------------------

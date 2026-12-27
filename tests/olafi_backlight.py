@@ -9,7 +9,7 @@ from olafi_lcd import RESOURCE, png
 from olafi_startup import Boot
 
 RECORD = 0xca210
-DEFAULTS = bytes([100, 0, 61, 1, 100, 2, 100, 0xb1])
+DEFAULTS = bytes([70, 10, 3, 1, 100, 2, 100, 0xb1])
 TIM1, TIM2, TIM3 = 0x40012c00, 0x40000000, 0x40000400
 CCR = (TIM1+0x3c, TIM2+0x34, TIM3+0x38)
 
@@ -27,14 +27,14 @@ def check(build):
         assert (boot.word(base) >> (pin*2)) & 3 == 2
         assert (boot.word(base+32+4*(pin//8)) >> ((pin%8)*4)) & 15 == af
     assert (boot.word(0x50000000) >> 26) & 3 == 1  # PA13 is still a GPIO
-    assert [boot.word(addr) for addr in CCR] == [2400]*3
+    assert [boot.word(addr) for addr in CCR] == [1680]*3
 
     names = ['ABR_MAX', 'ABR_MIN', 'DIM_TIME', 'TX_COLOR', 'TX_LEVEL', 'RX_COLOR', 'RX_LEVEL']
     cat, *ids = layout(build, ['CAT_DISPLAY']
                                 + ['MENU_'+k for k in names])
     nor = bytearray(b'\xff'*0x200000)
     nor[RESOURCE:RESOURCE+len(pack)] = pack
-    nor[0xca00d] = 1
+    timeout, = layout(build, ['offsetof(__typeof__(gEeprom), BACKLIGHT_TIME)'])
 
     def cold():
         r = BootRadio(build/'f4hwn.k10.elf')
@@ -73,8 +73,64 @@ def check(build):
     def timer():
         return value('gBacklightCountdown_500ms', 2)
 
+    def light():
+        return bytes(r.cpu.mem_read(r.sym['gOlafiLight'], 8))
+
+    def abr():
+        return r.cpu.mem_read(r.sym['gEeprom']+timeout, 1)[0]
+
+    def tick(n):
+        for _ in range(n):
+            set_byte('gNextTimeslice_500ms', 1)
+            r.call(handler, 0)
+
+    previous = bytes([100, 0, 61, 1, 100, 2, 100, 0xb1])
+    for stored, interval in [(b'\xff'*8, 255), (b'\xff'*8, 12), (previous, 12)]:
+        nor[RECORD:RECORD+8], nor[0xca00d] = stored, interval
+        r = cold()
+        assert light() == DEFAULTS and abr() == 2
+        assert nor[RECORD:RECORD+8] == stored and nor[0xca00d] == interval
+    modal = next(k for k in r.sym if k.split('.')[0] == 'APP_ModalBacklightTick')
+    for handler in (modal, 'APP_TimeSlice500ms'):
+        r.call('BACKLIGHT_TurnOn')
+        duty(70,70,70)
+        assert timer() == 21  # includes the partial tick at wake-up
+        tick(20)
+        duty(70,70,70)
+        tick(1)
+        assert value('gDimmed') and timer() == 30
+        duty(10,10,10)
+        tick(29)
+        duty(10,10,10)
+        tick(1)
+        assert not value('gDimmed') and not timer()
+        duty(0,0,0)
+    r.call('BACKLIGHT_TurnOn')
+    duty(70,70,70)
+    r.call('SETTINGS_SaveSettings')
     r = cold()
-    assert r.cpu.mem_read(r.sym['gOlafiLight'], 8) == DEFAULTS
+    assert light() == DEFAULTS and abr() == 2
+    assert nor[RECORD:RECORD+8] == DEFAULTS and nor[0xca00d] == 2
+
+    # Re-selecting the old values must survive the next boot.
+    r.cpu.mem_write(r.sym['gOlafiLight'], previous)
+    r.cpu.mem_write(r.sym['gEeprom']+timeout, bytes([12]))
+    r.call('SETTINGS_SaveSettings')
+    r = cold()
+    assert light()[:7] == previous[:7] and abr() == 12
+    for stored, interval in [(previous, 0), (previous, 61), (previous, 4),
+                             (bytes([90])+previous[1:], 12),
+                             (previous[:6]+bytes([55,0xb1]), 12)]:
+        nor[RECORD:RECORD+8], nor[0xca00d] = stored, interval
+        r = cold()
+        assert light() == stored and abr() == interval
+        r.call('SETTINGS_SaveSettings')
+        assert nor[RECORD:RECORD+8] == stored and nor[0xca00d] == interval
+
+    nor[0xca00d] = 1
+    nor[RECORD:RECORD+8] = b'\xff'*8
+    r = cold()
+    assert light() == DEFAULTS and abr() == 1
     assert nor[RECORD:RECORD+8] == b'\xff'*8
     params = [72, 15, 2, 5, 42, 6, 27]
     previews = [(72,72,72), (15,15,15), (72,72,72), (100,0,100),
@@ -98,7 +154,7 @@ def check(build):
         set_byte('gK10English', 0)
         set_byte('gIsInSubMenu', 0)
         r.call('UI_DisplayMenu')
-        duty(*([100 if i == 0 else 72]*3))
+        duty(*([70 if i == 0 else 72]*3))
         r.call('MENU_AcceptSetting')
         assert value('gRequestSaveSettings')
         r.call('SETTINGS_SaveSettings')
@@ -108,12 +164,7 @@ def check(build):
         assert value('gSubMenuSelection', 4) == x
     assert nor[RECORD:RECORD+8] == bytes(params+[0xb1])
     assert nor[RECORD-4:RECORD] == nor[RECORD+8:RECORD+12] == b'\xff'*4
-    modal = next(k for k in r.sym if k.split('.')[0] == 'APP_ModalBacklightTick')
     for handler in (modal, 'APP_TimeSlice500ms'):
-        def tick(n):
-            for _ in range(n):
-                set_byte('gNextTimeslice_500ms', 1)
-                r.call(handler, 0)
         r.call('BACKLIGHT_TurnOn')
         duty(72,72,72)
         tick(10)
@@ -158,7 +209,7 @@ def check(build):
         r = cold()
         assert r.cpu.mem_read(r.sym['gOlafiLight'], 8) == DEFAULTS
     print('K10 LCD PWM: pin mux, timers, 7 bilingual controls, preview, persistence,',
-          'two-stage timeouts, RX/TX, broadcast and malformed records passed')
+          'v1.3.11 migration, 70%/10s + 10%/15s, RX/TX, broadcast and malformed records passed')
 
 
 if __name__ == '__main__':
