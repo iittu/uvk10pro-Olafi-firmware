@@ -1,6 +1,10 @@
 # Olafi · UV-K10 Pro
 
-**Olafi v1.3.9**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=139#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
+**[Olafi v1.3.10 原屏 24 MHz 测试版](https://iittu.github.io/uvk10pro-Olafi-firmware/spi24.html#flash)**　适用于 UV-K10 Pro GPS + 短波原装单色屏。开机即用 24 MHz（SPI1，48 MHz 二分频），v1.3.9 为 750 kHz。SPI2 外部存储、配置格式、字库和应用均不变。
+
+从 v1.3.9 升级前备份配置、信道和校准，只刷主固件。正常开机后读取版本，确认是 `Olafi v1.3.10`。请检查冷启动、连续翻菜单和切换信道。若白屏、花屏或缺行，关机后按住 PTT 开机进入 BL，[回刷 v1.3.9](https://iittu.github.io/uvk10pro-Olafi-firmware/spi24.html?restore=139#flash)。真机屏幕稳定性待验证。
+
+**Olafi v1.3.9 稳定版**　[升级主固件](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=139#flash) · [选装三个接收应用](https://iittu.github.io/uvk10pro-Olafi-firmware/?apps=field#apps) · [打开电台接收室](https://iittu.github.io/uvk10pro-Olafi-firmware/field.html)
 
 **[单独更新 KISS TNC 1.3](https://iittu.github.io/uvk10pro-Olafi-firmware/?v=139&apps=kisstnc#apps)**　已有 v1.3.8 或 v1.3.9 的手台正常开机并连接 USB，点「仅安装所选 App」。待机显示 RX 下行频率，主机发包时显示 TX 上行频率，结束后恢复 RX。频率保留五位小数。显示值取自当前信道设置，实际射频输出需另行测量。v1.3.9 离线包已收录 KISS TNC 1.3，原 v1.3.8 离线包仍含 1.2。
 

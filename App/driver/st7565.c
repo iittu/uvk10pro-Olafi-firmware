@@ -76,7 +76,11 @@ static void SPI_Init()
     InitStruct.NSS = LL_SPI_NSS_SOFT;
     InitStruct.BitOrder = LL_SPI_MSB_FIRST;
     InitStruct.CRCCalculation = LL_SPI_CRCCALCULATION_DISABLE;
+#ifdef ENABLE_OLAFI
+    InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV2;   // SPI1 LCD: 48 MHz PCLK / 2 = 24 MHz
+#else
     InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV64;
+#endif
     LL_SPI_Init(SPIx, &InitStruct);
 
     LL_SPI_Enable(SPIx);
@@ -198,8 +202,8 @@ void ST7565_DrawLine(const unsigned int Column, const unsigned int Line, const u
 
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
     // The screen a few bytes at a time, for an overlay app that sends it
-    // between its audio samples: a whole-screen blit is an 11 ms burst on the
-    // LCD SPI, which the speaker plays as a flutter. Count 0 starts a frame
+    // between its audio samples. A full blit can cause audible flutter,
+    // especially at 750 kHz (~11 ms on the wire). Count 0 starts a frame
     // (the start line, as the blits); then page by page from the status line,
     // 3 command bytes (page, column 4) and 128 data bytes, 1048 in all.
     // Every byte is waited out (RXNE) before A0 may switch: SPI1 has a FIFO

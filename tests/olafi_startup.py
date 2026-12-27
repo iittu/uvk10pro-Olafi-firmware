@@ -171,9 +171,18 @@ if __name__ == "__main__":
         assert result == expected
     for masked, rtc, font in [(False,None,None), (False,None,pack), (True,None,pack),
                               (False,"before",pack), (False,"after",pack)]:
-        result = Boot(args.build, font).home(masked, rtc)
+        board = Boot(args.build, font)
+        result = board.home(masked, rtc)
         print("inherited IRQ mask", masked, "RTC stall", rtc, "font", bool(font), result, flush=True)
         assert result == ("stalled" if args.compare_old and (masked or rtc) else "home LCD")
+        if not args.compare_old:
+            # The bootloader supplies a 48 MHz HCLK with undivided APB.
+            assert board.word(board.sym["SystemCoreClock"]) == 48_000_000
+            assert not board.word(0x40021008) & (1 << 14)  # RCC_CFGR.PPRE < 4
+            for name, addr in (("LCD SPI1", 0x40013000), ("NOR SPI2", 0x40003800)):
+                cr1 = board.word(addr)
+                divider = 2 << ((cr1 >> 3) & 7)  # SPI_CR1.BR
+                assert cr1 & (1 << 6) and divider == 2, (name, hex(cr1), divider)
 
     if not args.compare_old:
         for name in ("aprsrx","geonav","aprstx"):
