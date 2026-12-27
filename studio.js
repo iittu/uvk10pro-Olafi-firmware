@@ -1,4 +1,4 @@
-import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=5';
+import {encodeConfig, parseBackup, snapshot, differences, restore} from './restore.js?studio=6';
 import {makeCatalogue, readLosehuCatalogue} from './tle.js';
 import {choose, detectBL, flash, install, installedApps, removeApp, readBootVersion, withOlafi} from './radio.js?studio=12';
 import {loadRelease, releaseFile, releaseForRadio} from './releases.js?studio=10';
