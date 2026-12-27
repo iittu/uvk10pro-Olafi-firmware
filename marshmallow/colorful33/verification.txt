@@ -147,3 +147,4 @@ PASS vfotest            3416 +    0   radio
 
 PASS 88 immutable app names, CRC and size limits, 18 existing + 70 new native panels.
 PASS all member SHA-256 checks, 528 distinct-by-theme panel previews and 210 secondary views in the installer.
+PASS missing base menu diagnosed before 0x5302. Web Serial v32 mock upgrade, backup and app restoration.

@@ -14,3 +14,8 @@ PASS colorful_ptt_light
 PASS 1150 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
 PASS 390 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
 PASS 320 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 24 MHz SPI1 CR1 0xc344 SPI2 /2, voltage screen to VFO
+PASS 12 MHz SPI1 CR1 0xc34c SPI2 /2, voltage screen to VFO
+PASS 6 MHz SPI1 CR1 0xc354 SPI2 /2, voltage screen to VFO
+PASS 3 MHz SPI1 CR1 0xc35c SPI2 /2, voltage screen to VFO
+PASS Web Serial simulation: blank menu preflight, backup comparison, conflict refusal, 3169 blank chunks with readback, all four boot profile uploads.
