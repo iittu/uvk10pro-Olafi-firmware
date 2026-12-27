@@ -1,0 +1,38 @@
+diff --git a/App/driver/gpio.h b/App/driver/gpio.h
+index a6abdf5..162ecf2 100644
+--- a/App/driver/gpio.h
++++ b/App/driver/gpio.h
+@@ -38,8 +38,8 @@ enum GPIO_PINS
+     GPIO_PIN_POWER_SW       = GPIO_MAKE_PIN(GPIOB, LL_GPIO_PIN_7),
+ #ifdef MARSHMALLOW_COLORFUL01
+     // 12-pin T154 adapter. LEDK uses the board's active-high green driver.
+-    GPIO_PIN_TFT_DC         = GPIO_MAKE_PIN(GPIOB, LL_GPIO_PIN_2),  // socket 10 -> LCD 7
+-    GPIO_PIN_TFT_CS         = GPIO_MAKE_PIN(GPIOF, LL_GPIO_PIN_2),  // socket 8 -> LCD 8
++    GPIO_PIN_TFT_DC         = GPIO_MAKE_PIN(GPIOF, LL_GPIO_PIN_2),  // R1 socket 8 -> LCD 7
++    GPIO_PIN_TFT_CS         = GPIO_MAKE_PIN(GPIOB, LL_GPIO_PIN_2),  // R1 socket 10 -> LCD 8
+     GPIO_PIN_TFT_LIGHT      = GPIO_MAKE_PIN(GPIOA, LL_GPIO_PIN_15), // socket 13 -> LCD 2
+ #elif defined(MARSHMALLOW_T154)
+     GPIO_PIN_TFT_DC         = GPIO_MAKE_PIN(GPIOF, LL_GPIO_PIN_2),
+diff --git a/App/driver/st7789.c b/App/driver/st7789.c
+index d0f3f26..e3de23d 100644
+--- a/App/driver/st7789.c
++++ b/App/driver/st7789.c
+@@ -20,10 +20,16 @@
+ // Inverted T154 assembly. MX|MY reverses both axes of the 240x320 GRAM.
+ // The same 240 rows of glass start at row 80 after MY. The 180-row active
+ // viewport sits at glass rows 35..214 (35 top + 25 bottom black-dead margins).
+-// MADCTL, RASET origin, INVON/OFF, BR (/2 = 24 MHz at 48 MHz).
++// MADCTL, RASET origin, INVON/OFF, SPI1 BR.
+ #define TFT_TOP 35u
++// Colorful v0.0.33 panel trial: 48 MHz / 16. SPI2 keeps its own divider.
++#ifdef MARSHMALLOW_COLORFUL01
++#define PANEL_BOOT_BR LL_SPI_BAUDRATEPRESCALER_DIV16
++#else
++#define PANEL_BOOT_BR LL_SPI_BAUDRATEPRESCALER_DIV2
++#endif
+ const volatile MM_Panel mm_panel __attribute__((section(".mm_panel"))) =
+-    {.madctl=0xc0, .y_offset=80, .inversion=0x21, .baud=LL_SPI_BAUDRATEPRESCALER_DIV2};
++    {.madctl=0xc0, .y_offset=80, .inversion=0x21, .baud=PANEL_BOOT_BR};
+ 
+ // Horizontal boundaries are multiples of eight source columns. That keeps
+ // the 15:8 scaler phase identical across full and partial transfers.
