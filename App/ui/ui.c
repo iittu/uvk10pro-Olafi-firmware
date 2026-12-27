@@ -23,6 +23,9 @@
     #include "app/fm.h"
 #endif
 #include "driver/keyboard.h"
+#ifdef ENABLE_OLAFI
+#include "driver/backlight.h"
+#endif
 #include "misc.h"
 #ifdef ENABLE_AIRCOPY
     #include "ui/aircopy.h"
@@ -104,6 +107,13 @@ void GUI_SelectNextDisplay(GUI_DisplayType_t Display)
         HideFKeyIcon();
     }
 
+#ifdef ENABLE_OLAFI
+    // A timeout or a screen change can bypass the menu's final redraw.
+    if (!gIsInSubMenu && gLightPreview.level != LIGHT_PREVIEW_NONE) {
+        gLightPreview.level = LIGHT_PREVIEW_NONE;
+        BACKLIGHT_TurnOn();
+    }
+#endif
     gScreenToDisplay = Display;
     gUpdateDisplay   = true;
 }

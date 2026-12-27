@@ -414,8 +414,11 @@ static void k10_rgb_apply(void)
 #ifdef ENABLE_OLAFI
     // Never extend the keypad timeout for a signal. In Mono mode keep
     // the independent RX/TX indicator even with the backlight off.
+    // TX takes priority over a preview. RX updates resume when editing ends.
     if (signal & 2u)
         BACKLIGHT_RGB(gOlafiLight.txColor, gOlafiLight.txLevel);
+    else if (gLightPreview.level != LIGHT_PREVIEW_NONE)
+        BACKLIGHT_RGB(gLightPreview.color, gLightPreview.level);
     else if (signal && (lit || gDimmed || gSetting_k10_rgb == 7))
         BACKLIGHT_RGB(gOlafiLight.rxColor, gOlafiLight.rxLevel);
     else

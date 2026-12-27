@@ -63,6 +63,7 @@ static void BACKLIGHT_Sound(void)
 
 #ifdef ENABLE_OLAFI
 bool gDimmed;
+OlafiLightPreview gLightPreview = {0, LIGHT_PREVIEW_NONE};
 
 // 48 MHz / 2400 = 20 kHz. Preload compares so a level change takes
 // effect on the next PWM period without generating interrupts.
@@ -77,7 +78,10 @@ static void start_pwm(TIM_TypeDef *timer, unsigned enable)
 void BACKLIGHT_RGB(unsigned color, unsigned percent)
 {
     if (!color) color = 7;  // white
-    unsigned duty = percent * 24;
+    // The three stock LEDs are very faint at low duty. Keep 0 off, then
+    // interpolate through 10% -> 1200 and 100% -> 2400 timer ticks.
+    // Round to the nearest tick so each menu step stays distinct.
+    const unsigned duty = percent ? (3200u + 40u * percent + 1u) / 3u : 0u;
     TIM1->CCR3 = (color & 1) ? duty : 0;
     TIM2->CCR1 = (color & 2) ? duty : 0;
     TIM3->CCR2 = (color & 4) ? duty : 0;

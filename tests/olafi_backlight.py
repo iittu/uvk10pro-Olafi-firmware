@@ -3,6 +3,8 @@ import struct
 import sys
 from pathlib import Path
 
+from unicorn import UC_HOOK_MEM_WRITE
+
 from k10_panel_elf import REGS, SCRATCH, layout
 from olafi_boot_upload import BootRadio
 from olafi_lcd import RESOURCE, png
@@ -12,6 +14,10 @@ RECORD = 0xca210
 DEFAULTS = bytes([70, 10, 3, 1, 100, 2, 100, 0xb1])
 TIM1, TIM2, TIM3 = 0x40012c00, 0x40000000, 0x40000400
 CCR = (TIM1+0x3c, TIM2+0x34, TIM3+0x38)
+
+
+def pwm(level):
+    return round(1200 + (level - 10) * 1200 / 90) if level else 0
 
 
 def check(build):
@@ -27,9 +33,9 @@ def check(build):
         assert (boot.word(base) >> (pin*2)) & 3 == 2
         assert (boot.word(base+32+4*(pin//8)) >> ((pin%8)*4)) & 15 == af
     assert (boot.word(0x50000000) >> 26) & 3 == 1  # PA13 is still a GPIO
-    assert [boot.word(addr) for addr in CCR] == [1680]*3
+    assert [boot.word(addr) for addr in CCR] == [2000]*3
 
-    names = ['ABR_MAX', 'ABR_MIN', 'DIM_TIME', 'TX_COLOR', 'TX_LEVEL', 'RX_COLOR', 'RX_LEVEL']
+    names = ['ABR_MAX', 'ABR_MIN', 'DIM_TIME', 'TX_COLOR', 'TX_LEVEL', 'RX_COLOR', 'RX_LEVEL', 'K10_RGB']
     cat, *ids = layout(build, ['CAT_DISPLAY']
                                 + ['MENU_'+k for k in names])
     nor = bytearray(b'\xff'*0x200000)
@@ -62,7 +68,7 @@ def check(build):
 
     def duty(*levels):
         got = [int.from_bytes(r.cpu.mem_read(addr, 4), 'little') for addr in CCR]
-        assert got == [24*i for i in levels], (levels, got)
+        assert got == [pwm(i) for i in levels], (levels, got)
 
     def select(i, x):
         cursor = r.call('UI_MENU_GetViewPos', ids[i])
@@ -132,6 +138,83 @@ def check(build):
     r = cold()
     assert light() == DEFAULTS and abr() == 1
     assert nor[RECORD:RECORD+8] == b'\xff'*8
+    # Final CCR values alone miss a pulse of the normal backlight before
+    # the preview. Check every timer write, including repeats and RX updates.
+    up, down, exit_key, menu_key = layout(build, ['KEY_UP', 'KEY_DOWN', 'KEY_EXIT', 'KEY_MENU'])
+    writes = []
+
+    def capture(cpu, access, addr, size, x, user):
+        if addr in CCR:
+            writes.append((addr, x))
+
+    def single_update(levels, function='UI_DisplayMenu', *args):
+        writes.clear()
+        r.call(function, *args)
+        assert writes == list(zip(CCR, map(pwm, levels))), (function, levels, writes)
+
+    def step(key, held):
+        writes.clear()
+        r.call('ProcessKey', key, 1, held)
+        assert not writes, (key, writes)  # no wake pulse on key-down
+
+    r.hook('AUDIO_PlayBeep', lambda *_: None)
+    r.call('GUI_SelectNextDisplay', 1)  # DISPLAY_MENU
+    r.cpu.hook_add(UC_HOOK_MEM_WRITE, capture, begin=min(CCR), end=max(CCR)+3)
+    set_byte('gIsInSubMenu', 1)
+    for i, x, levels in [(0, 48, (48,48,48)), (1, 10, (10,10,10)),
+                         (3, 6, (0,100,100)), (4, 10, (10,0,0)),
+                         (5, 5, (100,0,100)), (6, 10, (0,10,0)),
+                         (7, 4, (0,0,70)), (7, 7, (0,0,0)), (1, 0, (0,0,0))]:
+        select(i, x)
+        single_update(levels)
+        single_update(levels)
+        single_update(levels, 'BACKLIGHT_TurnOn')
+        single_update(levels, 'K10_RgbState', 1, 1)
+        single_update((100,0,0), 'K10_RgbState', 2, 1)
+        single_update(levels, 'K10_RgbState', 2, 0)
+        single_update(levels, 'K10_RgbState', 1, 0)
+    select(1, 9)
+    single_update((9,9,9))
+    for key, held, target in [(up,0,10),(up,1,11),(up,1,12),(down,0,11)]:
+        step(key, held)
+        assert value('gSubMenuSelection', 4) == target
+        single_update((target,)*3)
+    select(7, 0)
+    for code in range(1,8):
+        step(up, int(code > 1))
+        assert value('gSubMenuSelection', 4) == code
+        single_update(tuple(70 if code != 7 and code & bit else 0 for bit in [1,2,4]))
+    r.call('ProcessKey', exit_key, 1, 0)
+    assert not value('gIsInSubMenu')
+    duty(70,70,70)
+    select(4, 10)
+    set_byte('gIsInSubMenu', 1)
+    single_update((10,0,0))
+    single_update((10,0,0), 'K10_RgbState', 1, 1)
+    r.cpu.mem_write(r.sym['gMenuCountdown'], struct.pack('<H', 1))
+    r.call('APP_TimeSlice500ms')
+    assert not value('gIsInSubMenu') and not value('gScreenToDisplay')
+    duty(0,100,0)
+    r.call('K10_RgbState', 1, 0)
+    duty(70,70,70)
+    assert light() == DEFAULTS and nor[RECORD:RECORD+8] == bytes([255])*8
+
+    # Confirm a live edit through the real key handler. Save percentages,
+    # not PWM ticks, so the menu, cold boot and Studio all read the same value.
+    r.call('GUI_SelectNextDisplay', 1)
+    select(0, 10)
+    set_byte('gIsInSubMenu', 1)
+    single_update((10,10,10))
+    r.call('ProcessKey', menu_key, 1, 0)
+    assert not value('gIsInSubMenu') and nor[RECORD] == 10
+    duty(10,10,10)
+    r = cold()
+    r.call('BACKLIGHT_TurnOn')
+    duty(10,10,10)
+    assert light()[0] == 10
+
+    nor[RECORD:RECORD+8] = bytes([255])*8
+    r = cold()
     params = [72, 15, 2, 5, 42, 6, 27]
     previews = [(72,72,72), (15,15,15), (72,72,72), (100,0,100),
                 (42,0,42), (0,100,100), (0,27,27)]
@@ -200,7 +283,7 @@ def check(build):
     r.call('MENU_AcceptSetting')
     assert r.cpu.mem_read(r.sym['gOlafiLight'], 2) == bytes([5,5])
     for code in range(7):
-        for level in [0,1,33,99,100]:
+        for level in range(101):
             r.call('BACKLIGHT_RGB', code, level)
             duty(*(level if (code or 7) & (1 << i) else 0 for i in range(3)))
     for i, bad in enumerate([0,73,62,7,101,7,101,0]):
@@ -208,8 +291,9 @@ def check(build):
         nor[RECORD+i] = bad
         r = cold()
         assert r.cpu.mem_read(r.sym['gOlafiLight'], 8) == DEFAULTS
-    print('K10 LCD PWM: pin mux, timers, 7 bilingual controls, preview, persistence,',
-          'v1.3.11 migration, 70%/10s + 10%/15s, RX/TX, broadcast and malformed records passed')
+    print('K10 LCD PWM: pin mux, timers, bilingual controls, preview, persistence,',
+          'single-write redraws, RGB mapping, 70%/10s + 10%/15s, RX/TX,',
+          'broadcast, v1.3.11 migration and malformed records passed')
 
 
 if __name__ == '__main__':

@@ -36,6 +36,13 @@ typedef struct {
     uint8_t normal, dim, dimTime, txColor, txLevel, rxColor, rxLevel, marker;
 } OlafiLight;
 extern OlafiLight gOlafiLight;
+
+typedef struct {
+    uint8_t color, level;
+} OlafiLightPreview;
+#define LIGHT_PREVIEW_NONE 0xffu
+extern OlafiLightPreview gLightPreview;
+
 extern bool gDimmed;
 void BACKLIGHT_Expire(void);
 void BACKLIGHT_RGB(unsigned color, unsigned percent);

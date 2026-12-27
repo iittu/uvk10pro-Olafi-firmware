@@ -184,7 +184,7 @@ def check(path):
     for declared in (4, 24):
         reply, = receive(0x02bc, declared, hello)
         assert len(reply) == 56 and reply[:4] == struct.pack("<HH", 0x02bd, 52)
-        expected_version = b"Olafi v1.3.12" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
+        expected_version = b"Olafi v1.3.13" if (path.parent / "OlafiLCD.bin").exists() else b"F4HWN v7.0.0"
         assert reply[4:20].rstrip(b"\0") == expected_version
         assert reply[22:24] == bytes(2) and reply[40:56] == bytes(16)
     assert receive(0x02c5,12,body(64,64)+record+bytes(64)) == [struct.pack("<HHI",0x2c6,4,64)]
@@ -305,7 +305,7 @@ def check(path):
         def compare(cpu, access, addr, size, value, user):
             for i,reg in enumerate((0x40012c3c,0x40000034,0x40000438)):
                 if addr == reg:
-                    assert value in (0,1680,2400)
+                    assert value in (0,2000,2400)
                     state[pins[i]] = bool(value)
         r.cpu.hook_add(UC_HOOK_MEM_WRITE,compare,begin=0x40000000,end=0x40012cff)
     for index in range(7):

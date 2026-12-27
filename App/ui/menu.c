@@ -1074,6 +1074,41 @@ static const char *UI_MENU_Name(uint8_t index, char *buffer)
 }
 #endif
 
+#ifdef ENABLE_OLAFI
+static void UI_MENU_UpdatePreview(int m)
+{
+    unsigned color, level = gSubMenuSelection;
+    switch (gIsInSubMenu ? m : -1) {
+    case MENU_ABR_MIN:
+    case MENU_ABR_MAX:
+        color = gSetting_k10_rgb;
+        break;
+    case MENU_K10_RGB:
+        color = gSubMenuSelection;
+        level = gOlafiLight.normal;
+        break;
+    case MENU_TX_COLOR:
+        color = gSubMenuSelection;
+        level = gOlafiLight.txLevel;
+        break;
+    case MENU_RX_COLOR:
+        color = gSubMenuSelection;
+        level = gOlafiLight.rxLevel;
+        break;
+    case MENU_TX_LEVEL:
+        color = gOlafiLight.txColor;
+        break;
+    case MENU_RX_LEVEL:
+        color = gOlafiLight.rxColor;
+        break;
+    default:
+        gLightPreview.level = LIGHT_PREVIEW_NONE;
+        return;
+    }
+    gLightPreview = (OlafiLightPreview){color, color == 7 ? 0 : level};
+}
+#endif
+
 void UI_DisplayMenu(void)
 {
     const unsigned int menu_list_width = 6; // max no. of characters on the menu list (left side)
@@ -1262,10 +1297,11 @@ void UI_DisplayMenu(void)
 #define MENU_SET_CHOICES(table) \
     do { choiceTable = (table)[0]; choiceSize = sizeof((table)[0]); } while (0)
 
-    /* Brightness is set to max in some entries of this menu. Return it to the configured brightness
-       level the "next" time we enter here.I.e., when we move from one menu to another.
-       It also has to be set back to max when pressing the Exit key. */
-
+#ifdef ENABLE_OLAFI
+    // Resolve the preview before waking the backlight. Redraws and RX
+    // refreshes must never briefly reapply the saved level or colour.
+    UI_MENU_UpdatePreview(m);
+#endif
     BACKLIGHT_TurnOn();
 
     if (gScanMixEditorActive)
@@ -1476,10 +1512,6 @@ void UI_DisplayMenu(void)
             sprintf(String, "%u%%", (unsigned)gSubMenuSelection);
             gaugeLine = 4;
             gaugeMax = 100;
-            if (gIsInSubMenu && (m == MENU_TX_LEVEL || m == MENU_RX_LEVEL || gSetting_k10_rgb != 7))
-                BACKLIGHT_RGB(m == MENU_TX_LEVEL ? gOlafiLight.txColor :
-                              m == MENU_RX_LEVEL ? gOlafiLight.rxColor :
-                              gSetting_k10_rgb, gSubMenuSelection);
             break;
 #elif !defined(ENABLE_K10)
         case MENU_ABR_MIN:
@@ -1999,15 +2031,9 @@ void UI_DisplayMenu(void)
 #ifdef ENABLE_OLAFI
         case MENU_TX_COLOR:
         case MENU_RX_COLOR:
-            if (gIsInSubMenu)
-                BACKLIGHT_RGB(gSubMenuSelection, m == MENU_TX_COLOR ?
-                              gOlafiLight.txLevel : gOlafiLight.rxLevel);
-            // fall through
 #endif
         case MENU_K10_RGB: {
 #ifdef ENABLE_OLAFI
-            if (m == MENU_K10_RGB && gIsInSubMenu)
-                BACKLIGHT_RGB(gSubMenuSelection, gSubMenuSelection == 7 ? 0 : gOlafiLight.normal);
             if (gSubMenuSelection == 7) {
                 strcpy(String, K10_TEXT("Mono", "单色"));
                 break;
