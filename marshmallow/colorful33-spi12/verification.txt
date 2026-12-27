@@ -1,0 +1,16 @@
+Marshmallow Colorful v0.0.33 SPI1 12 MHz A/B tester
+Target T154B7-H12-07 V2 / NEON 180 / PA15
+One byte changed at offset 0x1c657 from 00 to 08. Same ThemePack and 88 apps.
+ARM cold boot SPI1 CR1=0xc34c (PCLK/4), SPI2 BR=0 (PCLK/2).
+Web Serial simulation: 24 to 12 to 24, busy panel, TX and incompatible image, backup, programming and v32 upgrade.
+No physical hardware measurement.
+PASS colorful_backlight
+PASS colorful_boot
+PASS marshmallow_tft
+PASS marshmallow_install
+PASS t154_waterfall
+PASS colorful_themes
+PASS colorful_ptt_light
+PASS 1150 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 390 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
+PASS 320 528 previews + 210 internal views, zoom, theme change, search, group, selected filter, clear, selection cap, no overflow
